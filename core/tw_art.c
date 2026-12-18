@@ -779,6 +779,123 @@ static SMALL void al_cypress(f32 x, f32 top, f32 base, f32 lean, f32 a)
     }
 }
 
+
+/* (ALISHAN's eight sounds: what the morning is doing. Drawn at alpha a, two across a change; hit is 1 at a note.) */
+static SMALL void al_lead(int algo, f32 a, const Vis *vis, f32 hit, f32 sx, f32 sy)
+{
+    f32 t = vis->t, lev = sat(vis->level * 3.0f);
+    int i;
+    if (a <= 0.01f)
+        return;
+    g_dim(a);
+    switch (algo) {
+    case 0:                                      /* MIST: it comes through the trees in sheets, and the sun is a pale coin in it */
+        for (i = 0; i < 7; i++) {
+            f32 h = twh(4300U + (uint32_t)i), y = 70.0f + (f32)i * 16.0f, w = 90.0f + 80.0f * h;
+            f32 x = fractf(t * (0.006f + 0.006f * h) + h * 3.0f) * (260.0f + w) - w;
+            g_line(x, y + 2.0f * sin_turns(t * 0.07f + h), x + w, y, 9.0f + 4.0f * lev, 0.1f + 0.08f * lev);
+            g_line(x + 14.0f, y + 6.0f, x + w - 20.0f, y + 6.0f, 2.0f, 0.16f);
+        }
+        g_ring(sx, sy, 30.0f + 4.0f * hit, 6.0f, 0.12f);
+        break;
+    default:
+    case 1:                                      /* CLOUDSEA: the plain morning, a far flag of cloud off Yushan */
+        for (i = 0; i < 3; i++) {
+            f32 x = 60.0f + (f32)i * 62.0f + 10.0f * sin_turns(t * 0.02f + (f32)i * 0.3f), y = 40.0f + 12.0f * twh(4400U + (uint32_t)i);
+            g_arc(x, y, 10.0f, 0.5f, 1.0f, 1.0f, 0.35f); g_arc(x + 13.0f, y + 1.0f, 8.0f, 0.5f, 1.0f, 1.0f, 0.35f);
+            g_line(x - 10.0f, y, x + 21.0f, y + 1.0f, 1.0f, 0.3f);
+        }
+        break;
+    case 2: {                                    /* TRAIN: the signal by the line, its arm up, its lamp lit on every note */
+        f32 x = 196.0f, y = 224.0f;
+        g_line(x, y, x, y - 44.0f, 2.0f, 0.85f);
+        g_line(x, y - 42.0f, x + 20.0f * cos_turns(-0.1f - 0.1f * hit), y - 42.0f + 20.0f * sin_turns(-0.1f - 0.1f * hit), 4.0f, 0.95f);
+        g_ring(x, y - 30.0f, 4.0f, 1.2f, 0.8f);
+        g_disc(x, y - 30.0f, 2.6f, 0.2f + 0.8f * hit);
+        g_glow(x, y - 30.0f, 16.0f, 0.5f * hit);
+        for (i = 0; i < 9; i++) {                /* the sleepers of the line, up the near slope */
+            f32 u = (f32)i / 9.0f, xx = 20.0f + 200.0f * u;
+            g_line(xx, 236.0f - 6.0f * sin_turns(u * 0.5f), xx + 6.0f, 240.0f - 6.0f * sin_turns(u * 0.5f), 1.6f, 0.45f);
+        }
+        break;
+    }
+    case 3:                                      /* LEAF: they come down across the whole morning, turning */
+        for (i = 0; i < 14; i++) {
+            f32 h = twh(4500U + (uint32_t)i), h2 = twh(4600U + (uint32_t)i);
+            f32 y = fractf(t * (0.035f + 0.04f * h) + h2) * 262.0f - 12.0f;
+            f32 x = h * 240.0f + 16.0f * sin_turns(t * 0.11f + h2 * 3.0f) + y * 0.12f;
+            f32 an = t * (0.1f + 0.2f * h2) + h, c = cos_turns(an) * (4.0f + 3.0f * h2), sn = sin_turns(an) * (4.0f + 3.0f * h2);
+            g_line(x - c, y - sn, x + c, y + sn, 3.2f, 0.4f + 0.5f * h2);
+            g_line(x + c, y + sn, x + c * 1.7f, y + sn * 1.7f, 1.0f, 0.5f);
+            g_line(x - c, y - sn, x + c, y + sn, 0.8f, 1.0f);
+        }
+        break;
+    case 4: {                                    /* DAWNBELL: the bell of the mountain temple, hung from the corner of its roof */
+        f32 sw = 0.05f * sin_turns(t * 0.35f) + 0.09f * hit * sin_turns(t * 2.2f), bx = 176.0f + 60.0f * sin_turns(sw), by = 30.0f + 34.0f;
+        g_line(240.0f, 14.0f, 168.0f, 30.0f, 2.4f, 0.8f);                     /* the eave, turned up at its end */
+        g_line(168.0f, 30.0f, 160.0f, 22.0f, 2.4f, 0.8f);
+        g_line(240.0f, 22.0f, 186.0f, 34.0f, 1.2f, 0.45f);
+        for (i = 0; i < 5; i++) g_line(232.0f - (f32)i * 12.0f, 16.0f + (f32)i * 2.7f, 230.0f - (f32)i * 12.0f, 23.0f + (f32)i * 2.7f, 1.0f, 0.4f);
+        g_line(176.0f, 29.0f, bx, by - 14.0f, 1.0f, 0.7f);
+        g_arc(bx, by, 11.0f, 0.5f, 1.0f, 1.6f, 1.0f);
+        g_line(bx - 11.0f, by, bx - 14.0f, by + 20.0f, 1.6f, 1.0f);
+        g_line(bx + 11.0f, by, bx + 14.0f, by + 20.0f, 1.6f, 1.0f);
+        g_line(bx - 16.0f, by + 20.0f, bx + 16.0f, by + 20.0f, 2.0f, 1.0f);
+        g_line(bx - 12.0f, by + 8.0f, bx + 12.0f, by + 8.0f, 1.0f, 0.5f);
+        g_disc(bx + 30.0f * sin_turns(sw), by + 24.0f, 2.4f, 0.9f);
+        for (i = 0; i < 3; i++) g_ring(bx, by + 10.0f, 20.0f + (f32)i * 12.0f + 20.0f * (1.0f - hit), 1.0f, 0.55f * hit * (1.0f - 0.3f * (f32)i));
+        g_glow(bx, by + 10.0f, 26.0f, 0.3f * hit);
+        break;
+    }
+    case 5:                                      /* BIRDS: the flock going over, beating harder when a note is played */
+        for (i = 0; i < 9; i++) {
+            f32 h = twh(4700U + (uint32_t)i), h2 = twh(4800U + (uint32_t)i);
+            f32 x = fractf(t * (0.022f + 0.02f * h) + h2) * 290.0f - 25.0f;
+            f32 y = 34.0f + 78.0f * h2 + 7.0f * sin_turns(t * 0.2f + h * 4.0f) - 10.0f * hit * h;
+            f32 fl = sin_turns(t * (1.7f + 1.2f * h + 2.0f * hit) + h2), w = 6.0f + 5.0f * h, dy = -2.0f - 4.5f * fl;
+            g_line(x, y, x - w, y + dy, 1.6f, 0.9f);
+            g_line(x, y, x + w, y + dy, 1.6f, 0.9f);
+            g_line(x - w, y + dy, x - w * 1.5f, y + dy * 0.4f, 1.2f, 0.7f);
+            g_line(x + w, y + dy, x + w * 1.5f, y + dy * 0.4f, 1.2f, 0.7f);
+            g_disc(x, y, 1.3f, 1.0f);
+        }
+        break;
+    case 6:                                      /* SUNRISE: the light comes over all at once, in shafts */
+        for (i = 0; i < 13; i++) {
+            f32 an = -0.5f * ((f32)i + 0.5f) / 13.0f + 0.006f * sin_turns(t * 0.09f + (f32)i * 0.37f), l = 250.0f;
+            g_beam(sx + cos_turns(an) * 20.0f, sy + sin_turns(an) * 20.0f, sx + cos_turns(an) * l, sy + sin_turns(an) * l,
+                   2.0f, 22.0f, (i & 1 ? 0.3f : 0.18f) * (0.6f + 0.4f * lev + 0.4f * hit), 0.0f, 0.0f);
+        }
+        g_ring(sx, sy, 34.0f + 10.0f * hit, 1.2f, 0.5f);
+        g_ring(sx, sy, 48.0f + 16.0f * hit, 1.0f, 0.3f);
+        break;
+    case 7: {                                    /* GIANT: the old cypress, two thousand years in the same place */
+        static const f32 TR[] = {58, 244, 70, 150, 80, 60, 112, 60, 120, 150, 136, 244};
+        f32 lean = 1.2f * sin_turns(t * 0.05f) + 1.5f * hit;
+        g_mode(G_PAINT); g_fill(TR, 6, 0.06f); g_mode(G_MAX);
+        g_line(58.0f, 244.0f, 70.0f, 150.0f, 2.2f, 1.0f); g_line(70.0f, 150.0f, 80.0f + lean, 60.0f, 2.2f, 1.0f);
+        g_line(136.0f, 244.0f, 120.0f, 150.0f, 2.2f, 1.0f); g_line(120.0f, 150.0f, 112.0f + lean, 60.0f, 2.2f, 1.0f);
+        for (i = 0; i < 7; i++) {                /* the bark, in long twisting lines */
+            f32 u = ((f32)i + 0.5f) / 7.0f, x0 = 62.0f + 70.0f * u, x1 = 82.0f + 28.0f * u + lean;
+            g_line(x0, 240.0f, lerpf(x0, x1, 0.5f) + 3.0f * sin_turns(u * 2.0f), 150.0f, 1.0f, 0.4f);
+            g_line(lerpf(x0, x1, 0.5f) + 3.0f * sin_turns(u * 2.0f), 150.0f, x1, 66.0f, 1.0f, 0.4f);
+        }
+        g_arc(97.0f, 240.0f, 14.0f, 0.5f, 1.0f, 1.6f, 0.8f);                  /* the hollow at its foot */
+        g_line(58.0f, 244.0f, 40.0f, 240.0f, 2.0f, 0.8f); g_line(136.0f, 244.0f, 156.0f, 239.0f, 2.0f, 0.8f);
+        for (i = 0; i < 6; i++) {                /* the broken top, and what still grows from it */
+            f32 side = i & 1 ? 1.0f : -1.0f, y = 60.0f - (f32)(i / 2) * 15.0f, bx = 96.0f + lean + side * 8.0f, ex = bx + side * (34.0f - (f32)(i / 2) * 8.0f);
+            g_line(bx, y + 8.0f, ex, y - 4.0f + 2.0f * sin_turns(t * 0.08f + (f32)i * 0.2f), 1.8f, 0.9f);
+            g_arc(ex - side * 6.0f, y - 6.0f, 11.0f, 0.5f, 1.0f, 1.4f, 0.7f);
+            g_arc(ex + side * 5.0f, y - 3.0f, 8.0f, 0.5f, 1.0f, 1.2f, 0.6f);
+        }
+        g_line(88.0f + lean, 60.0f, 92.0f + lean, 30.0f, 2.0f, 0.9f); g_line(104.0f + lean, 60.0f, 98.0f + lean, 22.0f, 2.0f, 0.9f);
+        g_glow(97.0f, 150.0f, 70.0f, 0.1f + 0.15f * hit);
+        break;
+    }
+    }
+    g_dim(1.0f);
+}
+
 SMALL void tw_alishan_draw(const Vis *vis)
 {
     static const f32 FAR[] = {-2, 152, 22, 140, 48, 148, 76, 128, 98, 140, 126, 116, 150, 136, 176, 128, 206, 146, 242, 134};
@@ -858,6 +975,13 @@ SMALL void tw_alishan_draw(const Vis *vis)
                 }
             } else { g_disc(x + 5.0f, y - 4.0f, 1.0f, 0.9f); g_disc(x + 11.0f, y - 4.0f, 1.0f, 0.9f); }
         }
+    }
+    {                                            /* what this sound adds to the morning: the last one goes as the new one comes */
+        f32 mt = smooth01(vis->algo_t), hit = 0.0f;
+        for (i = 0; i < 4; i++) hit = maxf(hit, 1.0f - sat(al_ring[i] * 2.2f));
+        if (vis->algo == 2 && !al_train) { al_train = 1; al_trx = 262.0f; }      /* TRAIN: it never stops coming round */
+        if (mt < 1.0f) al_lead(vis->algo_prev, 1.0f - mt, vis, hit, sx, sy);
+        al_lead(vis->algo, mt, vis, hit, sx, sy);
     }
     al_cypress(26.0f, 58.0f, 244.0f, 2.0f * sin_turns(t * 0.06f), 0.85f);
     al_cypress(216.0f, 96.0f, 244.0f, -1.5f * sin_turns(t * 0.07f + 0.3f), 0.8f);
