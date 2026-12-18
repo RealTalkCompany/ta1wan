@@ -73,6 +73,9 @@ static void pip_render(Voice *v, const Blk *b, f32 *out, int n)
     case 4:                                      /* LEAP: an octave blip in front of the note */
         if (v->age < 0.045f) pitch += 7.0f;      /* (台灣之聲) DOORBELL: from a fifth above */
         break;
+    case 2:                                      /* (台灣之聲) BAPU: the ice-cream man's bulb horn, two tones */
+        if (v->age < 0.11f) pitch += 4.0f;
+        break;
     default: break;
     }
     f = mtof(pitch);
@@ -97,7 +100,7 @@ static void pip_render(Voice *v, const Blk *b, f32 *out, int n)
         f32 pk = lerpf(0.5f, 0.95f, b->k[0]), ipk = 1.0f / pk, ifl = 1.0f / (1.0f - pk);
         for (i = 0; i < n; i++) {
             f32 x = ph < pk ? ph * ipk : (1.0f - ph) * ifl;
-            out[i] = ((f32)(int)(x * 15.99f) * (1.0f / 7.5f) - 1.0f) * 1.25f;
+            out[i] = ((f32)(int)(x * 7.99f) * (1.0f / 3.5f) - 1.0f) * 1.25f;   /* (台灣之聲) BEEPER: 8 steps, coarser */
             ph += dt;
             if (ph >= 1.0f) ph -= 1.0f;
         }
@@ -124,8 +127,8 @@ static void pip_render(Voice *v, const Blk *b, f32 *out, int n)
         break;
     }
     case 6: {                                    /* NOISE: a shift register clocked by the key */
-        f32 rate = minf(f * 8.0f * b->isr, 1.0f), acc = v->s[1];
-        f32 amp = maxf(0.3f, exp2fx(-v->age * 9.0f)) * 1.1f;
+        f32 rate = minf(f * 5.0f * b->isr, 1.0f), acc = v->s[1];
+        f32 amp = maxf(0.45f, exp2fx(-v->age * 9.0f)) * (fractf(v->age * 19.0f) < 0.55f ? 1.1f : 0.6f);   /* (台灣之聲) SCOOTER: it putters */
         int shortm = b->k[0] >= 0.5f;
         uint32_t l = v->u[0];
         for (i = 0; i < n; i++) {

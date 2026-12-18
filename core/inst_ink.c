@@ -23,6 +23,7 @@ static const uint8_t INK_KIND[NALGO] = {4,     2,     2,    3,    1,    5,     0
 static const f32 INK_OCT[NALGO]      = {0,    -12,    12,   0,    0,   -12,   -12,     0};
 static const f32 INK_BR[NALGO]       = {0.0f,  0.22f, 0.05f, 0.0f, 0.0f, 0.04f, 0.0f,  0.0f};
 static const f32 INK_H3[NALGO]       = {0.0f,  0.05f, 0.3f, 0.0f, 0.0f, 0.0f,  0.0f,   0.0f};
+static const f32 INK_G[NALGO]        = {0.9f,  1.3f,  1.0f, 0.93f, 1.22f, 1.0f, 1.27f,  1.45f};
 static const f32 INK_DRV[NALGO]      = {1.0f,  1.0f,  1.0f, 1.0f, 2.2f, 1.0f,  1.6f,   1.0f};
 static f32 ink_last = 60.0f;
 static volatile f32 ink_pitch[NVOICE];
@@ -78,7 +79,7 @@ static void ink_render(Voice *v, const Blk *b, f32 *out, int n)
     if (algo == 6) drive *= 6.0f;
     if (algo == 6) thin *= 0.3f;
     svf_set(&f, cut, q, b->isr);
-    svf_set(&f2, 1250.0f, 4.0f, b->isr);         /* ERHU: the snakeskin */
+    svf_set(&f2, 980.0f, 5.5f, b->isr);          /* (台灣之聲) our ERHU: a lower, tighter box, and a pulse in the string */         /* ERHU: the snakeskin */
 
     for (i = 0; i < n; i++) {
         f32 x, lo, bp, nz = noise_s(&v->u[0]);
@@ -90,11 +91,11 @@ static void ink_render(Voice *v, const Blk *b, f32 *out, int n)
         default: x = saw_bl(pa, d); break;                                           /* BRUSH */
         case 1: x = pulse_bl(pa, d, 0.5f); break;                                    /* REED */
         case 2: x = tsin(pa) + 0.2f * tsin(pa * 2.0f) + h3 * tsin(fractf(pa * 3.0f)) + 0.25f * nz; break;           /* FLUTE */
-        case 3: x = saw_bl(pa, d); break;                                            /* ERHU */
+        case 3: x = saw_bl(pa, d) * 0.75f + pulse_bl(pa, d, 0.32f) * 0.45f; break;                                            /* ERHU */
         case 4: x = tsin(pa) + 0.06f * nz; break;                                    /* WHISTLE */
         case 5: x = tsin(pa + 0.06f * x1); break;                                    /* THEREMIN */
         case 6: x = saw_bl(pa, d); break;                                            /* FUZZ */
-        case 7: x = pa < 0.5f ? 0.8f : -0.8f; break;                                 /* GLITCH */
+        case 7: x = (pa < 0.3f ? 0.8f : -0.8f) * (0.55f + 0.45f * tsin(v->age * 31.0f)) + 0.12f * nz; break;   /* (台灣之聲) RADIO: a thin pulse through a small speaker, humming and hissing */                                 /* GLITCH */
         }
         x1 = x;
         x = softclip((x + breath * nz * 1.5f) * drive) * (1.0f / (0.6f + 0.4f * drive));
@@ -109,7 +110,7 @@ static void ink_render(Voice *v, const Blk *b, f32 *out, int n)
             (void)l2;
         }
         hp += (lo - hp) * 0.02f;                 /* DRY: the body goes out of it */
-        out[i] = (lo - hp * thin) * outg;
+        out[i] = (lo - hp * thin) * outg * INK_G[I.var];
         pa += d; if (pa >= 1.0f) pa -= 1.0f;
     }
     v->ph[0] = pa;

@@ -58,7 +58,7 @@ static void orbit_render(Voice *v, const Blk *b, f32 *out, int n)
     f32 dt = (f32)n * b->isr, pitch = v->pitch + b->bend, f, d0, d1, d2, cut, q = 2.2f, amp = 1.0f, sh = O.shimmer, lo, bp;
     f32 p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2], p3 = v->ph[3], p4 = v->ph[4], pw = 0.5f, idx = 0.0f, tw, gate = 1.0f;
     f32 w0 = 0.0f, w1 = 0.0f, w2 = 0.0f, wa0 = 0.0f, wa1 = 0.0f, wa2 = 0.0f;
-    static const f32 TRIM[NALGO] = {0.58f, 1.2f, 2.4f, 0.55f, 0.75f, 0.9f, 0.55f, 1.0f};
+    static const f32 TRIM[NALGO] = {0.58f, 1.5f, 1.9f, 0.55f, 0.75f, 0.9f, 0.78f, 1.4f};
     f32 trim;
     int algo = O.algo, i;
 
@@ -99,8 +99,8 @@ static void orbit_render(Voice *v, const Blk *b, f32 *out, int n)
         amp = v->s[10];
         break;
     }
-    case 6: cut *= 1.0f + 1.5f * O.rise; break;
-    case 7: amp = 0.25f + 0.75f * sat(v->age * 0.9f); cut *= 0.5f; break;
+    case 6: cut *= 0.7f + 2.2f * O.rise; amp = sat(v->age * 1.2f); break;   /* (台灣之聲) SUNRISE: it fades in, and brightens as it climbs */
+    case 7: amp = 0.2f + 0.8f * sat(v->age * 0.5f); cut *= 0.5f; break;   /* (台灣之聲) GIANT: the old cypress, slower to speak */
     }
     f = mtof(pitch);
     if (algo == 2)                               /* NEBULA: a band of noise an octave down is half as wide: as loud all the same */
@@ -158,12 +158,12 @@ static void orbit_render(Voice *v, const Blk *b, f32 *out, int n)
         case 6:                                  /* WARP: three saws an octave apart, all climbing, each through a window */
             x = saw_bl(p0, w0) * wa0 + saw_bl(p1, w1) * wa1 + saw_bl(p3, w2) * wa2;
             SVF_TICK(fl, &v->s[0], x * 0.75f, lo, bp);
-            y = lo + 0.15f * bp;
+            y = lo * 0.85f + 0.34f * bp;
             break;
         case 7:
             nz = noise_s(&v->u[0]);
             SVF_TICK(fl, &v->s[0], nz, lo, bp);
-            y = tsin(p0 + 0.3f * tsin(p1 * 0.5f)) * 0.9f + lo * 0.5f;
+            y = tsin(p0 + 0.55f * tsin(p1 * 0.5f)) * 0.75f + 0.3f * tsin(p3) + lo * 0.35f;
             break;
         }
         if (tw > 0.001f)

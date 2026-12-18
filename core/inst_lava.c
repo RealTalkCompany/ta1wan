@@ -76,8 +76,8 @@ static void lava_render(Voice *v, const Blk *b, f32 *out, int n)
         d2 = d * (1.0f + 0.004f + 0.022f * V.lean);
         bias = 0.0f;
         break;
-    case 6: hp = 0.5f; gdyn *= 1.5f; oct += 1.0f; break;                                 /* SHRED */
-    case 7: q = 2.6f; oct = -1.0f + 3.4f * V.wob; break;                                 /* QUAKE */
+    case 6: hp = 0.35f; gdyn *= 1.5f; oct += 1.0f; break;                                 /* SHRED */
+    case 7: q = 2.6f; oct = -0.6f + 2.8f * V.wob * V.wob; break;                         /* (台灣之聲) WAVE: a sharper crest */                                 /* QUAKE */
     default: break;
     }
     svf_set(&f, V.cut * exp2fx(oct), q, b->isr);
@@ -100,8 +100,8 @@ static void lava_render(Voice *v, const Blk *b, f32 *out, int n)
             x = fold_sin(x * (1.0f + 0.08f * V.fold));
             break;
         }
-        case 6: x = fold_tri(fold_sin(saw_bl(pa, d) * gdyn + bias) * 2.2f); break;       /* SHRED: folded twice */
-        case 7: x = fold_sin(tsin(pa) * gdyn + bias) + 0.5f * s; break;                  /* QUAKE */
+        case 6: x = 1.4f * fold_tri(fold_sin(pulse_bl(pa, d, 0.3f) * gdyn + bias) * 1.8f); break;   /* (台灣之聲) GRAVEL: a pulse, folded twice */       /* SHRED: folded twice */
+        case 7: x = fold_sin((tsin(pa) * 0.7f + saw_bl(pa, d) * 0.3f) * gdyn + bias) + 0.4f * s; break;                  /* QUAKE */
         }
         SVF_TICK(f, &v->s[0], x, lo, bp);
         x = lo - hp * (lo - (x - lo - bp * f.k)) * 0.5f;

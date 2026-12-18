@@ -121,7 +121,7 @@ static void haunt_render(Voice *v, const Blk *b, f32 *out, int n)
             v->s[11] += d0 * 1.19f; if (v->s[11] >= 1.0f) v->s[11] -= 1.0f;
             x = tsin(p0) + 0.8f * tsin(p1) + bell * (bl2 * tsin(p2) + bl5 * tsin(v->s[10]) + 0.7f * tsin(v->s[11]));
             break;
-        case 6: x = 1.4f * tsin(p0 + 0.2f * swell * tsin(p1 * 2.0f)) + 0.8f * tsin(p1); break;
+        case 6: x = 1.25f * tsin(p0 + 0.5f * swell * tsin(p1 * 3.0f)) + 0.6f * tsin(p1); break;   /* (台灣之聲) HULL: steel, groaning */
         }
         x = x * tone * 0.5f + shadow * 0.5f * tsin(p2) * (algo == 5 ? 0.0f : 1.0f) + up * tsin(p2);
         if (algo == 4) {
