@@ -871,7 +871,7 @@ static SMALL void sunmoon_draw(const Vis *vis)
 
 const InstDef inst_koi = {
     "SUN MOON",
-    {104, 238, 150},
+    {72, 226, 150},
     {"MALLET", "RIPPLE", "LINGER", "SINK"},
     {"PAN", "TONGUE", "KALIMBA", "MARIMBA", "DROPS", "GAMELAN", "BOWL", "RAIN"},
     {{50, 30, 50, 8}, 0, {0, 60, 100, 78}, {0, 55, 0, 0}, {22, 5, 46, 55}, {0, 3, 1, 60}, {0, 0, 0}},

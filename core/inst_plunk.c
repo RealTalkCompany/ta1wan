@@ -531,14 +531,23 @@ static void mz_burst(f32 x, f32 y, int n, f32 hard, uint32_t *rng)
 
 static void mz_bearer(f32 x, f32 sh, f32 ph, f32 a)
 {
-    f32 st = sin_turns(ph) * 4.0f, hat[6];
-    g_line(x, sh, x, sh + 17.0f, 2.4f, a);                                   /* shoulder to hip, under the pole */
-    g_line(x, sh + 17.0f, x + st, sh + 33.0f, 1.6f, a);
-    g_line(x, sh + 17.0f, x - st, sh + 33.0f, 1.6f, a);
-    g_line(x, sh + 3.0f, x + 6.0f, sh - 2.0f, 1.4f, a);                      /* a hand up on it */
-    g_ring(x, sh - 7.0f, 3.4f, 1.3f, a);
-    hat[0] = x - 8.0f; hat[1] = sh - 9.0f; hat[2] = x; hat[3] = sh - 16.0f; hat[4] = x + 8.0f; hat[5] = sh - 9.0f;
-    g_poly(hat, 3, 1, 1.2f, a);                                              /* the bamboo hat */
+    /* a bearer with some body to him: a vest, a towel round the neck, knees that bend as he trots, both hands on the pole */
+    f32 st = sin_turns(ph), co = cos_turns(ph), hip = sh + 18.0f, q[8], hat[6];
+    f32 k1x = x + st * 4.5f, k1y = hip + 8.0f - maxf(0.0f, co) * 2.5f, k2x = x - st * 4.5f, k2y = hip + 8.0f - maxf(0.0f, -co) * 2.5f;
+    g_line(x - 2.0f, hip, k1x, k1y, 2.4f, a); g_line(k1x, k1y, k1x - 1.5f + st * 2.0f, sh + 33.0f - maxf(0.0f, co) * 3.0f, 2.0f, a);
+    g_line(x + 2.0f, hip, k2x, k2y, 2.4f, a); g_line(k2x, k2y, k2x - 1.5f - st * 2.0f, sh + 33.0f - maxf(0.0f, -co) * 3.0f, 2.0f, a);
+    q[0] = x - 6.0f; q[1] = sh + 1.0f; q[2] = x + 6.0f; q[3] = sh + 1.0f; q[4] = x + 4.5f; q[5] = hip + 1.0f; q[6] = x - 4.5f; q[7] = hip + 1.0f;
+    g_mode(G_PAINT); g_fill(q, 4, 0.34f * a); g_mode(G_MAX);
+    g_poly(q, 4, 1, 1.4f, a);
+    g_line(x, sh + 1.0f, x, hip, 0.9f, a * 0.6f);                                 /* the vest, open down the front */
+    g_line(x - 6.0f, sh + 2.0f, x - 8.0f, sh - 4.0f, 1.8f, a); g_line(x + 6.0f, sh + 2.0f, x + 8.0f, sh - 4.0f, 1.8f, a);   /* both hands up on the pole */
+    g_mode(G_PAINT); g_disc(x, sh - 6.5f, 3.8f, 0.3f * a); g_mode(G_MAX);
+    g_ring(x, sh - 6.5f, 3.8f, 1.3f, a);
+    g_line(x - 3.2f, sh - 1.5f, x + 3.2f, sh - 1.5f, 2.0f, a);                     /* the towel */
+    g_line(x + 3.0f, sh - 1.0f, x + 3.6f, sh + 5.0f, 1.6f, a);
+    hat[0] = x - 9.5f; hat[1] = sh - 9.0f; hat[2] = x; hat[3] = sh - 17.0f; hat[4] = x + 9.5f; hat[5] = sh - 9.0f;
+    g_mode(G_PAINT); g_fill(hat, 3, 0.4f * a); g_mode(G_MAX);
+    g_poly(hat, 3, 1, 1.3f, a);                                                    /* the bamboo hat */
 }
 
 static SMALL void mazu_draw(const Vis *vis)
@@ -678,7 +687,7 @@ static SMALL void mazu_draw(const Vis *vis)
     /* the four who carry her */
     for (i = 0; i < 4; i++) {
         static const f32 BX[4] = {-104.0f, -74.0f, 74.0f, 104.0f};
-        mz_bearer(TX(BX[i], 38.0f), TY(BX[i], 38.0f) + 1.0f, mz_walk * 0.5f + (f32)i * 0.27f, 0.8f);
+        mz_bearer(TX(BX[i], 38.0f), TY(BX[i], 38.0f) + 1.0f, mz_walk * 0.5f + (f32)i * 0.27f, 0.95f);
     }
 #undef TX
 #undef TY
@@ -697,8 +706,9 @@ static SMALL void mazu_draw(const Vis *vis)
         p->life -= dt * 1.0f;
         p->vy += 120.0f * dt;
         p->x += (p->vx + lean * 4.0f) * dt; p->y += p->vy * dt;
-        g_line(p->x, p->y, p->x - p->vx * 0.05f, p->y - p->vy * 0.05f, 1.4f, sat(p->life * 2.5f));
-        g_disc(p->x, p->y, 1.5f, sat(p->life * 3.0f));
+        g_line(p->x, p->y, p->x - p->vx * 0.1f, p->y - p->vy * 0.1f, 1.8f, sat(p->life * 2.5f));
+        g_disc(p->x, p->y, 2.3f, sat(p->life * 3.0f));
+        if (p->life > 0.75f) g_glow(p->x, p->y, 13.0f, (p->life - 0.75f) * 3.0f);
         if (p->life < 0.35f) g_ring(p->x, p->y, 1.0f + (0.35f - p->life) * (8.0f + 10.0f * storm), 1.0f, p->life * 1.2f);
     }
 }
