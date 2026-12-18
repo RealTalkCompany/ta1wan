@@ -471,6 +471,72 @@ static APART void saucer(const Vis *vis)
         g_disc(x - 14.0f + 7.0f * (f32)i, y + 1.0f - (i == 0 || i == 4 ? 1.5f : 0.0f), 1.5f, ((int)(t * 9.0f) + i) % 5 ? 0.3f : 1.0f);
 }
 
+/* (台灣之聲) 阿里山: the same sky, seen from the mountain. Under it the sea of cloud, the ridge with its old
+ * cypresses, and the little forest train that still goes up there. */
+static f32 al_cloud, al_train = -1.0f, al_idle = 3.0f, al_pop, al_popv;
+static uint32_t al_seen;
+
+static void alishan(const Vis *vis, f32 lev, f32 rate, f32 sweep)
+{
+    static const f32 RG[] = {-2, 206, 20, 196, 44, 201, 70, 188, 96, 195, 124, 184, 150, 192, 178, 181, 206, 190, 242, 180};
+    f32 dt = vis->dt, t = vis->t, q[8];
+    int i, j;
+    al_cloud = fractf(al_cloud + dt * (0.01f + 0.12f * rate + 0.03f * lev));
+    if (vis->notes != al_seen) { al_seen = vis->notes; al_popv += 30.0f; if (al_train < 0.0f) al_idle = minf(al_idle, 1.0f); }
+    spring_z(&al_pop, &al_popv, 0.0f, 12.0f, 0.4f, dt);
+    al_idle -= dt;
+    if (al_idle <= 0.0f && al_train < 0.0f) { al_train = 0.0f; al_idle = 9.0f + 6.0f * rng_f(vis->rng); }
+    /* the sea of cloud: rows of it, the near ones bigger, going by; SWEEP's light catches their tops */
+    for (j = 0; j < 4; j++) {
+        f32 y = 150.0f + (f32)j * 13.0f, r = 9.0f + (f32)j * 3.5f, off = fractf(al_cloud * (1.0f + 0.5f * (f32)j) + (f32)j * 0.31f) * r * 4.0f;
+        g_mode(G_PAINT);
+        g_rect(-1.0f, y, 242.0f, 14.0f, 0.0f);
+        for (i = -1; i < (int)(250.0f / (r * 2.0f)) + 2; i++) g_disc((f32)i * r * 2.0f + off - (f32)(j & 1) * r, y + 1.0f - 0.8f * al_pop * (f32)(j & 1 ? 1 : -1) * 0.1f, r, 0.0f);
+        g_mode(G_MAX);
+        for (i = -1; i < (int)(250.0f / (r * 2.0f)) + 2; i++)
+            g_arc((f32)i * r * 2.0f + off - (f32)(j & 1) * r, y + 1.0f, r, 0.56f, 0.94f, 1.2f, (0.3f + 0.14f * (f32)j) * (0.7f + 0.5f * sweep + 0.4f * lev));
+    }
+    /* the ridge, this side of the cloud */
+    g_mode(G_PAINT);
+    for (i = 0; i < 9; i++) {
+        q[0] = RG[2 * i]; q[1] = RG[2 * i + 1]; q[2] = RG[2 * i + 2]; q[3] = RG[2 * i + 3]; q[4] = RG[2 * i + 2]; q[5] = 242.0f; q[6] = RG[2 * i]; q[7] = 242.0f;
+        g_fill(q, 4, 0.0f);
+    }
+    g_mode(G_MAX);
+    g_poly(RG, 10, 0, 1.5f, 0.9f);
+    for (i = 0; i < 9; i++) {                    /* cypresses: tall, straight, a few tiers of branch that droop */
+        f32 x = 10.0f + (f32)i * 27.0f + 8.0f * hsh((uint32_t)i + 7u), u = (x + 2.0f) / 27.1f, h = 22.0f + 26.0f * hsh((uint32_t)i + 17u), by, sw;
+        int k = (int)u;
+        if (k > 8) k = 8;
+        by = RG[2 * k + 1] + (RG[2 * k + 3] - RG[2 * k + 1]) * (u - (f32)k) + 1.0f;
+        sw = (0.6f + 2.0f * rate) * sin_turns(t * 0.13f + (f32)i * 0.21f);
+        g_line(x, by, x + sw, by - h, 1.3f, 0.85f);
+        for (j = 1; j <= 4; j++) {
+            f32 yy = by - h * (0.25f + 0.18f * (f32)j), w = h * (0.26f - 0.045f * (f32)j), xx = x + sw * (0.25f + 0.18f * (f32)j);
+            g_line(xx, yy, xx - w, yy + w * 0.6f, 1.0f, 0.7f); g_line(xx, yy, xx + w, yy + w * 0.6f, 1.0f, 0.7f);
+        }
+    }
+    /* the train: an engine and two carriages along the foot of the picture, when it feels like it or when you play */
+    if (al_train >= 0.0f) {
+        f32 x = -70.0f + al_train * 380.0f, y = 226.0f;
+        al_train += dt * (0.1f + 0.1f * lev);
+        if (al_train > 1.0f) al_train = -1.0f;
+        g_line(0.0f, y + 5.0f, 240.0f, y + 5.0f, 1.0f, 0.4f);
+        for (i = 0; i < 3; i++) {
+            f32 cx = x - (f32)i * 22.0f;
+            if (i == 0) {
+                g_rect(cx - 8.0f, y - 7.0f, 17.0f, 9.0f, 0.95f); g_rect(cx - 8.0f, y - 12.0f, 7.0f, 6.0f, 0.95f); g_rect(cx + 5.0f, y - 12.0f, 3.0f, 6.0f, 0.95f);
+                for (j = 0; j < 3; j++) { f32 u = fractf(t * 0.8f + (f32)j * 0.33f); g_ring(cx + 6.5f - u * 9.0f, y - 14.0f - u * 12.0f, 1.5f + 3.0f * u, 1.0f, 0.7f * (1.0f - u)); }
+            } else {
+                g_rect(cx - 9.0f, y - 8.0f, 18.0f, 10.0f, 0.9f);
+                g_mode(G_PAINT); for (j = 0; j < 3; j++) g_rect(cx - 7.0f + (f32)j * 5.5f, y - 6.0f, 3.5f, 3.5f, 0.0f); g_mode(G_MAX);
+            }
+            g_disc(cx - 5.0f, y + 3.0f, 2.2f, 0.95f); g_disc(cx + 5.0f, y + 3.0f, 2.2f, 0.95f);
+            if (i) g_line(cx + 9.0f, y, cx + 13.0f, y, 1.2f, 0.9f);
+        }
+    }
+}
+
 static SMALL void orbit_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, sweep = vis->k[0], spin = vis->k[1], shimmer = vis->k[2], grav = vis->k[3], mt = smooth01(vis->algo_t);
@@ -574,10 +640,11 @@ static SMALL void orbit_draw(const Vis *vis)
         body(fly[i].kind, x, y, 5.5f / fly[i].z, fly[i].rot, fly[i].seed, sat((3.2f - fly[i].z) * 2.0f), fly[i].ang);
     }
     saucer(vis);
+    alishan(vis, lev, rate, sweep);
 }
 
 const InstDef inst_orbit = {
-    "ORBIT",
+    "ALISHAN",
     {206, 224, 255},
     {"SWEEP", "SPIN", "SHIMMER", "GRAVITY"},
     {"NEBULA", "DRIFT", "PULSAR", "COMET", "QUASAR", "RADIO", "WARP", "HOLE"},

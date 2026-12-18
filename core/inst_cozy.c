@@ -444,38 +444,36 @@ static SMALL void cozy_draw(const Vis *vis)
     if (mt < 1.0f)
         weather(vis->algo_prev, 1.0f - mt, vis);
     weather(vis->algo, mt, vis);
-    {                                            /* the town: roofs, and a lit window for every pitch */
-        f32 px = WX0, py = WY1 - 20.0f, x = WX0;
-        g_mode(G_PAINT);
-        for (i = 0; i < 10; i++) {
-            f32 bw = 10.0f + 7.0f * hsh((uint32_t)i + 400u), top = WY1 - 18.0f - 36.0f * hsh((uint32_t)i + 420u);
-            if (x + bw > WX1) bw = WX1 - x;
-            g_rect(x, top, bw, WY1 - top, 0.0f);
-            x += bw;
+    {                                            /* (台灣之聲) 九份: outside is the hill town over the sea, its stairs, and a lantern for every pitch */
+        f32 W = WX1 - WX0, lx[6], ly[6];
+        g_arc(WX0 + W * 0.45f, WY1 - 16.0f, W * 0.3f, 0.57f, 0.93f, 1.0f, 0.3f);         /* Keelung mountain across the bay */
+        g_line(WX0, WY1 - 22.0f, WX1, WY1 - 22.0f, 1.0f, 0.25f);
+        for (i = 0; i < 2; i++) {                /* two teahouses, one above the other, roofs turned up at the ends */
+            f32 x = WX0 + W * (0.36f + 0.2f * (f32)i), top = WY1 - 30.0f - 22.0f * (f32)i, bw = W * 0.3f;
+            g_mode(G_PAINT); g_rect(x - 4.0f, top - 4.0f, bw + 8.0f, WY1 - top + 4.0f, 0.0f); g_mode(G_MAX);
+            g_line(x, top, x, WY1, 1.0f, 0.6f); g_line(x + bw, top, x + bw, WY1, 1.0f, 0.6f);
+            g_line(x - 4.0f, top - 1.0f, x + bw + 4.0f, top - 1.0f, 1.6f, 0.9f);
+            g_line(x - 4.0f, top - 1.0f, x - 7.0f, top - 4.5f, 1.2f, 0.9f); g_line(x + bw + 4.0f, top - 1.0f, x + bw + 7.0f, top - 4.5f, 1.2f, 0.9f);
+            g_line(x, top + 10.0f, x + bw, top + 10.0f, 1.0f, 0.4f);
+            for (j = 1; j < 5; j++) g_line(x + bw * (f32)j / 5.0f, top + 10.0f, x + bw * (f32)j / 5.0f, top + 16.0f, 1.0f, 0.3f);
         }
-        g_mode(G_MAX);
-        x = WX0;
-        for (i = 0; i < 10; i++) {
-            f32 bw = 10.0f + 7.0f * hsh((uint32_t)i + 400u), top = WY1 - 18.0f - 36.0f * hsh((uint32_t)i + 420u), wy;
-            int row = 0;
-            if (x + bw > WX1) bw = WX1 - x;
-            if (bw < 2.0f) break;
-            if (i) g_line(px, py, x, py, 1.0f, 0.7f);
-            g_line(x, py, x, top, 1.0f, 0.7f);
-            if (hsh((uint32_t)i + 430u) > 0.6f)  /* an aerial */
-                g_line(x + bw * 0.5f, top, x + bw * 0.5f, top - 7.0f, 1.0f, 0.6f);
-            for (wy = top + 4.0f; wy < WY1 - 5.0f; wy += 7.0f, row++)
-                for (j = 0; j < 2; j++) {
-                    int pc = (i * 7 + row * 5 + j * 3) % 12;
-                    f32 wx = x + 2.5f + (f32)j * (bw - 8.0f);
-                    if (j && bw < 11.0f) break;
-                    if (hsh((uint32_t)(i * 31 + row * 7 + j) + 440u) < 0.3f) continue;       /* nobody home */
-                    g_rect(wx, wy, 3.0f, 3.5f, 0.1f + 0.9f * lit[pc]);
-                }
-            px = x; py = top;
-            x += bw;
+        for (i = 0; i < 10; i++) {               /* the stairs */
+            f32 x = WX0 + W * 0.26f + (f32)i * 3.0f, y = WY1 - 1.0f - (f32)i * 3.0f;
+            g_line(x, y, x + 3.0f, y, 1.0f, 0.55f); g_line(x + 3.0f, y, x + 3.0f, y - 3.0f, 1.0f, 0.55f);
         }
-        g_line(px, py, WX1, py, 1.0f, 0.7f);
+        for (i = 0; i < 6; i++) {                /* the lanterns over them: the ones whose notes are held burn */
+            f32 u = ((f32)i + 0.5f) / 6.0f;
+            lx[i] = WX0 + W * 0.26f + W * 0.5f * u;
+            ly[i] = WY1 - 62.0f - 22.0f * u + 7.0f * sin_turns(u * 0.5f) + 0.8f * sin_turns(vis->t * 0.2f + (f32)i * 0.15f);
+        }
+        for (i = 0; i < 6; i++) {
+            f32 on = maxf(lit[i], lit[i + 6]);
+            if (i < 5) g_line(lx[i], ly[i] - 4.5f, lx[i + 1], ly[i + 1] - 4.5f, 1.0f, 0.35f);
+            if (on > 0.05f) g_glow(lx[i], ly[i], 12.0f, 0.55f * on);
+            g_mode(G_PAINT); g_ellipse(lx[i], ly[i], 3.8f, 4.6f, 0.0f, 0.12f + 0.88f * on); g_mode(G_MAX);
+            g_ellipse(lx[i], ly[i], 3.8f, 4.6f, 1.1f, 0.9f);
+            g_line(lx[i], ly[i] + 4.6f, lx[i], ly[i] + 8.0f, 1.0f, 0.6f);
+        }
     }
     if (mt < 1.0f)
         glass(vis->algo_prev, 1.0f - mt, vis);
@@ -605,7 +603,7 @@ static SMALL void cozy_draw(const Vis *vis)
 }
 
 const InstDef inst_cozy = {
-    "COZY",
+    "JIUFEN",
     {255, 176, 138},
     {"DUST", "WOW", "MUFFLE", "SWAY"},
     {"TINE", "REED", "FELT", "TAPE", "VIBES", "DUSK", "TOY", "RADIO"},

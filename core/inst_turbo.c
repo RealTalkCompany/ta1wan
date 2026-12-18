@@ -152,6 +152,21 @@ static void thing(int kind, f32 x, f32 y, f32 s, f32 a, f32 seed, f32 t, int lit
     default:
     case 0: {                                    /* a palm: a leaning trunk and fronds that hang */
         f32 lean = (seed - 0.5f) * 0.5f * h, tx = x + lean, ty = y - h;
+        if (seed > 0.55f) {                      /* (台灣之聲) or one of the honeycomb towers of the music centre down at the harbour */
+            f32 r = h * 0.085f, dx = r * 1.732f, dy = r * 1.5f, hx[12];
+            int row, c, q, rows = 6 + (int)(seed * 4.0f);
+            for (row = 0; row < rows; row++) {
+                int n = row < rows - 2 ? 3 - (row > rows / 2) : 1;
+                for (c = 0; c < n; c++) {
+                    f32 cx = x + ((f32)c - (f32)(n - 1) * 0.5f) * dx + (row & 1 ? dx * 0.5f : 0.0f) + sin_turns(seed + (f32)row * 0.13f) * r, cy = y - r - (f32)row * dy;
+                    for (q = 0; q < 6; q++) { hx[2 * q] = cx + cos_turns((f32)q / 6.0f + 0.0833f) * r; hx[2 * q + 1] = cy + sin_turns((f32)q / 6.0f + 0.0833f) * r; }
+                    g_poly(hx, 6, 1, w, a);
+                    if (s > 0.1f && (lit || hsh((uint32_t)(seed * 977.0f) + (uint32_t)(row * 5 + c)) > (lit ? 0.2f : 0.72f)))
+                        g_disc(cx, cy, r * 0.45f, a);
+                }
+            }
+            break;
+        }
         g_line(x, y, x + lean * 0.35f, y - h * 0.5f, w * 1.5f, a);
         g_line(x + lean * 0.35f, y - h * 0.5f, tx, ty, w * 1.2f, a);
         for (i = 0; i < 7; i++) {                /* each frond arches up and out, then hangs */
@@ -389,6 +404,23 @@ static SMALL void turbo_draw(const Vis *vis)
             px = x; py = y;
         }
     }
+    if (algo == 0) {                             /* (台灣之聲) Kaohsiung on the skyline: the 85 tower, and the towers by the water */
+        f32 bx = 44.0f + par * 0.6f, hx2 = 188.0f + par * 0.6f, hp[12];
+        int q, c;
+        g_line(bx - 7.0f, HZ, bx - 7.0f, HZ - 30.0f, 1.2f, 0.85f * sa); g_line(bx - 2.5f, HZ, bx - 2.5f, HZ - 22.0f, 1.0f, 0.6f * sa);
+        g_line(bx + 7.0f, HZ, bx + 7.0f, HZ - 30.0f, 1.2f, 0.85f * sa); g_line(bx + 2.5f, HZ, bx + 2.5f, HZ - 22.0f, 1.0f, 0.6f * sa);
+        g_line(bx - 2.5f, HZ - 22.0f, bx + 2.5f, HZ - 22.0f, 1.0f, 0.6f * sa);
+        g_line(bx - 7.0f, HZ - 30.0f, bx - 4.0f, HZ - 40.0f, 1.2f, 0.85f * sa); g_line(bx + 7.0f, HZ - 30.0f, bx + 4.0f, HZ - 40.0f, 1.2f, 0.85f * sa);
+        g_line(bx - 4.0f, HZ - 40.0f, bx - 4.0f, HZ - 50.0f, 1.2f, 0.85f * sa); g_line(bx + 4.0f, HZ - 40.0f, bx + 4.0f, HZ - 50.0f, 1.2f, 0.85f * sa);
+        g_line(bx - 4.0f, HZ - 50.0f, bx, HZ - 62.0f, 1.2f, 0.85f * sa); g_line(bx + 4.0f, HZ - 50.0f, bx, HZ - 62.0f, 1.2f, 0.85f * sa);
+        for (c = 0; c < 14; c++) {
+            static const int8_t HC[14][2] = {{0, 0}, {2, 0}, {4, 0}, {6, 0}, {1, 1}, {3, 1}, {5, 1}, {2, 2}, {4, 2}, {6, 2}, {3, 3}, {5, 3}, {4, 4}, {5, 5}};
+            f32 cx = hx2 - 12.0f + (f32)HC[c][0] * 3.9f, cy = HZ - 4.5f - (f32)HC[c][1] * 6.75f;
+            for (q = 0; q < 6; q++) { hp[2 * q] = cx + cos_turns((f32)q / 6.0f + 0.0833f) * 4.5f; hp[2 * q + 1] = cy + sin_turns((f32)q / 6.0f + 0.0833f) * 4.5f; }
+            g_poly(hp, 6, 1, 1.0f, 0.8f * sa);
+            if (hsh((uint32_t)c + (uint32_t)(t * 1.5f) * 7u) > 0.75f - 0.5f * lev) g_disc(cx, cy, 2.0f, sa);
+        }
+    }
     g_mode(G_PAINT);
     g_rect(-1.0f, HZ, 242.0f, 242.0f - HZ, 0.0f);
     g_mode(G_MAX);
@@ -472,38 +504,43 @@ static SMALL void turbo_draw(const Vis *vis)
         thing(algo, x, y, s, sat(2.6f * s + 0.15f) * sa * (ob[idx].lit ? 1.0f : 0.85f), ob[idx].seed, t, ob[idx].lit);
     }
 
-    /* the car */
+    /* (台灣之聲) the car is a scooter, and whoever is on it is taking lunch home on the hook */
     {
         f32 x = 120.0f + steer * 46.0f, y = 216.0f + bounce * 0.25f, q[8], lean = clampf(steerv * 0.9f, -4.0f, 4.0f);
+        f32 bag = clampf(-steerv * 1.6f, -7.0f, 7.0f) + 1.5f * sin_turns(t * 0.9f);
         g_mode(G_PAINT);
-        g_rect(x - 34.0f, y - 20.0f, 68.0f, 28.0f, 0.0f);
+        g_rect(x - 22.0f, y - 56.0f, 44.0f, 64.0f, 0.0f);
         g_mode(G_MAX);
-        g_rect(x - 32.0f, y - 3.0f, 10.0f, 9.0f, 0.75f);                           /* tyres */
-        g_rect(x + 22.0f, y - 3.0f, 10.0f, 9.0f, 0.75f);
-        q[0] = x - 32.0f; q[1] = y; q[2] = x + 32.0f; q[3] = y; q[4] = x + 29.0f + lean; q[5] = y - 17.0f; q[6] = x - 29.0f + lean; q[7] = y - 17.0f;
-        g_fill(q, 4, 1.0f);                                                          /* the body */
-        q[0] = x - 23.0f + lean; q[1] = y - 17.0f; q[2] = x + 23.0f + lean; q[3] = y - 17.0f; q[4] = x + 16.0f + lean * 1.6f; q[5] = y - 30.0f; q[6] = x - 16.0f + lean * 1.6f; q[7] = y - 30.0f;
-        g_fill(q, 4, 1.0f);                                                          /* the cabin */
-        g_line(x - 27.0f + lean * 1.6f, y - 33.0f, x + 27.0f + lean * 1.6f, y - 33.0f, 2.6f, 1.0f);    /* the wing */
-        g_line(x - 21.0f + lean * 1.6f, y - 33.0f, x - 20.0f + lean, y - 26.0f, 2.0f, 1.0f);
-        g_line(x + 21.0f + lean * 1.6f, y - 33.0f, x + 20.0f + lean, y - 26.0f, 2.0f, 1.0f);
-        g_mode(G_PAINT);
-        q[0] = x - 19.0f + lean; q[1] = y - 19.0f; q[2] = x + 19.0f + lean; q[3] = y - 19.0f; q[4] = x + 13.5f + lean * 1.6f; q[5] = y - 28.0f; q[6] = x - 13.5f + lean * 1.6f; q[7] = y - 28.0f;
-        g_fill(q, 4, 0.0f);                                                          /* the back window */
-        g_rect(x - 28.0f + lean * 0.8f, y - 13.5f, 56.0f, 5.5f, 0.0f);               /* the light bar's slot */
-        g_rect(x - 30.0f, y - 4.5f, 60.0f, 1.2f, 0.0f);                              /* the bumper line */
-        g_mode(G_MAX);
-        for (i = 0; i < 6; i++) {                /* the light bar: it runs outward from the middle with the music */
-            f32 on = sat(lev * 6.0f - (f32)(i < 3 ? 2 - i : i - 3) * 1.6f + 0.35f) ;
-            g_rect(x - 27.0f + lean * 0.8f + (f32)i * 9.2f, y - 12.5f, 7.6f, 3.5f, 0.35f + 0.65f * on);
+        g_rect(x - 3.5f, y - 8.0f, 7.0f, 15.0f, 0.75f);                              /* the back tyre */
+        q[0] = x - 12.0f; q[1] = y - 6.0f; q[2] = x + 12.0f; q[3] = y - 6.0f; q[4] = x + 10.0f + lean; q[5] = y - 24.0f; q[6] = x - 10.0f + lean; q[7] = y - 24.0f;
+        g_fill(q, 4, 1.0f);                                                          /* the tail */
+        q[0] = x - 12.0f + lean; q[1] = y - 24.0f; q[2] = x + 12.0f + lean; q[3] = y - 24.0f; q[4] = x + 9.0f + lean * 1.8f; q[5] = y - 44.0f; q[6] = x - 9.0f + lean * 1.8f; q[7] = y - 44.0f;
+        g_fill(q, 4, 1.0f);                                                          /* the rider's back */
+        g_disc(x + lean * 2.0f, y - 50.0f, 7.5f, 1.0f);                              /* the helmet */
+        g_line(x - 19.0f + lean * 1.4f, y - 33.0f, x + 19.0f + lean * 1.4f, y - 33.0f, 2.2f, 1.0f);    /* handlebars, and the arms out to them */
+        g_line(x - 9.0f + lean * 1.8f, y - 42.0f, x - 17.0f + lean * 1.4f, y - 33.0f, 3.0f, 1.0f);
+        g_line(x + 9.0f + lean * 1.8f, y - 42.0f, x + 17.0f + lean * 1.4f, y - 33.0f, 3.0f, 1.0f);
+        for (i = -1; i <= 1; i += 2) {                                               /* mirrors */
+            g_line(x + (f32)i * 17.0f + lean * 1.4f, y - 33.0f, x + (f32)i * 20.0f + lean * 1.6f, y - 42.0f, 1.2f, 0.9f);
+            g_ellipse(x + (f32)i * 20.5f + lean * 1.6f, y - 44.0f, 3.2f, 2.2f, 1.2f, 0.9f);
         }
-        g_line(x - 6.0f + lean, y - 21.0f, x - 6.0f + lean * 1.4f, y - 25.0f, 3.0f, 0.8f);       /* two headrests */
-        g_line(x + 7.0f + lean, y - 21.0f, x + 7.0f + lean * 1.4f, y - 25.0f, 3.0f, 0.8f);
-        if (drive > 0.3f)                        /* DRIVE: flame in the pipes */
-            for (i = -1; i <= 1; i += 2) {
-                f32 fl = (drive - 0.3f) * (5.0f + 6.0f * hsh((uint32_t)(t * 30.0f) + (uint32_t)(i + 2)));
-                g_line(x + (f32)i * 15.0f, y + 2.0f, x + (f32)i * 15.0f, y + 2.0f + fl, 2.5f, 0.9f);
-            }
+        g_mode(G_PAINT);
+        g_rect(x - 9.0f + lean * 0.6f, y - 20.0f, 18.0f, 4.5f, 0.0f);                /* the tail light's slot */
+        g_rect(x - 6.0f, y - 13.0f, 12.0f, 5.0f, 0.0f);                              /* the plate */
+        g_line(x - 6.0f + lean * 2.0f, y - 50.5f, x + 6.0f + lean * 2.0f, y - 50.5f, 1.6f, 0.0f);      /* the helmet's stripe */
+        g_mode(G_MAX);
+        for (i = 0; i < 4; i++) {                /* the tail light: it runs outward from the middle with the music */
+            f32 on = sat(lev * 6.0f - (f32)(i < 2 ? 1 - i : i - 2) * 1.6f + 0.35f);
+            g_rect(x - 8.0f + lean * 0.6f + (f32)i * 4.1f, y - 19.3f, 3.5f, 3.0f, 0.35f + 0.65f * on);
+        }
+        g_rect(x - 5.0f, y - 12.0f, 10.0f, 3.0f, 0.5f);
+        g_line(x - 12.0f, y - 14.0f, x - 15.0f + bag * 0.5f, y - 8.0f, 1.0f, 0.9f);  /* lunch, swinging */
+        g_ellipse(x - 15.5f + bag, y - 2.0f, 4.6f, 5.6f, 1.2f, 0.9f);
+        g_line(x - 15.0f + bag * 0.5f, y - 8.0f, x - 15.5f + bag, y - 6.0f, 1.0f, 0.9f);
+        if (drive > 0.3f) {                      /* DRIVE: flame in the pipe */
+            f32 fl = (drive - 0.3f) * (5.0f + 6.0f * hsh((uint32_t)(t * 30.0f) + 2u));
+            g_line(x + 9.0f, y - 2.0f, x + 9.0f + fl, y - 1.0f, 2.5f, 0.9f);
+        }
     }
 
     mirror(vis);
@@ -536,7 +573,7 @@ static SMALL void turbo_draw(const Vis *vis)
 }
 
 const InstDef inst_turbo = {
-    "TURBO",
+    "KAOHSIUNG",
     {236, 96, 255},
     {"CHORUS", "TAPE", "GLARE", "DRIVE"},
     {"CRUISE", "KEYS", "SLAP", "BRASS", "MALL", "LEAD", "ARCADE", "NIGHT"},

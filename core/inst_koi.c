@@ -683,12 +683,198 @@ static SMALL void koi_draw(const Vis *vis)
     }
 }
 
+
+/* ---- OLD DIGGA / 台灣之聲: 日月潭 (SUN MOON LAKE). The same instrument, another picture: the nine frogs of
+ * the lake, one sat on the next, seen from the shore at night. A note is one frog's turn to call; SINK is
+ * the lake itself, which rises over them (the real ones are how people read its level). ---- */
+#define NFROG 9
+typedef struct Frog { f32 z, v, puff, blink, look; } Frog;
+static Frog fg[NFROG];
+static uint32_t fser[NVOICE];
+static f32 lake, fidle, fr_call[NFROG];
+
+static void frog_one(f32 cx, f32 by, f32 s, const Frog *f, f32 a, f32 t, int i)
+{
+    f32 ey = by - 14.5f * s, er = 4.2f * s;
+    int k;
+    for (k = -1; k <= 1; k += 2) {               /* the back legs, folded, a knee out each side */
+        f32 kx = cx + (f32)k * 16.0f * s;
+        g_arc(kx, by - 4.5f * s, 5.5f * s, k < 0 ? 0.30f : 0.70f, k < 0 ? 0.80f : 1.20f, 1.4f, a * 0.85f);
+        g_line(cx + (f32)k * 12.0f * s, by + 0.5f * s, cx + (f32)k * 23.0f * s, by + 0.2f * s, 1.5f, a * 0.85f);
+        g_line(cx + (f32)k * 23.0f * s, by + 0.2f * s, cx + (f32)k * 25.5f * s, by - 1.6f * s, 1.0f, a * 0.7f);
+    }
+    g_ellipse(cx, by - 7.0f * s, 15.0f * s, 7.6f * s, 0.0f, a * 0.92f);   /* the body: an outline, the night showing through */
+    g_mode(G_PAINT);
+    g_ellipse(cx, by - 7.0f * s, 15.0f * s - 1.4f, 7.6f * s - 1.4f, 0.0f, a * 0.10f);
+    g_mode(G_MAX);
+    for (k = 0; k < 3; k++)                      /* the bronze has gone in spots */
+        g_disc(cx + (hsh((uint32_t)(i * 7 + k) + 900u) - 0.5f) * 20.0f * s, by - 9.5f * s + hsh((uint32_t)(i * 7 + k) + 910u) * 3.0f * s, 0.9f, a * 0.4f);
+    g_arc(cx, by - 9.5f * s, 9.5f * s, 0.07f, 0.43f, 1.2f, a * 0.9f);    /* the mouth: it is pleased with itself */
+    for (k = -1; k <= 1; k += 2) {
+        f32 ex = cx + (f32)k * 7.6f * s, fx = cx + (f32)k * 5.5f * s;
+        g_disc(ex, ey, er, a * 0.95f);
+        g_mode(G_PAINT);
+        g_disc(ex, ey, er - 1.3f, a * 0.06f);
+        g_mode(G_MAX);
+        if (f->blink > 0.0f)
+            g_line(ex - er + 1.5f, ey, ex + er - 1.5f, ey, 1.2f, a);
+        else
+            g_disc(ex + f->look * 1.3f * s, ey + 0.3f * s, 1.7f * s, a);
+        g_line(fx, by - 1.0f * s, fx + (f32)k * 2.5f * s, by + 1.6f * s, 1.5f, a * 0.9f);          /* a front foot, and its toes */
+        g_line(fx + (f32)k * 2.5f * s, by + 1.6f * s, fx + (f32)k * 5.5f * s, by + 2.0f * s, 1.0f, a * 0.8f);
+        g_line(fx + (f32)k * 2.5f * s, by + 1.6f * s, fx + (f32)k * 0.5f * s, by + 2.6f * s, 1.0f, a * 0.8f);
+    }
+    if (f->puff > 0.03f) {                       /* calling: the sac under its chin, and the sound either side */
+        f32 p = f->puff, u = 1.0f - p;
+        g_disc(cx, by - 3.6f * s, 5.4f * s * sat(p * 1.6f), a);
+        for (k = 0; k < 2; k++) {
+            f32 r = 5.0f + (u + (f32)k * 0.3f) * 13.0f;
+            g_arc(cx + 21.0f * s, by - 7.0f * s, r, -0.09f, 0.09f, 1.2f, a * p);
+            g_arc(cx - 21.0f * s, by - 7.0f * s, r, 0.41f, 0.59f, 1.2f, a * p);
+        }
+    }
+    (void)t;
+}
+
+static SMALL void sunmoon_draw(const Vis *vis)
+{
+    static const f32 RID[] = {-2, 150, 22, 138, 44, 131, 66, 140, 92, 128, 118, 134, 150, 121, 176, 129, 204, 118, 242, 132};
+    static const f32 RID2[] = {-2, 160, 30, 152, 70, 157, 110, 148, 160, 156, 200, 146, 242, 153};
+    f32 dt = vis->dt, t = vis->t, mallet = vis->k[0], ripple = vis->k[1], linger = vis->k[2], sink = vis->k[3];
+    f32 lev = sat(vis->level * 3.0f), life = 1.2f + 3.2f * linger, wy, by[NFROG], sc[NFROG], y, s;
+    int i, j;
+
+    if (vis->fresh) {
+        for (i = 0; i < NFROG; i++) { fg[i].z = fg[i].v = fg[i].puff = fg[i].blink = fg[i].look = 0.0f; fr_call[i] = 0.0f; }
+        for (i = 0; i < NRIP; i++) rip[i].age = 1e3f;
+        for (i = 0; i < NVOICE; i++) fser[i] = vis->v[i].serial;
+        lake = sink;
+        fidle = 2.0f;
+    }
+    lake += (sink - lake) * minf(1.0f, dt * 3.0f);
+    wy = 224.0f - 108.0f * smooth01(lake) + 1.2f * sin_turns(t * 0.13f);
+    for (i = 0, y = 216.0f, s = 1.22f; i < NFROG; i++) { by[i] = y; sc[i] = s; y -= 20.0f * s; s *= 0.945f; }
+
+    /* a note is a frog's turn: low ones at the bottom of the heap */
+    for (i = 0; i < NVOICE; i++)
+        if (vis->v[i].serial != fser[i]) {
+            fser[i] = vis->v[i].serial;
+            if (vis->v[i].on) {
+                int n = ((int)(vis->v[i].pitch + 0.5f) % NFROG + NFROG) % NFROG;
+                Rip *r = &rip[rip_i];
+                rip_i = (rip_i + 1) % NRIP;
+                fg[n].v -= 26.0f + 44.0f * mallet;
+                fg[n].puff = 1.0f;
+                r->x = 120.0f; r->y = by[n]; r->age = 0.0f; r->hard = mallet;
+                fidle = 3.0f;
+            }
+        }
+    /* and when nobody plays, one of them finds something to do anyway */
+    fidle -= dt;
+    if (fidle <= 0.0f) {
+        int n = (int)(rng_f(vis->rng) * 8.99f);
+        fidle = 1.6f + 2.6f * rng_f(vis->rng);
+        if (rng_f(vis->rng) < 0.55f) fg[n].blink = 0.16f;
+        else { fg[n].puff = maxf(fg[n].puff, 0.55f); fg[n].v -= 9.0f; }
+    }
+    for (i = 0; i < NFROG; i++) {
+        spring_z(&fg[i].z, &fg[i].v, 0.0f, 17.0f, 0.3f, dt);
+        fg[i].puff = maxf(0.0f, fg[i].puff - dt * (2.6f - 1.6f * linger));
+        fg[i].blink -= dt;
+        fg[i].look += (sin_turns(t * 0.07f + (f32)i * 0.21f) - fg[i].look) * minf(1.0f, dt * 2.0f);
+    }
+    for (i = 0; i < NRIP; i++) rip[i].age += dt;
+
+    /* the sky: a few stars, the moon and what it has around it */
+    for (i = 0; i < 16; i++) {
+        f32 tw = 0.5f + 0.5f * sin_turns(t * (0.11f + 0.1f * hsh((uint32_t)i + 30u)) + hsh((uint32_t)i + 40u));
+        g_disc(6.0f + 228.0f * hsh((uint32_t)i + 10u), 6.0f + 96.0f * hsh((uint32_t)i + 20u), 0.8f, 0.2f + 0.5f * tw);
+    }
+    {
+        f32 mx = 190.0f, my = 46.0f, mr = 19.0f + 2.0f * lev;
+        g_disc(mx, my, mr, 0.9f);
+        g_mode(G_PAINT);
+        g_disc(mx - 6.0f, my - 4.0f, 4.5f, 0.62f); g_disc(mx + 7.0f, my + 5.0f, 3.2f, 0.66f); g_disc(mx + 3.0f, my - 9.0f, 2.0f, 0.7f);
+        g_mode(G_MAX);
+        for (j = 0; j < 1 + (int)(ripple * 2.99f); j++)
+            g_ring(mx, my, mr + 6.0f + (f32)j * 6.0f + 1.5f * sin_turns(t * 0.1f + (f32)j * 0.2f), 1.0f, 0.34f - 0.09f * (f32)j);
+        for (j = 0; j < 6; j++) {                /* and the same moon in the lake, which will not leave it alone */
+            f32 yy = wy + 6.0f + (f32)j * 6.0f, hw = (15.0f - (f32)j * 2.0f) * (0.8f + 0.2f * sin_turns(t * 0.3f + (f32)j * 0.3f));
+            f32 wb = (1.0f + 3.0f * ripple + 3.0f * lev) * sin_turns(t * 0.21f + (f32)j * 0.17f);
+            if (yy < 238.0f) g_line(mx - hw + wb, yy, mx + hw + wb, yy, 1.5f, 0.5f - 0.07f * (f32)j);
+        }
+    }
+    /* the hills across the water, and the pagoda on one of them */
+    g_poly(RID, 10, 0, 1.2f, 0.42f);
+    g_poly(RID2, 7, 0, 1.0f, 0.22f);
+    for (j = 0; j < 5; j++) {
+        f32 w = 4.2f - (f32)j * 0.6f, yy = 126.0f - (f32)j * 5.0f;
+        g_line(44.0f - w - 1.5f, yy, 44.0f + w + 1.5f, yy, 1.0f, 0.6f);
+        g_line(44.0f - w, yy, 44.0f - w + 0.4f, yy - 5.0f, 1.0f, 0.45f);
+        g_line(44.0f + w, yy, 44.0f + w - 0.4f, yy - 5.0f, 1.0f, 0.45f);
+    }
+    g_line(44.0f, 101.0f, 44.0f, 95.0f, 1.0f, 0.6f);
+
+    /* the frogs, the top one first so every face is in front of the feet on its back */
+    for (i = NFROG - 1; i >= 0; i--) {
+        f32 lift = 0.0f, under, a;
+        for (j = 0; j <= i; j++) lift += fg[j].z * (j == i ? 1.0f : 0.45f);   /* whoever calls shoves all those above it */
+        under = sat((by[i] - 7.0f * sc[i] - wy) * (1.0f / (10.0f * sc[i])) + 0.5f);
+        a = 1.0f - 0.66f * under;
+        frog_one(120.0f + ((i & 1) ? 3.4f : -3.4f) * sc[i], by[i] + lift, sc[i], &fg[i], a, t, i);
+        fr_call[i] = under;
+    }
+    /* the water: its line, the rings the calls leave on it, what comes up from the ones under it */
+    {
+        f32 wl[2 * 31];
+        for (j = 0; j < 31; j++) { wl[2 * j] = (f32)j * 8.0f; wl[2 * j + 1] = wy + (0.6f + 1.6f * ripple) * sin_turns(t * 0.25f + (f32)j * 0.09f); }
+        g_poly(wl, 31, 0, 1.5f, 0.9f);
+        for (i = 0; i < 9; i++) {
+            f32 yy = wy + 5.0f + (f32)i * 7.0f, x = fractf(hsh((uint32_t)i + 60u) + t * 0.012f * (1.0f + (f32)(i & 3))) * 260.0f - 10.0f;
+            if (yy < 238.0f) g_line(x, yy, x + 12.0f + 14.0f * hsh((uint32_t)i + 70u), yy, 1.0f, 0.3f);
+        }
+    }
+    for (i = 0; i < NRIP; i++) {
+        Rip *r = &rip[i];
+        f32 u = r->age / life, rad, fade;
+        int nr = 2 + (int)(ripple * 2.99f);
+        if (u >= 1.0f) continue;
+        rad = 18.0f + (40.0f + 56.0f * ripple) * ease_out(u);
+        fade = (1.0f - u) * (1.0f - u);
+        for (j = 0; j < nr; j++) {
+            f32 rr = rad - (f32)j * 12.0f;
+            if (rr > 6.0f) g_ellipse(120.0f, wy + 1.0f, rr, rr * 0.2f, 1.5f - 0.2f * (f32)j, fade * (0.9f - 0.2f * (f32)j));
+        }
+    }
+    for (i = 0; i < NFROG; i++)
+        if (fr_call[i] > 0.6f)
+            for (j = 0; j < 2; j++) {
+                f32 u = fractf(t * (0.3f + 0.05f * (f32)i) + hsh((uint32_t)(i * 3 + j) + 80u)), y0 = by[i] - 14.0f * sc[i], yy = y0 + (wy - y0) * u;
+                f32 x = 120.0f + (j ? 12.0f : -12.0f) * sc[i] + 2.0f * sin_turns(u * 2.0f + (f32)i);
+                if (yy > wy + 2.0f) g_ring(x, yy, 1.0f + 2.2f * u, 1.0f, 0.7f);
+            }
+    /* the reeds this side of it, and the fireflies in them */
+    for (i = 0; i < 10; i++) {
+        f32 x0 = (i < 5 ? 4.0f + (f32)i * 7.0f : 204.0f + (f32)(i - 5) * 8.0f), h = 26.0f + 30.0f * hsh((uint32_t)i + 100u);
+        f32 sw = (2.0f + 5.0f * ripple) * sin_turns(t * 0.12f + (f32)i * 0.13f) + 4.0f * lev * sin_turns(t * 0.9f + (f32)i * 0.3f);
+        f32 q[6];
+        q[0] = x0; q[1] = 242.0f; q[2] = x0 + sw * 0.4f; q[3] = 242.0f - h * 0.55f; q[4] = x0 + sw; q[5] = 242.0f - h;
+        g_poly(q, 3, 0, 1.3f, 0.7f);
+        if (i & 1) g_ellipse(x0 + sw, 242.0f - h - 4.0f, 1.6f, 5.0f, 0.0f, 0.75f);
+    }
+    for (i = 0; i < 5; i++) {
+        f32 x = 120.0f + 105.0f * sin_turns(t * (0.017f + 0.006f * (f32)i) + (f32)i * 0.21f), yy = 170.0f + 50.0f * sin_turns(t * (0.023f + 0.004f * (f32)i) + (f32)i * 0.37f);
+        f32 on = sat(sin_turns(t * 0.3f + (f32)i * 0.23f) * 2.0f);
+        if (yy < wy - 4.0f) { g_glow(x, yy, 7.0f, 0.5f * on); g_disc(x, yy, 1.1f, on); }
+    }
+}
+
 const InstDef inst_koi = {
-    "KOI",
+    "SUN MOON",
     {104, 238, 150},
     {"MALLET", "RIPPLE", "LINGER", "SINK"},
     {"PAN", "TONGUE", "KALIMBA", "MARIMBA", "DROPS", "GAMELAN", "BOWL", "RAIN"},
     {{50, 30, 50, 8}, 0, {0, 60, 100, 78}, {0, 55, 0, 0}, {22, 5, 46, 55}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
-    koi_block, koi_note, koi_render, koi_post, koi_draw,
+    koi_block, koi_note, koi_render, koi_post, sunmoon_draw,
 };

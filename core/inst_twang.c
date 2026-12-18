@@ -212,12 +212,10 @@ static APART void layout(int algo, int i, f32 *e)
 {
     f32 fi = (f32)i;
     switch (algo) {
-    default: {                                   /* HARP: long strings to short, hung from a curved neck */
-        f32 u = fi / 7.0f;
-        e[0] = 22.0f + 26.0f * fi; e[1] = 254.0f;
-        e[2] = 34.0f + 27.5f * fi; e[3] = 52.0f + 74.0f * u - 20.0f * sin_turns(u * 0.5f);
+    default:                                     /* (台灣之聲) 月琴: the moon lute of Hengchun, stood up: bridge on the round belly, up the long neck to the pegs */
+        e[0] = 120.0f + (fi - 3.5f) * 8.5f; e[1] = 196.0f;
+        e[2] = 120.0f + (fi - 3.5f) * 3.4f; e[3] = -14.0f;
         break;
-    }
     case 1:                                      /* NYLON: level */
         e[0] = -14.0f; e[1] = 29.0f + 26.0f * fi; e[2] = 254.0f; e[3] = e[1]; break;
     case 2:                                      /* TWELVE: courses of two */
@@ -284,6 +282,24 @@ static SMALL void twang_draw(const Vis *vis)
     }
     hit = maxf(0.0f, hit - dt * 5.0f);
 
+    if (vis->algo == 0 && mt > 0.5f) {           /* (台灣之聲) the lute itself, behind its strings: a full moon with a neck */
+        f32 a = 0.55f * (2.0f * mt - 1.0f), bx = 120.0f, by = 170.0f, br = 64.0f + 1.5f * hit;
+        g_ring(bx, by, br, 2.0f, a);
+        g_ring(bx, by, br - 5.0f, 1.0f, a * 0.5f);
+        g_line(bx - 36.0f, 196.0f, bx + 36.0f, 196.0f, 3.0f, a);                         /* the bridge */
+        g_ring(bx - 34.0f, by - 16.0f, 6.0f, 1.2f, a * 0.8f); g_ring(bx + 34.0f, by - 16.0f, 6.0f, 1.2f, a * 0.8f);   /* its two sound holes */
+        g_line(bx - 17.0f, by - 61.0f, bx - 14.0f, -4.0f, 1.4f, a); g_line(bx + 17.0f, by - 61.0f, bx + 14.0f, -4.0f, 1.4f, a);   /* the neck */
+        for (i = 0; i < 6; i++)                  /* frets, wide ones, the way the old players like them */
+            g_line(bx - 16.0f, 96.0f - (f32)i * 15.0f, bx + 16.0f, 96.0f - (f32)i * 15.0f, 1.6f, a * 0.8f);
+        for (i = 0; i < 2; i++) {                /* pegs */
+            g_line(bx - 14.0f, 14.0f + (f32)i * 16.0f, bx - 34.0f, 10.0f + (f32)i * 16.0f, 3.0f, a);
+            g_line(bx + 14.0f, 22.0f + (f32)i * 16.0f, bx + 34.0f, 18.0f + (f32)i * 16.0f, 3.0f, a);
+        }
+        for (i = 0; i < 5; i++) {                /* and the wind that comes down off the hills there, all winter */
+            f32 wy = 30.0f + (f32)i * 44.0f, wx = fractf(vis->t * (0.05f + 0.012f * (f32)i) + (f32)i * 0.37f) * 300.0f - 40.0f;
+            g_line(wx, wy, wx + 22.0f, wy, 1.0f, 0.25f); g_line(wx + 6.0f, wy + 3.0f, wx + 18.0f, wy + 3.0f, 1.0f, 0.16f);
+        }
+    }
     for (i = 0; i < NSTR; i++) {
         f32 e[4], x0, y0, dx, dy, len, nx, ny, xy[2 * (NSEG + 1)], amp, live, A, zz = buzz * 9.0f, bzone = 0.16f + 0.4f * buzz;
         layout(vis->algo, i, e);
@@ -341,7 +357,7 @@ static SMALL void twang_draw(const Vis *vis)
             g_line(x0 + dx * live, y0 + dy * live, e[2], e[3], 6.0f, 0.75f);
     }
 
-    if (vis->algo == 0 || (mt < 1.0f && vis->algo_prev == 0)) {      /* the harp's neck */
+    if (0 && (vis->algo == 0 || (mt < 1.0f && vis->algo_prev == 0))) {   /* (台灣之聲: the lute has its own neck) */      /* the harp's neck */
         f32 a = vis->algo == 0 ? mt : 1.0f - mt, xy[2 * 12];
         for (i = 0; i < 12; i++) {
             f32 u = ((f32)i - 1.5f) / 7.0f;
@@ -398,7 +414,7 @@ static SMALL void twang_draw(const Vis *vis)
 }
 
 const InstDef inst_twang = {
-    "TWANG",
+    "HENGCHUN",
     {255, 196, 60},
     {"DAMP", "PICK", "TONE", "BUZZ"},
     {"HARP", "NYLON", "TWELVE", "SITAR", "BANJO", "KOTO", "BASS", "BOW"},
