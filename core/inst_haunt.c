@@ -417,39 +417,35 @@ static SMALL void haunt_draw(const Vis *vis)
 
     /* what stands in the dark */
     switch (algo) {
-    default: {                                   /* (台灣之聲) 基隆: the rain port. A lighthouse on its breakwater where the candle was, its lamp going round,
-                                                  * the name of the town in lights on the hill behind, and the rain, which does not stop there */
+    default: {                                   /* SEANCE: a candle burning down in its dish */
         f32 fl = 0.72f + 0.16f * sin_turns(t * 1.7f) * sin_turns(t * 0.61f) + 0.07f * sin_turns(t * 4.3f + 0.2f) + 0.45f * lev_h;
-        f32 wt = water - 44.0f, ly = wt - 5.0f, an = t * 0.07f, cb = cos_turns(an), q[8];
-        {
-            static const f32 HILL[] = {-2, 0, 30, -12, 70, -20, 120, -24, 170, -18, 210, -9, 242, -2};
-            f32 h[14];
-            for (i = 0; i < 7; i++) { h[2 * i] = HILL[2 * i]; h[2 * i + 1] = water - 58.0f + HILL[2 * i + 1]; }
-            g_poly(h, 7, 0, 1.0f, 0.3f * dim);
-            g_text(120.0f, water - 74.0f, "KEELUNG", 8.0f, 1.2f, (0.3f + 0.6f * lev_h) * dim, 1);
-        }
-        g_mode(G_ADD);
-        g_glow(120.0f, ly, 34.0f + 7.0f * fl, 0.15f * fl * dim);
-        g_glow(120.0f, ly, 14.0f + 5.0f * fl, 0.42f * fl * dim);
+        f32 wt = water - 31.0f, lean = 1.6f * sin_turns(t * 0.9f) + 1.1f * sin_turns(t * 2.3f) * (0.4f + lev_h), fh = 10.0f + 6.5f * fl, fw = 3.7f + 0.9f * fl, fy = wt - 4.0f, q[16];
+        static const f32 TEAR[8][2] = {{0.0f, 0.03f}, {-0.5f, -0.14f}, {-0.6f, -0.33f}, {-0.36f, -0.64f}, {0.0f, -1.0f}, {0.36f, -0.64f}, {0.6f, -0.33f}, {0.5f, -0.14f}};
+        g_mode(G_ADD);                           /* its light: close and warm, then wide and thin */
+        g_glow(120.0f, fy - fh * 0.45f, 38.0f + 7.0f * fl, 0.15f * fl * dim);
+        g_glow(120.0f + lean * 0.4f, fy - fh * 0.45f, 17.0f + 5.0f * fl, 0.42f * fl * dim);
         g_mode(G_MAX);
-        g_beam(120.0f, ly, 120.0f + cb * 150.0f, ly + 8.0f * sin_turns(an), 2.0f, 26.0f * absf(cb) + 3.0f, 0.5f * fl * dim, 0.0f, 1.0f);       /* the lamp's two beams, turning */
-        g_beam(120.0f, ly, 120.0f - cb * 150.0f, ly - 8.0f * sin_turns(an), 2.0f, 26.0f * absf(cb) + 3.0f, 0.5f * fl * dim, 0.0f, 1.0f);
-        g_line(92.0f, water - 3.0f, 148.0f, water - 3.0f, 3.0f, 0.75f * dim);            /* the breakwater */
-        for (i = 0; i < 5; i++) g_arc(98.0f + (f32)i * 11.0f, water - 4.0f, 4.0f, 0.5f, 1.0f, 1.0f, 0.5f * dim);
-        q[0] = 116.6f; q[1] = wt; q[2] = 123.4f; q[3] = wt; q[4] = 126.5f; q[5] = water - 5.0f; q[6] = 113.5f; q[7] = water - 5.0f;
-        g_mode(G_PAINT); g_fill(q, 4, 0.0f); g_mode(G_MAX);
-        g_poly(q, 4, 1, 1.3f, 0.85f * dim);                                              /* the tower, and the bands on it */
-        for (i = 1; i < 4; i++) g_line(116.6f - 0.75f * (f32)i * 2.4f, wt + (f32)i * 9.6f, 123.4f + 0.75f * (f32)i * 2.4f, wt + (f32)i * 9.6f, 1.0f, 0.45f * dim);
-        g_line(113.5f, wt, 126.5f, wt, 1.6f, 0.9f * dim);                                /* the gallery */
-        g_rect(116.5f, wt - 9.0f, 7.0f, 8.0f, sat(0.6f + 0.4f * fl) * dim);              /* the lamp room, lit */
-        q[0] = 115.0f; q[1] = wt - 9.0f; q[2] = 125.0f; q[3] = wt - 9.0f; q[4] = 120.0f; q[5] = wt - 14.0f;
-        g_poly(q, 3, 1, 1.2f, 0.9f * dim);
-        for (i = 0; i < 16; i++) {               /* rain */
-            f32 u = fractf(t * (0.9f + 0.3f * hsh((uint32_t)i + 300u)) + hsh((uint32_t)i + 310u)), rx = 240.0f * hsh((uint32_t)i + 320u + (uint32_t)(int)(t * (0.9f + 0.3f * hsh((uint32_t)i + 300u)) + hsh((uint32_t)i + 310u)) * 7u);
-            f32 ry = u * water;
-            g_line(rx - 2.0f, ry - 7.0f, rx, ry, 1.0f, 0.3f * dim);
-            if (u > 0.93f) g_ellipse(rx, water + 2.0f, 4.0f * (u - 0.93f) * 14.0f, 1.2f, 1.0f, 0.4f * dim);
+        g_line(107.0f, water - 2.5f, 133.0f, water - 2.5f, 2.2f, 0.75f * dim);       /* the dish, and its ring to carry it by */
+        g_arc(120.0f, water - 15.0f, 15.5f, 0.17f, 0.33f, 1.3f, 0.6f * dim);
+        g_ring(137.0f, water - 5.0f, 3.2f, 1.2f, 0.6f * dim);
+        q[0] = 116.2f; q[1] = wt; q[2] = 123.8f; q[3] = wt; q[4] = 124.4f; q[5] = water - 4.0f; q[6] = 115.6f; q[7] = water - 4.0f;
+        g_fillv(q, 4, wt, (0.62f + 0.3f * sat(fl)) * dim, water - 4.0f, 0.2f * dim);     /* the wax, lit from its own top */
+        g_line(116.2f, wt, 115.6f, water - 4.0f, 1.0f, 0.6f * dim);
+        g_line(123.8f, wt, 124.4f, water - 4.0f, 1.0f, 0.6f * dim);
+        g_line(124.4f, wt + 1.0f, 124.8f, wt + 9.0f, 2.0f, 0.75f * dim);             /* where it has run, and set */
+        g_disc(124.9f, wt + 10.0f, 1.6f, 0.75f * dim);
+        g_line(117.0f, wt + 1.0f, 116.6f, wt + 5.0f, 1.8f, 0.7f * dim);
+        g_ellipse(120.0f, wt, 3.8f, 1.2f, 0.0f, 0.9f * dim);                         /* the pool round the wick */
+        g_line(120.0f, wt, 120.0f + lean * 0.15f, fy + 0.5f, 1.0f, 0.9f * dim);
+        for (i = 0; i < 8; i++) {                /* the flame: a tear that leans and stretches */
+            f32 up = -TEAR[i][1];
+            q[2 * i] = 120.0f + TEAR[i][0] * fw + lean * up * up;
+            q[2 * i + 1] = fy + TEAR[i][1] * fh;
         }
+        g_fill(q, 8, sat(0.75f + 0.3f * fl) * dim);
+        g_mode(G_PAINT);                         /* (dark at its root, where the wick is) */
+        g_ellipse(120.0f + lean * 0.03f, fy - fh * 0.2f, fw * 0.2f, fh * 0.15f, 0.0f, 0.25f * dim);
+        g_mode(G_MAX);
         break;
     }
     case 1:                                      /* CRYPT: arches */
@@ -647,12 +643,13 @@ static SMALL void haunt_draw(const Vis *vis)
     g_ring(wisp_x, wisp_y, 5.0f + 2.0f * sin_turns(t * 0.8f), 1.0f, 0.16f * dim);
 }
 
+#include "tw_art.h"
 const InstDef inst_haunt = {
     "KEELUNG",
-    {150, 255, 214},
+    {164, 202, 238},
     {"FOG", "DREAD", "SHIVER", "DEPTH"},
     {"SEANCE", "CRYPT", "WRAITH", "STATIC", "CHOIR", "BELLS", "DEEP", "VOID"},
     {{35, 30, 20, 30}, 0, {64, 60, 85, 80}, {5, 12, 22, 2}, {34, 6, 78, 42}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
-    haunt_block, haunt_note, haunt_render, 0, haunt_draw,
+    haunt_block, haunt_note, haunt_render, 0, tw_keelung_draw,
 };

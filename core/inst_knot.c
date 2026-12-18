@@ -286,12 +286,13 @@ static void knot_draw(const Vis *vis)
     g_disc(hx[0], hy[0], 2.6f + 1.5f * sat(sum) + 2.0f * maxf(0.0f, pop), style_a);
 }
 
+#include "tw_art.h"
 const InstDef inst_knot = {
-    "KNOT",
-    {196, 164, 255},
+    "PINGXI",
+    {255, 150, 60},
     {"BLOOM", "RING", "TWIST", "WARP"},
     {"PURE", "BELL", "GLASS", "ORGAN", "GONG", "BOX", "CHIME", "VOID"},
     {{35, 60, 12, 0}, 0, {0, 60, 100, 78}, {0, 55, 0, 0}, {12, 4, 38, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.27f,
-    knot_block, knot_note, knot_render, 0, knot_draw,
+    knot_block, knot_note, knot_render, 0, tw_pingxi_draw,   /* (台灣之聲) our own picture: tw_art.c */
 };

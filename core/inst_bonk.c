@@ -214,79 +214,10 @@ static f32 hashf(uint32_t i)
     return (f32)((i ^ (i >> 22)) >> 8) * (1.0f / 16777216.0f);
 }
 
-/* (台灣之聲) REAL TALK COMPANY on Taipei 101. The first kit hangs the twelve shapes as the tower: the kick is
- * the podium it stands on, eight drums are its eight tiers (it was built in eights), the snare is the
- * company's eye in its pyramid where the top of the tower would be, the open hat is the seal's ring, still
- * turning round it, and the crash is what goes off beside it at new year. */
-static const f32 T101[NDRUM][4] = {
-    {120, 214, 22, 0},         /* kick: the podium */
-    {120, 118, 19, 0},         /* rim: tier 5 */
-    {120, 44, 15, 0},          /* snare: the eye in the pyramid */
-    {120, 135, 19, 0},         /* clap: tier 4 */
-    {120, 186, 19, 0},         /* low tom: tier 1 */
-    {120, 169, 19, 0},         /* mid tom: tier 2 */
-    {120, 101, 19, 0},         /* hat: tier 6 */
-    {120, 152, 19, 0},         /* high tom: tier 3 */
-    {120, 84, 19, 0},          /* shaker: tier 7 */
-    {120, 67, 19, 0},          /* cowbell: tier 8 */
-    {120, 44, 25, 0.1f},       /* open hat: the ring of the seal */
-    {192, 62, 24, 0},          /* crash: fireworks */
-};
-static int tp101;
-
-static void shape101(int type, f32 x, f32 y, f32 s, f32 r, f32 fill, f32 a, f32 w)
-{
-    f32 xy[8];
-    int i;
-    switch (type) {
-    case KICK:
-        xy[0] = x - 1.9f * s; xy[1] = y + 0.5f * s; xy[2] = x + 1.9f * s; xy[3] = y + 0.5f * s; xy[4] = x + 1.0f * s; xy[5] = y - 0.5f * s; xy[6] = x - 1.0f * s; xy[7] = y - 0.5f * s;
-        if (fill > 0.02f) g_fill(xy, 4, fill);
-        g_poly(xy, 4, 1, w, a);
-        for (i = -2; i <= 2; i++) g_line(x + (f32)i * 0.42f * s, y - 0.3f * s, x + (f32)i * 0.6f * s, y + 0.5f * s, 1.0f, a * 0.5f);
-        break;
-    case SNARE: {
-        f32 ey = y + 0.12f * s, bl = sin_turns(r * 0.0f);
-        (void)bl;
-        xy[0] = x; xy[1] = y - s; xy[2] = x + 0.95f * s; xy[3] = y + 0.72f * s; xy[4] = x - 0.95f * s; xy[5] = y + 0.72f * s;
-        if (fill > 0.02f) g_fill(xy, 3, fill * 0.8f);
-        g_poly(xy, 3, 1, w, a);
-        g_line(x, y - s, x, y - s - 0.75f * s, w * 0.8f, a);                             /* the spire */
-        g_mode(G_PAINT); g_ellipse(x, ey, 0.42f * s, 0.24f * s, 0.0f, 0.0f); g_mode(G_MAX);
-        g_ellipse(x, ey, 0.42f * s, 0.24f * s, 1.2f, 1.0f);                              /* the eye, and it opens wide when it is struck */
-        g_disc(x, ey, (0.1f + 0.1f * fill) * s, 1.0f);
-        break;
-    }
-    case OHAT:
-        g_arc(x, y, s, r + 0.02f, r + 0.6f + 0.3f * fill, w * 0.7f + 2.0f * fill, a);
-        g_arc(x, y, s, r + 0.72f, r + 0.92f, w * 0.7f, a * 0.6f);
-        g_disc(x + s * cos_turns(r + 0.02f), y + s * sin_turns(r + 0.02f), 2.5f + 3.0f * fill, a);
-        break;
-    case CRASH:
-        for (i = 0; i < 12; i++) {
-            f32 an = (f32)i / 12.0f + r, l0 = 0.35f - 0.25f * fill, l1 = (i & 1 ? 0.65f : 1.0f) * (1.0f + 0.7f * fill);
-            g_line(x + cos_turns(an) * s * l0, y + sin_turns(an) * s * l0, x + cos_turns(an) * s * l1, y + sin_turns(an) * s * l1 + s * 0.25f * l1 * l1 * fill, w * 0.8f, a);
-            if (fill > 0.1f) g_disc(x + cos_turns(an) * s * l1 * 1.12f, y + sin_turns(an) * s * l1 * 1.12f + s * 0.3f * fill, 1.2f, a * fill);
-        }
-        break;
-    default:                                     /* a tier: wider at the top than the foot, like the joint of a bamboo */
-        xy[0] = x - 0.8f * s; xy[1] = y + 0.44f * s; xy[2] = x + 0.8f * s; xy[3] = y + 0.44f * s; xy[4] = x + 1.02f * s; xy[5] = y - 0.44f * s; xy[6] = x - 1.02f * s; xy[7] = y - 0.44f * s;
-        g_mode(G_PAINT); g_fill(xy, 4, 0.0f); g_mode(G_MAX);
-        if (fill > 0.02f) g_fill(xy, 4, fill);
-        g_poly(xy, 4, 1, w, a);
-        if (fill < 0.5f) {
-            g_ring(x, y, 0.16f * s, 1.0f, a * 0.8f);                                     /* the coin on each face */
-            g_line(x - 0.6f * s, y + 0.2f * s, x - 0.3f * s, y + 0.2f * s, 1.0f, a * 0.4f); g_line(x + 0.3f * s, y + 0.2f * s, x + 0.6f * s, y + 0.2f * s, 1.0f, a * 0.4f);
-        }
-        break;
-    }
-}
-
 static APART void layout(int algo, int i, f32 t, f32 *o)
 {
     f32 a;
     o[0] = HOME[i][0]; o[1] = HOME[i][1]; o[2] = HOME[i][2]; o[3] = HOME[i][3];
-    if (algo == 0) { o[0] = T101[i][0]; o[1] = T101[i][1]; o[2] = T101[i][2]; o[3] = T101[i][3]; }   /* (台灣之聲) */
     switch (algo) {
     default:
         break;
@@ -341,7 +272,6 @@ static APART void shape(int type, f32 x, f32 y, f32 s, f32 r, f32 fill, f32 a, f
 {
     f32 c = cos_turns(r), sn = sin_turns(r), xy[16];
     int i;
-    if (tp101) { shape101(type, x, y, s, r, fill, a, w); return; }
 #define PX(u, v) (x + ((u) * c - (v) * sn) * s)
 #define PY(u, v) (y + ((u) * sn + (v) * c) * s)
     switch (type) {
@@ -429,18 +359,6 @@ static SMALL void bonk_draw(const Vis *vis)
     f32 scale = 1.28f - 0.56f * tune, glow_k = 1.0f / (0.12f + 0.9f * decay * decay), ring_k = 1.0f / (0.3f + 0.9f * decay);
     f32 lw = 1.6f + 1.8f * punch;
     int i, j, algo = vis->algo;
-    tp101 = algo == 0 && vis->algo_t >= 0.5f;
-    if (algo == 0) {                             /* (台灣之聲) the city the tower stands in, and the hills behind it */
-        static const f32 HL[] = {-2, 196, 30, 184, 62, 190, 88, 178, 152, 180, 186, 170, 214, 182, 242, 174};
-        g_poly(HL, 8, 0, 1.0f, 0.25f);
-        for (i = 0; i < 14; i++) {
-            f32 bx = 4.0f + (f32)i * 17.0f, bh = 8.0f + 20.0f * hashf((uint32_t)i + 50u);
-            if (bx > 82.0f && bx < 150.0f) continue;
-            g_line(bx, 229.0f, bx, 229.0f - bh, 1.0f, 0.4f); g_line(bx, 229.0f - bh, bx + 11.0f, 229.0f - bh, 1.0f, 0.4f); g_line(bx + 11.0f, 229.0f - bh, bx + 11.0f, 229.0f, 1.0f, 0.4f);
-            if (hashf((uint32_t)i + (uint32_t)(t * 0.4f) * 13u) > 0.5f) g_rect(bx + 3.0f, 229.0f - bh + 4.0f, 2.0f, 2.0f, 0.6f);
-        }
-        g_line(0.0f, 229.0f, 240.0f, 229.0f, 1.2f, 0.5f);
-    }
 
     if (vis->fresh) {
         for (i = 0; i < NDRUM; i++) {
@@ -545,6 +463,7 @@ static SMALL void bonk_draw(const Vis *vis)
     }
 }
 
+#include "tw_art.h"
 const InstDef inst_bonk = {
     "REAL TALK",
     {226, 172, 69},
@@ -552,5 +471,5 @@ const InstDef inst_bonk = {
     {"BOOM", "SNAP", "DUST", "WOOD", "TIN", "TABLA", "ZAP", "JUNK"},
     {{50, 50, 45, 5}, 0, {0, 50, 100, 75}, {0, 55, 0, 0}, {0, 3, 12, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.55f,
-    bonk_block, bonk_note, bonk_render, 0, bonk_draw,
+    bonk_block, bonk_note, bonk_render, 0, tw_realtalk_draw,
 };

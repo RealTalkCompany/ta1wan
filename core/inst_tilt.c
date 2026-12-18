@@ -1268,12 +1268,13 @@ SMALL static void tilt_draw(const Vis *vis)
         mosaic(iclamp(q, 2, 5));
 }
 
+#include "tw_art.h"
 const InstDef inst_tilt = {
-    "TILT",
-    {255, 150, 48},
+    "HSINCHU",
+    {214, 160, 255},
     {"TUNE", "DECAY", "BOUNCE", "BITS"},
     {"8BIT", "ANALOG", "HOUSE", "FM", "ZAP", "GLITCH", "CLICK", "RAVE"},
     {{50, 50, 30, 15}, 0, {0, 50, 100, 75}, {0, 55, 0, 0}, {0, 3, 10, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.55f,
-    tilt_block, tilt_note, tilt_render, 0, tilt_draw,
+    tilt_block, tilt_note, tilt_render, 0, tw_hsinchu_draw,   /* (台灣之聲) our own picture: tw_art.c */
 };

@@ -840,12 +840,13 @@ static SMALL void bard_draw(const Vis *vis)
     g_dim(1.0f);
 }
 
+#include "tw_art.h"
 const InstDef inst_bard = {
-    "BARD",
-    {240, 198, 116},
+    "YILAN",
+    {150, 235, 120},
     {"DRONE", "COURSE", "BITE", "AGE"},
     {"LUTE", "HARP", "PSALTERY", "GURDY", "REBEC", "SHAWM", "BAGPIPE", "ORGAN"},
     {{30, 35, 50, 10}, 0, {2, 55, 100, 46}, {0, 55, 0, 0}, {10, 4, 34, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
-    bard_block, bard_note, bard_render, bard_post, bard_draw,
+    bard_block, bard_note, bard_render, bard_post, tw_yilan_draw,   /* (台灣之聲) our own picture: tw_art.c */
 };

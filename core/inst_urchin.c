@@ -304,7 +304,6 @@ static SMALL void urchin_draw(const Vis *vis)
             }
         }
 
-    g_origin(0.0f, -30.0f);                      /* (台灣之聲) 台東: he is the sun now, a little higher, and there are people under him */
     /* echoes travelling out to the bezel and past it */
     for (i = 0; i < NECHO; i++) {
         if (echo[i].life <= 0.0f)
@@ -330,37 +329,15 @@ static SMALL void urchin_draw(const Vis *vis)
         eyes(EYES[vis->algo_prev], 1.0f - 2.0f * mt + 0.0f * lvl, vis);
     else
         eyes(EYES[vis->algo], ease_out(2.0f * mt - 1.0f) * (1.0f + 0.1f * kick), vis);
-    g_origin(0.0f, 0.0f);
-    /* (台灣之聲) those who sing to him, hand in hand: each has two of the twelve pitches, and rises on them */
-    {
-        f32 hx[7], hy[7];
-        g_mode(G_PAINT);
-        g_rect(-1.0f, 196.0f, 242.0f, 46.0f, 0.0f);
-        g_mode(G_MAX);
-        for (i = 0; i < 7; i++) {
-            f32 up = maxf(bump[(i * 2) % 12], bump[(i * 2 + 7) % 12]);
-            hx[i] = 24.0f + (f32)i * 32.0f;
-            hy[i] = 236.0f - 7.0f * up - 2.0f * absf(kick) - 1.5f * sin_turns(vis->t * 0.25f - (f32)i * 0.09f);
-        }
-        for (i = 0; i < 7; i++) {
-            f32 x = hx[i], y = hy[i], up = maxf(bump[(i * 2) % 12], bump[(i * 2 + 7) % 12]);
-            f32 lx = i ? (hx[i - 1] + x) * 0.5f : x - 16.0f, ly = (i ? (hy[i - 1] + y) * 0.5f : y) - 23.0f;
-            f32 rx = i < 6 ? (hx[i + 1] + x) * 0.5f : x + 16.0f, ry = (i < 6 ? (hy[i + 1] + y) * 0.5f : y) - 23.0f;
-            g_ring(x, y - 25.0f, 3.8f, 1.4f, 0.95f);
-            if (up > 0.08f) g_disc(x, y - 24.0f, 1.0f + 1.6f * up, 1.0f);                 /* singing */
-            g_line(x, y - 21.0f, x, y - 9.0f, 1.6f, 0.95f);
-            g_line(x, y - 9.0f, x - 4.5f, y + 2.0f, 1.4f, 0.95f); g_line(x, y - 9.0f, x + 4.5f, y + 2.0f, 1.4f, 0.95f);
-            g_line(x, y - 18.0f, lx, ly, 1.3f, 0.9f); g_line(x, y - 18.0f, rx, ry, 1.3f, 0.9f);
-        }
-    }
 }
 
+#include "tw_art.h"
 const InstDef inst_urchin = {
     "TAITUNG",
-    {255, 96, 64},
+    {250, 208, 88},
     {"RATIO", "DEPTH", "FUZZ", "TAIL"},
     {"KEYS", "BELL", "BASS", "BRASS", "ORGAN", "GLASS", "METAL", "CHAOS"},
     {{20, 45, 8, 45}, 0, {0, 40, 60, 30}, {0, 55, 0, 0}, {18, 3, 20, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.26f,
-    urchin_block, urchin_note, urchin_render, 0, urchin_draw,
+    urchin_block, urchin_note, urchin_render, 0, tw_taitung_draw,
 };

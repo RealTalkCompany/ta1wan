@@ -181,25 +181,6 @@ static void contour(f32 level, f32 w, f32 a)
     }
 }
 
-/* (台灣之聲) 台中: the lamp is the sea off the Taichung coast now, and what rises through it is a tetrapod,
- * one of the concrete "rice dumplings" the breakwaters there are built of. */
-static void tetrapod(f32 x, f32 y, f32 r, f32 turn, f32 a)
-{
-    int k;
-    g_mode(G_PAINT);
-    g_disc(x, y, r * 0.42f, 0.0f);
-    g_mode(G_MAX);
-    for (k = 0; k < 3; k++) {                    /* three legs you can see, each a stub that widens to a flat end */
-        f32 an = -0.25f + (f32)k / 3.0f + turn, c = cos_turns(an), sn = sin_turns(an), q[8], w0 = r * 0.2f, w1 = r * 0.3f, L = r * 0.95f;
-        q[0] = x + c * r * 0.2f - sn * w0; q[1] = y + sn * r * 0.2f + c * w0; q[2] = x + c * L - sn * w1; q[3] = y + sn * L + c * w1;
-        q[4] = x + c * L + sn * w1; q[5] = y + sn * L - c * w1; q[6] = x + c * r * 0.2f + sn * w0; q[7] = y + sn * r * 0.2f - c * w0;
-        g_mode(G_PAINT); g_fill(q, 4, 0.0f); g_mode(G_MAX);
-        g_poly(q, 4, 1, 1.4f, a);
-    }
-    g_ring(x, y, r * 0.24f, 1.4f, a);            /* and the fourth, coming straight at you */
-    g_disc(x, y, r * 0.08f, a * 0.8f);
-}
-
 static void lava_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, fold = vis->k[0], heat = vis->k[1], lean = (vis->k[2] - 0.0f), sub = vis->k[3];
@@ -322,30 +303,18 @@ static void lava_draw(const Vis *vis)
                 ex = 120.0f + cx * c + cy * sn;
                 ey = 126.0f - cx * sn + cy * c;
             }
-            if (algo == 0)                       /* (台灣之聲) a tetrapod at the heart of every note, turning as it comes up */
-                tetrapod(ex + lean_s * (ey - 150.0f) * 0.55f, ey, bl[i].r * (0.7f + 0.3f * bl[i].s), 0.04f * sin_turns(boil * 0.05f + (f32)i * 0.3f) + bl[i].pop * 0.08f, sat(bl[i].s * 2.0f) * dim);
-            else
             g_disc(ex + lean_s * (ey - 150.0f) * 0.55f, ey, 1.5f + 3.0f * bl[i].s + 2.0f * maxf(0.0f, bl[i].pop), sat(bl[i].s * 2.0f) * dim);
         }
-    if (algo == 0) {                             /* (台灣之聲) the ones already on the bed, and the windmills on the shore behind, which HEAT turns */
-        for (i = 0; i < NRES; i++)
-            tetrapod(bl[NVOICE + i].x + lean_s * (bl[NVOICE + i].y - 150.0f) * 0.55f, bl[NVOICE + i].y, bl[NVOICE + i].r * 0.8f, 0.03f * sin_turns(boil * 0.04f + (f32)i), 0.5f * dim);
-        for (i = 0; i < 4; i++) {
-            f32 x = 30.0f + (f32)i * 60.0f, top = 10.0f + 4.0f * (f32)(i & 1), an = boil * 0.06f + (f32)i * 0.21f;
-            g_line(x, top, x, top + 20.0f, 1.0f, 0.35f * dim);
-            for (j = 0; j < 3; j++)
-                g_line(x, top, x + cos_turns(an + (f32)j / 3.0f) * 9.0f, top + sin_turns(an + (f32)j / 3.0f) * 9.0f, 1.0f, 0.45f * dim);
-        }
-    }
     (void)t; (void)act;
 }
 
+#include "tw_art.h"
 const InstDef inst_lava = {
     "TAICHUNG",
-    {255, 72, 168},
+    {222, 220, 204},
     {"FOLD", "HEAT", "LEAN", "SUB"},
     {"MOLTEN", "ACID", "SQUARE", "GROWL", "REED", "HOLLOW", "SHRED", "QUAKE", "HOOVER"},
     {{35, 50, 0, 30}, 0, {0, 55, 80, 30}, {0, 55, 0, 0}, {0, 3, 10, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
-    lava_block, lava_note, lava_render, 0, lava_draw,
+    lava_block, lava_note, lava_render, 0, tw_taichung_draw,
 };

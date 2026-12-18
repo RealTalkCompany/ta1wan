@@ -182,8 +182,8 @@ static void pip_post(const Blk *b, f32 *l, f32 *r, int n)
 /* ---- picture ---------------------------------------------------------------------------- */
 /* PIP himself: 12 x 12 fat pixels. Two rows of headgear and one of feet change with the
  * algorithm; the nine rows between are the body, with eyes and a mouth cut out of it. */
-static const char *const CORE[9] = {           /* (台灣之聲) he is a garbage truck now, nose on: the one that plays a tune down every street */
-    "..XXXXXXXX..",
+static const char *const CORE[9] = {
+    "...XXXXXX...",
     ".XXXXXXXXXX.",
     "XXXXXXXXXXXX",
     "XXXXXXXXXXXX",
@@ -191,21 +191,21 @@ static const char *const CORE[9] = {           /* (台灣之聲) he is a garbage
     "XXXXXXXXXXXX",
     "XXXXXXXXXXXX",
     "XXXXXXXXXXXX",
-    "XX.XXXXXX.XX",
+    ".XXXXXXXXXX.",
 };
-static const char *const HEAD[NALGO][2] = {    /* what is on the roof: the horn it sings through, a beacon, a row of lamps */
-    {"....XXXX....", "..XXXXXXXX.."},
-    {".....XX.....", "..XXXXXXXX.."},
-    {"..X......X..", "..XXXXXXXX.."},
-    {"...X.XX.X...", "..XXXXXXXX.."},
-    {"..XX....XX..", "..XXXXXXXX.."},
-    {"..X.X..X.X..", "..XXXXXXXX.."},
+static const char *const HEAD[NALGO][2] = {
+    {"......XX....", ".....XX....."},
+    {".....XX.....", "....XXXX...."},
+    {"...X....X...", "...X....X..."},
+    {"...X.XX.X...", "...XXXXXX..."},
+    {"...XX..XX...", "...XX..XX..."},
+    {"...X.X.X.X..", "....X.X.X..."},
     {"............", "............"},
-    {".XX......XX.", "..XXXXXXXX.."},
+    {"..XX....XX..", "...XX..XX..."},
 };
-static const char *const FEET[NALGO] = {       /* tyres */
-    ".XXX....XXX.", ".XXX....XXX.", ".XX......XX.", ".XXX.XX.XXX.",
-    ".XXX....XXX.", ".XX..XX..XX.", ".XXX....XXX.", ".XX.XXXX.XX.",
+static const char *const FEET[NALGO] = {
+    "..XX....XX..", "..XXX..XXX..", ".XX......XX.", "..X..XX..X..",
+    "...XX..XX...", ".X.X.XX.X.X.", "..XX....XX..", "..XX.XX.XX..",
 };
 
 #define NBIT 28
@@ -376,11 +376,6 @@ static SMALL void pip_draw(const Vis *vis)
         }
     }
 
-    {                                            /* (台灣之聲) his wing mirrors, out on their stalks, and they sway with him */
-        f32 shear = wob * 10.0f * sin_turns(wob_ph + 4.0f * 0.09f), my = y0 + 4.0f * cs * sy;
-        g_rect(x0 - cs * sx + shear + 1.0f, my + 1.0f, cs * sx - 2.0f, cs * sy * 1.6f - 2.0f, 0.8f);
-        g_rect(x0 + 12.0f * cs * sx + shear + 1.0f, my + 1.0f, cs * sx - 2.0f, cs * sy * 1.6f - 2.0f, 0.8f);
-    }
     if (res < 12) {                              /* in fat pixels the face is cut back in, one fat pixel per feature */
         f32 fb = (f32)bs, ew = bs == 2 ? 2.0f : fb * 0.5f, eh = (bs == 2 ? 2.0f : fb * 0.6f) * (blinking ? 0.3f : 1.0f);
         f32 eyc = ((f32)((mouth_o > 0.5f ? 5 : 6) / bs) + 0.5f) * fb, myc = ((f32)(9 / bs) + 0.5f) * fb;
@@ -455,6 +450,7 @@ static SMALL void pip_draw(const Vis *vis)
     }
 }
 
+#include "tw_art.h"
 const InstDef inst_pip = {
     "TRUCK",
     {255, 214, 40},
@@ -462,5 +458,5 @@ const InstDef inst_pip = {
     {"PULSE", "STAIRS", "PWM", "TRIAD", "LEAP", "WAVE", "NOISE", "DUO"},
     {{35, 20, 50, 0}, 0, {0, 30, 70, 22}, {0, 55, 0, 0}, {22, 3, 12, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.2f,
-    pip_block, pip_note, pip_render, pip_post, pip_draw,
+    pip_block, pip_note, pip_render, pip_post, tw_truck_draw,
 };

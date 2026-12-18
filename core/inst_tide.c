@@ -270,9 +270,6 @@ static void sky(int algo, f32 a, const Vis *vis, f32 mx, f32 my, f32 H)
     }
 }
 
-/* (台灣之聲) 小琉球: the vase rock off the shore, and one of the island's turtles */
-static f32 tu_x = 60.0f, tu_up, tu_upv, tu_idle = 2.0f, tu_want;
-
 static void tide_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, glow = vis->k[0], drift = vis->k[2], surge = vis->k[3], mt = smooth01(vis->algo_t);
@@ -336,18 +333,6 @@ static void tide_draw(const Vis *vis)
             star(swx[i], sy, (3.0f + 6.0f * swell[i]) * (0.85f + 0.15f * sin_turns(t * 1.3f + (f32)i * 0.2f)), sat(swell[i] * 3.0f));
         }
 
-    if (vis->algo != 7) {                        /* (台灣之聲) the vase rock: coral limestone the sea has eaten thin at the foot, green on top */
-        static const f32 VR[] = {-7, 2, -6, -8, -9, -16, -14, -24, -15, -32, -11, -38, -3, -41, 6, -40, 13, -35, 15, -27, 11, -18, 7, -9, 8, 2};
-        f32 vr[26], vx = 46.0f, a = 0.75f;
-        for (i = 0; i < 13; i++) { vr[2 * i] = vx + VR[2 * i]; vr[2 * i + 1] = H + VR[2 * i + 1]; }
-        g_poly(vr, 13, 0, 1.4f, a);
-        g_line(vx - 4.0f, H - 12.0f, vx - 1.0f, H - 22.0f, 1.0f, a * 0.5f); g_line(vx + 5.0f, H - 14.0f, vx + 8.0f, H - 26.0f, 1.0f, a * 0.5f);
-        g_line(vx - 9.0f, H - 28.0f, vx + 10.0f, H - 30.0f, 1.0f, a * 0.4f);
-        for (i = 0; i < 7; i++) {                /* what grows on it, in the wind */
-            f32 gx = vx - 10.0f + (f32)i * 3.6f, gy = H - 38.0f - 2.5f * sin_turns(0.5f * (f32)i / 6.0f), sw = (1.0f + 3.0f * drift) * sin_turns(t * 0.2f + (f32)i * 0.11f);
-            g_line(gx, gy, gx + sw, gy - 5.0f - 3.0f * (f32)(i & 1), 1.0f, a);
-        }
-    }
     /* everything below the horizon is water */
     g_mode(G_PAINT);
     g_rect(-1.0f, H, 242.0f, 242.0f - H, 0.0f);
@@ -499,41 +484,15 @@ static void tide_draw(const Vis *vis)
             }
         }
     }
-    if (vis->algo != 7) {                        /* (台灣之聲) the turtle: it crosses the bay in its own time, and comes up to listen, or just to breathe */
-        f32 ty = H + 74.0f, up, tx, hy;
-        tu_idle -= dt;
-        if (tu_idle <= 0.0f) { tu_idle = 4.0f + 4.0f * rng_f(vis->rng); tu_want = 1.6f; }
-        tu_want = maxf(0.0f, tu_want - dt);
-        spring_z(&tu_up, &tu_upv, sat(lev * 2.5f) > 0.25f || tu_want > 0.0f ? 1.0f : 0.0f, 5.0f, 0.5f, dt);
-        tu_x = tu_x + dt * (3.0f + 6.0f * tu_up);
-        if (tu_x > 262.0f) tu_x = -22.0f;
-        up = sat(tu_up); tx = tu_x; ty += 3.0f * sin_turns(sea_ph[1] + tx * 0.004f);
-        hy = ty - 2.0f - 7.0f * up;
-        if (up > 0.03f) {
-            g_mode(G_PAINT);
-            g_ellipse(tx, ty, 15.0f, 9.0f * up, 0.0f, 0.0f);
-            g_mode(G_MAX);
-            g_arc(tx, ty, 14.0f, 0.5f, 1.0f, 1.5f, 0.95f * up);                          /* the shell, as much of it as is out */
-            g_arc(tx, ty, 8.0f, 0.5f, 1.0f, 1.0f, 0.6f * up);
-            for (i = 0; i < 5; i++)
-                g_line(tx + cos_turns(0.55f + (f32)i * 0.1f) * 8.0f, ty + sin_turns(0.55f + (f32)i * 0.1f) * 8.0f, tx + cos_turns(0.55f + (f32)i * 0.1f) * 14.0f, ty + sin_turns(0.55f + (f32)i * 0.1f) * 14.0f, 1.0f, 0.6f * up);
-            g_ellipse(tx + 19.0f, hy, 5.0f, 3.6f, 0.0f, 0.9f * up);                      /* its head, looking where it is going */
-            g_mode(G_PAINT); g_disc(tx + 21.0f, hy - 0.8f, 1.0f, 0.0f); g_mode(G_MAX);
-            g_line(tx + 12.0f, ty - 2.0f, tx + 16.0f, hy + 1.0f, 2.4f, 0.9f * up);
-        }
-        g_line(tx - 22.0f, ty + 1.0f, tx - 14.0f, ty + 1.0f, 1.2f, 0.7f);                 /* and the water it parts */
-        g_line(tx + 14.0f, ty + 1.0f, tx + 30.0f, ty + 1.0f, 1.2f, 0.7f);
-        g_ellipse(tx, ty + 1.0f, 20.0f + 6.0f * up, 3.0f, 1.0f, 0.35f + 0.3f * up);
-    }
-
 }
 
+#include "tw_art.h"
 const InstDef inst_tide = {
     "LIUQIU",
-    {128, 212, 255},
+    {64, 214, 255},
     {"GLOW", "HALO", "DRIFT", "SURGE"},
     {"MOON", "SUN", "ECLIPSE", "AURORA", "STORM", "FOG", "COMET", "ABYSS"},
     {{55, 25, 35, 30}, 0, {55, 60, 80, 62}, {0, 55, 0, 0}, {20, 4, 45, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
-    tide_block, tide_note, tide_render, 0, tide_draw,
+    tide_block, tide_note, tide_render, 0, tw_liuqiu_draw,
 };
