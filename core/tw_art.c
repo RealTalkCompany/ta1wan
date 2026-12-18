@@ -1006,6 +1006,150 @@ static void lq_bub(f32 x, f32 y, f32 r, uint32_t *rng)
     b->x = x; b->y = y; b->r = r; b->ph = rng_f(rng); b->live = 1;
 }
 
+
+/* ---- a lead for every sound: helpers ------------------------------------------------------------------------- */
+typedef struct TwHit { uint32_t ser[NVOICE]; f32 hit, x; } TwHit;
+/* 1 at a new note, falling away after; x is where on the keyboard the last one was, 0..1 */
+static f32 tw_hit(const Vis *vis, TwHit *h)
+{
+    int i;
+    for (i = 0; i < NVOICE; i++)
+        if (vis->v[i].serial != h->ser[i]) {
+            h->ser[i] = vis->v[i].serial;
+            if (vis->v[i].on && !vis->fresh) { h->hit = 1.0f; h->x = tw_pf(vis->v[i].pitch); }
+        }
+    h->hit *= exp2fx(-vis->dt * 5.0f);
+    return h->hit;
+}
+static void tw_fish(f32 x, f32 y, f32 s, f32 dir, f32 a)
+{
+    g_ellipse(x, y, 5.0f * s, 2.2f * s, 1.1f, a);
+    g_line(x - dir * 5.0f * s, y, x - dir * 8.5f * s, y - 2.6f * s, 1.1f, a);
+    g_line(x - dir * 5.0f * s, y, x - dir * 8.5f * s, y + 2.6f * s, 1.1f, a);
+    g_disc(x + dir * 2.8f * s, y - 0.5f * s, 0.7f, a);
+}
+/* a soaring bird, wings held out and bent: the black kite over the harbour */
+static void tw_kite(f32 x, f32 y, f32 s, f32 bank, f32 a)
+{
+    f32 c = cos_turns(bank), sn = sin_turns(bank);
+    g_line(x, y, x - 9.0f * s * c, y - 9.0f * s * sn - 2.0f * s, 1.8f, a);
+    g_line(x - 9.0f * s * c, y - 9.0f * s * sn - 2.0f * s, x - 15.0f * s * c, y - 15.0f * s * sn + 1.5f * s, 1.4f, a);
+    g_line(x, y, x + 9.0f * s * c, y + 9.0f * s * sn - 2.0f * s, 1.8f, a);
+    g_line(x + 9.0f * s * c, y + 9.0f * s * sn - 2.0f * s, x + 15.0f * s * c, y + 15.0f * s * sn + 1.5f * s, 1.4f, a);
+    g_line(x, y, x - 1.5f * s, y + 5.0f * s, 1.4f, a);
+    g_line(x, y, x + 1.5f * s, y + 5.0f * s, 1.4f, a);
+}
+
+/* (LIUQIU's eight waters: who else is down here) */
+static TwHit lq_h;
+static SMALL void lq_lead(int algo, f32 a, const Vis *vis, f32 hit)
+{
+    f32 t = vis->t, lev = sat(vis->level * 3.0f);
+    int i;
+    if (a <= 0.01f)
+        return;
+    g_dim(a);
+    switch (algo) {
+    default:
+    case 0:                                      /* LAGOON: a school of small fish, turning together */
+        for (i = 0; i < 9; i++) {
+            f32 h = twh(5100U + (uint32_t)i), u = fractf(t * 0.03f + 0.02f * (f32)i);
+            f32 cx = 250.0f - u * 290.0f, x = cx + 22.0f * (h - 0.5f) + 6.0f * sin_turns(t * 0.3f + h);
+            f32 y = 84.0f + 26.0f * sin_turns(u * 1.5f) + 26.0f * (twh(5150U + (uint32_t)i) - 0.5f) - 8.0f * hit * h;
+            tw_fish(x, y, 0.9f + 0.5f * h, -1.0f, 0.55f + 0.4f * h);
+        }
+        break;
+    case 1:                                      /* CORAL: a staghorn on the left of the reef, its tips lit by every note */
+        for (i = 0; i < 5; i++) {
+            f32 bx = 14.0f + (f32)i * 13.0f, by = 232.0f, lean = ((f32)i - 2.0f) * 4.0f + 1.5f * sin_turns(t * 0.12f + (f32)i * 0.2f);
+            f32 h = 44.0f + 26.0f * twh(5200U + (uint32_t)i), mx = bx + lean, my = by - h * 0.55f, tx = bx + lean * 2.2f, ty = by - h;
+            g_line(bx, by, mx, my, 2.6f, 0.85f);
+            g_line(mx, my, tx, ty, 2.0f, 0.85f);
+            g_line(mx, my, mx - 9.0f, my - 14.0f, 1.8f, 0.8f);
+            g_line(mx, my + 8.0f, mx + 10.0f, my - 8.0f, 1.8f, 0.8f);
+            g_disc(tx, ty, 2.2f + 1.5f * hit, 0.6f + 0.4f * hit);
+            g_disc(mx - 9.0f, my - 14.0f, 2.0f + 1.5f * hit, 0.6f + 0.4f * hit);
+            g_disc(mx + 10.0f, my - 8.0f, 2.0f + 1.5f * hit, 0.6f + 0.4f * hit);
+            g_glow(tx, ty, 9.0f, 0.4f * hit);
+        }
+        tw_fish(30.0f + 14.0f * sin_turns(t * 0.07f), 150.0f + 5.0f * sin_turns(t * 0.11f), 1.3f, cos_turns(t * 0.07f) > 0.0f ? 1.0f : -1.0f, 0.9f);
+        break;
+    case 2:                                      /* CURRENT: the stream past the island, drawn in the long lines it runs in */
+        for (i = 0; i < 7; i++) {
+            f32 y0 = 92.0f + (f32)i * 20.0f, sp = 0.05f + 0.02f * twh(5300U + (uint32_t)i) + 0.1f * lev, q[26];
+            int k;
+            for (k = 0; k < 13; k++) {
+                f32 x = (f32)k * 20.0f;
+                q[k * 2] = x;
+                q[k * 2 + 1] = y0 + (7.0f + 5.0f * hit) * sin_turns(x * 0.006f - t * sp * 4.0f + (f32)i * 0.21f);
+            }
+            g_poly(q, 13, 0, 1.2f, 0.4f);
+            for (k = 0; k < 3; k++) {            /* what it carries */
+                f32 x = fractf(t * sp + (f32)k * 0.33f + (f32)i * 0.17f) * 250.0f - 5.0f;
+                g_disc(x, y0 + (7.0f + 5.0f * hit) * sin_turns(x * 0.006f - t * sp * 4.0f + (f32)i * 0.21f), 1.5f, 0.8f);
+            }
+        }
+        break;
+    case 3:                                      /* TURTLE: this year's hatchlings, paddling after her */
+        for (i = 0; i < 4; i++) {
+            f32 h = twh(5400U + (uint32_t)i), x = 34.0f + (f32)i * 17.0f + 8.0f * sin_turns(t * 0.06f + h), y = 96.0f + (f32)i * 26.0f + 7.0f * sin_turns(t * 0.09f + h * 3.0f) - 6.0f * hit;
+            f32 fl = sin_turns(t * (0.9f + 0.4f * h) + h) * (5.0f + 3.0f * hit);
+            g_ellipse(x, y, 7.0f, 5.0f, 1.4f, 0.95f);
+            g_line(x - 3.0f, y - 3.0f, x + 3.0f, y + 3.0f, 0.8f, 0.5f); g_line(x - 3.0f, y + 3.0f, x + 3.0f, y - 3.0f, 0.8f, 0.5f);
+            g_disc(x + 9.0f, y - 1.0f, 2.2f, 0.95f);
+            g_line(x + 3.0f, y - 4.0f, x + 8.0f, y - 8.0f - fl, 2.0f, 0.9f);
+            g_line(x + 3.0f, y + 4.0f, x + 8.0f, y + 8.0f + fl, 2.0f, 0.9f);
+            g_line(x - 5.0f, y - 3.0f, x - 9.0f, y - 5.0f, 1.4f, 0.8f); g_line(x - 5.0f, y + 3.0f, x - 9.0f, y + 5.0f, 1.4f, 0.8f);
+        }
+        break;
+    case 4:                                      /* SURF: the swell breaking along the top of the water */
+        for (i = 0; i < 4; i++) {
+            f32 x = fractf(t * 0.05f + (f32)i * 0.25f) * 300.0f - 40.0f, y = 78.0f, r = 13.0f + 5.0f * lev + 5.0f * hit;
+            g_arc(x, y, r, 0.5f, 1.02f, 2.0f, 1.0f);
+            g_arc(x + r * 0.55f, y - r * 0.25f, r * 0.5f, 0.6f, 1.25f, 1.6f, 0.9f);
+            g_line(x - r, y, x - r - 22.0f, y + 3.0f, 1.6f, 0.7f);
+            g_disc(x + r * 0.9f, y - r * 0.9f, 1.2f, 0.8f); g_disc(x + r * 1.2f, y - r * 0.5f, 1.0f, 0.7f);
+            g_line(x - r * 0.6f, y + 8.0f, x + r * 0.4f, y + 20.0f + 10.0f * lev, 1.0f, 0.3f);   /* the foam it pushes down */
+            g_line(x, y + 6.0f, x + r, y + 16.0f + 8.0f * lev, 1.0f, 0.3f);
+        }
+        break;
+    case 5:                                      /* SPRAY: thrown up off the rock, falling back */
+        for (i = 0; i < 26; i++) {
+            f32 h = twh(5500U + (uint32_t)i), h2 = twh(5600U + (uint32_t)i), u = fractf(t * (0.35f + 0.3f * h) + h2);
+            f32 x = 176.0f - 150.0f * h2 * u + 10.0f * h, y = 77.0f - (40.0f + 22.0f * hit) * h * 4.0f * u * (1.0f - u);
+            g_disc(x, y, 0.8f + 1.4f * h2 * (1.0f - u), (0.4f + 0.6f * h) * (1.0f - u * 0.6f));
+        }
+        g_arc(180.0f, 78.0f, 18.0f + 6.0f * hit, 0.5f, 0.78f, 1.6f, 0.8f);
+        break;
+    case 6:                                      /* BUBBLE: a column of them from the bottom, a ring where each one goes */
+        for (i = 0; i < 16; i++) {
+            f32 h = twh(5700U + (uint32_t)i), h2 = twh(5800U + (uint32_t)i), u = fractf(t * (0.07f + 0.08f * h) + h2);
+            f32 y = 232.0f - u * 152.0f, x = 40.0f + 34.0f * h2 + 7.0f * sin_turns(u * 2.0f + h) + (i & 1 ? 120.0f * h : 0.0f), r = 2.0f + 5.0f * h * (0.5f + u);
+            g_ring(x, y, r, 1.1f, 0.85f);
+            g_arc(x, y, r * 0.55f, 0.55f, 0.8f, 1.0f, 0.7f);
+            if (u > 0.94f) g_ellipse(x, 78.0f, r + 30.0f * (u - 0.94f) * 16.0f, 2.0f + 5.0f * (u - 0.94f) * 16.0f, 1.0f, 1.0f - (u - 0.94f) * 16.0f); if (0) g_ring(x, 37.0f, r + 30.0f * (u - 0.94f) * 16.0f, 1.0f, 1.0f - (u - 0.94f) * 16.0f);
+        }
+        g_ring(40.0f + 180.0f * lq_h.x, 150.0f, 6.0f + 24.0f * (1.0f - hit), 1.2f, hit);
+        break;
+    case 7: {                                    /* TRENCH: off the shelf, where a whale shark goes by in the dark */
+        f32 u = fractf(t * 0.018f), x = 300.0f - u * 400.0f, y = 176.0f + 8.0f * sin_turns(t * 0.05f), sw = 6.0f * sin_turns(t * 0.35f);
+        static const f32 SH[] = {-52, 0, -30, -11, 10, -13, 40, -6, 52, 0, 40, 7, 6, 11, -30, 8};
+        f32 q[16];
+        for (i = 0; i < 8; i++) { q[i * 2] = x + SH[i * 2]; q[i * 2 + 1] = y + SH[i * 2 + 1]; }
+        g_mode(G_PAINT); g_fill(q, 8, 0.05f); g_mode(G_MAX);
+        g_poly(q, 8, 1, 1.6f, 0.8f);
+        g_line(x + 52.0f, y, x + 70.0f, y - 14.0f + sw, 1.4f, 0.55f); g_line(x + 52.0f, y, x + 68.0f, y + 10.0f + sw, 1.4f, 0.55f);
+        g_line(x - 2.0f, y - 13.0f, x + 8.0f, y - 24.0f, 1.4f, 0.55f); g_line(x + 8.0f, y - 24.0f, x + 16.0f, y - 12.0f, 1.4f, 0.55f);
+        g_line(x - 20.0f, y + 7.0f, x - 8.0f, y + 20.0f, 1.2f, 0.5f);
+        for (i = 0; i < 14; i++) g_disc(x - 34.0f + (f32)(i % 7) * 11.0f, y - 5.0f + (f32)(i / 7) * 7.0f, 0.9f, 0.5f + 0.5f * hit);   /* its spots */
+        g_disc(x - 42.0f, y - 2.0f, 1.2f, 0.9f);
+        for (i = 0; i < 5; i++) g_line(0.0f, 150.0f + (f32)i * 16.0f, 240.0f, 150.0f + (f32)i * 16.0f, 12.0f, 0.03f);   /* and the light gives out */
+        break;
+    }
+    }
+    g_dim(1.0f);
+}
+
 SMALL void tw_liuqiu_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, glow = vis->k[0], halo = vis->k[1], drift = vis->k[2], surge = vis->k[3];
@@ -1134,6 +1278,11 @@ SMALL void tw_liuqiu_draw(const Vis *vis)
         b->y -= dt * (16.0f + 6.0f * b->r);
         if (b->y < wl + 2.0f) { b->live = 0; continue; }
         g_ring(b->x + 2.5f * sin_turns(t * 0.7f + b->ph), b->y, b->r, 1.0f, 0.8f);
+    }
+    {                                            /* what this sound brings: the last one goes as the new one comes */
+        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &lq_h);
+        if (lead_mt < 1.0f) lq_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
+        lq_lead(vis->algo, lead_mt, vis, lead_hit);
     }
 }
 
@@ -1382,6 +1531,126 @@ static f32 kl_idle, kl_ship, kl_tide, kl_sign;
 static uint32_t kl_ser[NVOICE];
 static int kl_i;
 
+
+/* (KEELUNG's eight harbour sounds: what is out in the rain tonight) */
+static TwHit kl_h;
+static SMALL void kl_lead(int algo, f32 a, const Vis *vis, f32 hit)
+{
+    f32 t = vis->t, lev = sat(vis->level * 3.0f);
+    int i;
+    if (a <= 0.01f)
+        return;
+    g_dim(a);
+    switch (algo) {
+    default:
+    case 0:                                      /* HARBOR: the lamps along the quay, each with its long reflection */
+        for (i = 0; i < 7; i++) {
+            f32 x = 124.0f + (f32)i * 18.0f, fk = 0.7f + 0.3f * sin_turns(t * 0.4f + (f32)i * 0.31f);
+            g_line(x, 86.0f, x, 74.0f, 1.0f, 0.6f);
+            g_disc(x, 73.0f, 1.8f, fk);
+            g_glow(x, 73.0f, 7.0f, 0.3f * fk + 0.3f * hit);
+            g_line(x + 1.0f * sin_turns(t * 0.3f + (f32)i), 96.0f, x - 1.0f * sin_turns(t * 0.3f + (f32)i), 96.0f + 16.0f + 10.0f * lev, 1.4f, 0.25f * fk);
+        }
+        break;
+    case 1: {                                    /* FOGHORN: the white light at the harbour mouth, and the horn going out from it */
+        f32 x = 214.0f, y = 96.0f;
+        g_line(x - 6.0f, y, x - 4.0f, y - 38.0f, 1.6f, 0.95f); g_line(x + 6.0f, y, x + 4.0f, y - 38.0f, 1.6f, 0.95f);
+        g_line(x - 7.0f, y - 38.0f, x + 7.0f, y - 38.0f, 1.6f, 0.95f);
+        g_rect(x - 4.0f, y - 47.0f, 8.0f, 9.0f, 0.35f + 0.6f * hit);
+        g_line(x - 5.0f, y - 47.0f, x, y - 53.0f, 1.4f, 0.9f); g_line(x + 5.0f, y - 47.0f, x, y - 53.0f, 1.4f, 0.9f);
+        g_line(x - 5.0f, y - 14.0f, x + 5.0f, y - 14.0f, 1.0f, 0.5f); g_line(x - 4.6f, y - 26.0f, x + 4.6f, y - 26.0f, 1.0f, 0.5f);
+        g_line(x - 16.0f, y, x + 14.0f, y, 2.0f, 0.7f);
+        for (i = 0; i < 4; i++) {
+            f32 u = fractf(t * 0.35f + (f32)i * 0.25f), r = 10.0f + 90.0f * u;
+            g_arc(x, y - 42.0f, r, 0.38f, 0.62f, 1.4f, (0.15f + 0.7f * lev) * (1.0f - u));
+        }
+        g_glow(x, y - 42.0f, 20.0f, 0.3f + 0.5f * hit);
+        break;
+    }
+    case 2:                                      /* KITE: the black kites that live over this harbour, turning on the wind */
+        for (i = 0; i < 4; i++) {
+            f32 h = twh(6100U + (uint32_t)i), an = t * (0.035f + 0.02f * h) + h, R = 26.0f + 22.0f * h;
+            f32 x = 150.0f + (f32)(i - 1) * 24.0f + cos_turns(an) * R, y = 46.0f + sin_turns(an) * R * 0.32f - 5.0f * hit * h;
+            tw_kite(x, y, 0.75f + 0.5f * h, 0.03f * sin_turns(an), 0.9f);
+        }
+        if (hit > 0.05f)                         /* the cry: a thin line falling away from the nearest one */
+            for (i = 0; i < 3; i++) g_arc(190.0f, 40.0f, 8.0f + (f32)i * 7.0f + 10.0f * (1.0f - hit), 0.02f, 0.2f, 1.0f, hit * (1.0f - 0.3f * (f32)i));
+        break;
+    case 3:                                      /* RAIN: properly now, and every drop a ring on the harbour */
+        for (i = 0; i < 46; i++) {
+            f32 h = twh(6200U + (uint32_t)i), h2 = twh(6300U + (uint32_t)i), u = fractf(t * (1.1f + 0.7f * h) + h2);
+            f32 x = h2 * 280.0f - 20.0f - u * 34.0f, y = u * 250.0f - 10.0f;
+            g_line(x, y, x - 4.0f, y + 16.0f + 8.0f * lev, 1.3f, 0.45f + 0.4f * h);
+        }
+        for (i = 0; i < 9; i++) {
+            f32 h = twh(6400U + (uint32_t)i), u = fractf(t * (0.5f + 0.4f * h) + h);
+            g_ellipse(20.0f + 200.0f * twh(6500U + (uint32_t)i), 112.0f + 120.0f * h, 2.0f + 9.0f * u, 0.7f + 2.4f * u, 1.0f, 0.7f * (1.0f - u));
+        }
+        break;
+    case 4: {                                    /* CHANT: the Zhupu altar on the hill, lit for the seventh month */
+        f32 x = 198.0f, y = 96.0f;
+        for (i = 0; i < 3; i++) {
+            f32 w = 30.0f - (f32)i * 8.0f, yy = y - (f32)i * 19.0f;
+            g_line(x - w, yy, x + w, yy, 1.4f, 0.9f);
+            g_line(x - w, yy, x - w + 3.0f, yy - 13.0f, 1.2f, 0.8f); g_line(x + w, yy, x + w - 3.0f, yy - 13.0f, 1.2f, 0.8f);
+            g_line(x - w - 6.0f, yy - 11.0f, x + w + 6.0f, yy - 11.0f, 1.6f, 0.95f);          /* each roof, turned up at the ends */
+            g_line(x - w - 6.0f, yy - 11.0f, x - w - 10.0f, yy - 15.0f, 1.4f, 0.9f); g_line(x + w + 6.0f, yy - 11.0f, x + w + 10.0f, yy - 15.0f, 1.4f, 0.9f);
+            {
+                int k, nk = 7 - i * 2;
+                for (k = 0; k < nk; k++) {       /* its bulbs, going round */
+                    f32 xx = x - w + 4.0f + (f32)k * (2.0f * w - 8.0f) / (f32)(nk - 1);
+                    g_disc(xx, yy - 5.0f, 1.5f, 0.3f + 0.7f * (((k + i + (int)(t * 3.0f)) % 3) == 0 ? 1.0f : 0.25f + 0.6f * hit));
+                }
+            }
+        }
+        g_line(x, y - 49.0f, x, y - 62.0f, 1.4f, 0.9f);
+        g_disc(x, y - 63.0f, 2.2f, 0.7f + 0.3f * hit);
+        g_glow(x, y - 30.0f, 44.0f, 0.12f + 0.25f * lev);
+        break;
+    }
+    case 5: {                                    /* BUOY: out in the channel, rocking, its bell going when it likes */
+        f32 x = 64.0f, y = 128.0f + 2.5f * sin_turns(t * 0.22f), tilt = 0.035f * sin_turns(t * 0.22f + 0.2f) + 0.05f * hit * sin_turns(t * 1.7f);
+        f32 c = cos_turns(tilt - 0.25f), sn = sin_turns(tilt - 0.25f), tx = x + c * 34.0f, ty = y + sn * 34.0f;
+        g_ellipse(x, y, 13.0f, 3.5f, 1.6f, 0.95f);
+        g_line(x - 9.0f, y - 2.0f, x - 5.0f + c * 20.0f, y + sn * 20.0f, 1.4f, 0.9f);
+        g_line(x + 9.0f, y - 2.0f, x + 5.0f + c * 20.0f, y + sn * 20.0f, 1.4f, 0.9f);
+        g_line(x - 5.0f + c * 20.0f, y + sn * 20.0f, x + 5.0f + c * 20.0f, y + sn * 20.0f, 1.2f, 0.9f);
+        g_line(x + c * 20.0f, y + sn * 20.0f, tx, ty, 1.4f, 0.9f);
+        g_arc(x + c * 13.0f, y + sn * 13.0f, 4.0f, 0.5f, 1.0f, 1.2f, 0.9f);                     /* the bell in its cage */
+        g_disc(tx, ty, 2.4f, ((int)(t * 1.2f) & 1) ? 1.0f : 0.25f);
+        g_glow(tx, ty, 12.0f, ((int)(t * 1.2f) & 1) ? 0.5f : 0.0f);
+        for (i = 0; i < 3; i++) g_ellipse(x, y + 3.0f, 16.0f + (f32)i * 9.0f + 10.0f * (1.0f - hit), 3.0f + (f32)i * 1.6f, 1.0f, 0.5f * (0.3f + hit) * (1.0f - 0.3f * (f32)i));
+        break;
+    }
+    case 6: {                                    /* HULL: something very large coming in, its bow over everything */
+        f32 x = 150.0f + 6.0f * sin_turns(t * 0.03f), y = 104.0f;
+        static const f32 HU[] = {96, -78, 0, -78, 22, -30, 40, 0, 96, 0};
+        f32 q[10];
+        for (i = 0; i < 5; i++) { q[i * 2] = x + HU[i * 2]; q[i * 2 + 1] = y + HU[i * 2 + 1]; }
+        g_mode(G_PAINT); g_fill(q, 5, 0.07f); g_mode(G_MAX);
+        g_poly(q, 5, 0, 2.0f, 1.0f);
+        g_line(x + 14.0f, y - 48.0f, x + 96.0f, y - 48.0f, 1.0f, 0.4f);
+        g_line(x + 34.0f, y - 10.0f, x + 96.0f, y - 10.0f, 2.6f, 0.5f);                          /* her waterline */
+        g_ring(x + 30.0f, y - 60.0f, 4.0f, 1.4f, 0.9f);                                          /* the hawse, and the chain down from it */
+        for (i = 0; i < 9; i++) g_ring(x + 30.0f - (f32)i * 1.2f, y - 54.0f + (f32)i * 7.0f, 2.2f, 1.0f, 0.75f);
+        for (i = 0; i < 5; i++) g_disc(x + 50.0f + (f32)i * 10.0f, y - 62.0f, 1.6f, 0.35f + 0.6f * hit);
+        g_line(x + 40.0f, y + 4.0f, x - 20.0f, y + 12.0f + 4.0f * lev, 1.2f, 0.5f);              /* the wave she pushes */
+        g_line(x + 40.0f, y + 9.0f, x - 40.0f, y + 22.0f + 6.0f * lev, 1.0f, 0.35f);
+        break;
+    }
+    case 7:                                      /* TIDE: the moon low over the breakwater, and the water answering it */
+        g_ring(186.0f, 50.0f, 20.0f + 2.0f * hit, 1.8f, 1.0f);
+        g_arc(186.0f, 50.0f, 13.0f, 0.1f, 0.4f, 1.0f, 0.4f);
+        g_glow(186.0f, 50.0f, 44.0f, 0.25f + 0.25f * lev);
+        for (i = 0; i < 6; i++) {
+            f32 u = fractf(t * 0.06f + (f32)i / 6.0f), y = 100.0f + u * u * 140.0f, w = 20.0f + 100.0f * u;
+            g_line(186.0f - w, y, 186.0f + w * 0.4f, y, 1.0f + 2.0f * u, (0.25f + 0.4f * lev) * (1.0f - u));
+        }
+        break;
+    }
+    g_dim(1.0f);
+}
+
 SMALL void tw_keelung_draw(const Vis *vis)
 {
     static const f32 HILL[] = {-2, 92, 14, 78, 34, 64, 60, 58, 86, 66, 108, 82, 128, 94, 150, 100};
@@ -1496,6 +1765,11 @@ SMALL void tw_keelung_draw(const Vis *vis)
     g_mode(G_PAINT); g_rect(15.0f, 68.0f, 62.0f, 12.0f, 0.035f); g_mode(G_MAX);
     g_text(17.0f, 70.0f, "KEELUNG", 8.0f, 1.3f, 0.6f + 0.4f * kl_sign + 0.1f * sin_turns(t * 0.21f), 0);
     g_line(22.0f, 80.0f, 22.0f, 84.0f, 1.0f, 0.5f); g_line(70.0f, 80.0f, 70.0f, 84.0f, 1.0f, 0.5f);
+    {                                            /* what this sound brings: the last one goes as the new one comes */
+        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &kl_h);
+        if (lead_mt < 1.0f) kl_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
+        kl_lead(vis->algo, lead_mt, vis, lead_hit);
+    }
 }
 
 /* =========================================================================================================
