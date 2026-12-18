@@ -101,13 +101,155 @@ static SMALL void px_house(f32 x, f32 y, f32 w, f32 h, f32 lit, int flip)
     g_line(x + w * 0.5f, y + h * 0.35f, x + w * 0.5f, y + h * 0.85f, 0.8f, 0.25f);
 }
 
+
+/* (the eight PINGXI sounds each hang their own thing in the sky over the valley: what is rung. Drawn at alpha a,
+ * so two of them cross over a change; hit is 1 at a note and falls away, lev is how loud it is.) */
+static f32 px_hit, px_sw, px_swv;
+static SMALL void px_lead(int algo, f32 a, f32 t, f32 hit, f32 lev, f32 wind)
+{
+    f32 cx = 120.0f, cy = 58.0f, sw = px_sw;
+    int i;
+    if (a <= 0.01f)
+        return;
+    g_dim(a);
+    switch (algo) {
+    default:
+    case 0:                                      /* CHIME: wind bells under an eave, each with its paper tail */
+        g_line(44.0f, 26.0f, 196.0f, 26.0f, 1.4f, 0.55f);
+        g_line(44.0f, 26.0f, 34.0f, 32.0f, 1.2f, 0.45f);
+        g_line(196.0f, 26.0f, 206.0f, 32.0f, 1.2f, 0.45f);
+        for (i = 0; i < 5; i++) {
+            f32 x = 60.0f + (f32)i * 30.0f, ph = t * 0.6f + (f32)i * 0.21f;
+            f32 d = (wind * 0.12f + sw * (0.6f + 0.2f * (f32)i) + 2.5f * sin_turns(ph)), y = 26.0f;
+            f32 bx = x + d * 0.5f, by = y + 16.0f, tail = 16.0f + 4.0f * twh(5U + (uint32_t)i);
+            g_line(x, y, bx, by - 7.0f, 1.0f, 0.5f);
+            g_arc(bx, by, 7.0f, 0.5f, 1.0f, 1.3f, 0.9f);
+            g_line(bx - 7.0f, by, bx + 7.0f, by, 1.2f, 0.9f);
+            g_line(bx, by - 2.0f, bx + d * 0.25f, by + 5.0f, 1.0f, 0.7f);
+            g_disc(bx + d * 0.25f, by + 5.0f, 1.3f, 0.9f);
+            g_line(bx + d * 0.25f, by + 6.0f, bx + d * 0.9f, by + 6.0f + tail, 1.0f, 0.55f);
+            g_rect(bx + d * 0.9f - 2.5f, by + 6.0f + tail, 5.0f, 12.0f, 0.35f + 0.5f * hit);
+            g_glow(bx, by, 10.0f, 0.25f * hit);
+        }
+        break;
+    case 1: {                                    /* TEMPLE: the great bell on its beam, and the log that strikes it */
+        f32 bx = cx + sw * 0.5f, top = 30.0f, lg = cx + 44.0f - 18.0f * hit + sw;
+        g_line(72.0f, 24.0f, 168.0f, 24.0f, 2.2f, 0.6f);
+        g_line(78.0f, 24.0f, 78.0f, 98.0f, 1.6f, 0.4f);
+        g_line(162.0f, 24.0f, 162.0f, 98.0f, 1.6f, 0.4f);
+        g_line(cx, 24.0f, bx, top, 1.4f, 0.7f);
+        g_arc(bx, top + 16.0f, 16.0f, 0.5f, 1.0f, 1.8f, 1.0f);
+        g_line(bx - 16.0f, top + 16.0f, bx - 20.0f, top + 50.0f, 1.8f, 1.0f);
+        g_line(bx + 16.0f, top + 16.0f, bx + 20.0f, top + 50.0f, 1.8f, 1.0f);
+        g_line(bx - 23.0f, top + 50.0f, bx + 23.0f, top + 50.0f, 2.2f, 1.0f);
+        g_line(bx - 17.0f, top + 26.0f, bx + 17.0f, top + 26.0f, 1.0f, 0.5f);
+        g_line(bx - 19.0f, top + 42.0f, bx + 19.0f, top + 42.0f, 1.0f, 0.5f);
+        for (i = 0; i < 4; i++) g_disc(bx - 9.0f + (f32)i * 6.0f, top + 34.0f, 1.2f, 0.6f);
+        g_line(lg, top + 38.0f, lg + 34.0f, top + 38.0f, 4.0f, 0.8f);
+        g_line(lg + 8.0f, 24.0f, lg + 8.0f, top + 36.0f, 1.0f, 0.35f);
+        g_line(lg + 28.0f, 24.0f, lg + 28.0f, top + 36.0f, 1.0f, 0.35f);
+        for (i = 0; i < 3; i++) g_ring(bx, top + 34.0f, 26.0f + (f32)i * 10.0f + 16.0f * (1.0f - hit), 1.0f, 0.5f * hit * (1.0f - (f32)i * 0.3f));
+        g_glow(bx, top + 34.0f, 40.0f, 0.12f + 0.3f * hit);
+        break;
+    }
+    case 2:                                      /* BOWL: a singing bowl on its cushion, the sound standing up out of it */
+        g_ellipse(cx, cy + 34.0f, 34.0f, 6.0f, 1.2f, 0.5f);
+        g_arc(cx, cy + 6.0f, 26.0f, 0.0f, 0.5f, 2.0f, 1.0f);
+        g_ellipse(cx, cy + 6.0f, 26.0f, 6.0f + 1.5f * hit, 1.6f, 1.0f);
+        g_line(cx + 30.0f, cy - 8.0f - 6.0f * hit, cx + 50.0f, cy - 26.0f - 6.0f * hit, 3.0f, 0.75f);
+        for (i = 0; i < 4; i++) {
+            f32 u = fractf(t * 0.22f + (f32)i * 0.25f);
+            g_ellipse(cx, cy + 2.0f - u * 44.0f, 22.0f * (1.0f - 0.5f * u), 4.0f, 1.0f, (0.15f + 0.5f * lev) * (1.0f - u));
+        }
+        g_glow(cx, cy + 4.0f, 34.0f, 0.1f + 0.3f * hit);
+        break;
+    case 3: {                                    /* MUYU: the wooden fish, and the mallet on it */
+        f32 my = cy - 20.0f + 20.0f * hit, jy = 2.5f * hit;
+        g_ellipse(cx, cy + 34.0f, 38.0f, 6.0f, 1.2f, 0.45f);
+        g_ellipse(cx, cy + 8.0f + jy, 30.0f, 24.0f, 2.0f, 1.0f);
+        g_arc(cx, cy + 14.0f + jy, 22.0f, 0.05f, 0.45f, 2.6f, 0.9f);          /* its mouth */
+        g_ring(cx - 12.0f, cy - 2.0f + jy, 3.5f, 1.2f, 0.8f);                 /* its eye */
+        g_disc(cx - 12.0f, cy - 2.0f + jy, 1.2f, 0.9f);
+        for (i = 0; i < 3; i++) g_arc(cx + 10.0f + (f32)i * 6.0f, cy - 2.0f + jy, 6.0f, 0.55f, 0.95f, 1.0f, 0.45f);   /* scales */
+        g_line(cx + 26.0f, my - 6.0f, cx + 58.0f, my - 26.0f, 2.0f, 0.8f);
+        g_disc(cx + 24.0f, my - 4.0f, 5.0f, 0.95f);
+        g_ring(cx + 20.0f, cy - 6.0f, 8.0f + 12.0f * (1.0f - hit), 1.0f, 0.6f * hit);
+        break;
+    }
+    case 4:                                      /* GONG: in its frame, shivering */
+        g_line(80.0f, 22.0f, 160.0f, 22.0f, 2.2f, 0.6f);
+        g_line(84.0f, 22.0f, 80.0f, 100.0f, 1.8f, 0.5f);
+        g_line(156.0f, 22.0f, 160.0f, 100.0f, 1.8f, 0.5f);
+        g_line(108.0f, 22.0f, cx - 14.0f + sw, cy - 22.0f, 1.0f, 0.5f);
+        g_line(132.0f, 22.0f, cx + 14.0f + sw, cy - 22.0f, 1.0f, 0.5f);
+        g_ring(cx + sw, cy + 4.0f, 28.0f, 2.2f, 1.0f);
+        g_ring(cx + sw, cy + 4.0f, 22.0f, 1.0f, 0.5f);
+        g_ring(cx + sw, cy + 4.0f, 8.0f + 1.5f * hit, 1.4f, 0.9f);
+        g_disc(cx + sw, cy + 4.0f, 3.0f, 0.4f + 0.6f * hit);
+        for (i = 0; i < 10; i++) {               /* the shiver */
+            f32 an = (f32)i * 0.1f + t * 0.05f, r0 = 31.0f + 3.0f * hit, r1 = r0 + 4.0f + 12.0f * hit * (0.5f + 0.5f * sin_turns(t * 3.0f + (f32)i * 0.37f));
+            g_line(cx + sw + cos_turns(an) * r0, cy + 4.0f + sin_turns(an) * r0, cx + sw + cos_turns(an) * r1, cy + 4.0f + sin_turns(an) * r1, 1.0f, 0.7f * hit);
+        }
+        g_glow(cx, cy + 4.0f, 40.0f, 0.1f + 0.3f * hit);
+        break;
+    case 5: {                                    /* RAIL: the level crossing on the Pingxi line, its two lamps taking turns */
+        int odd = ((int)(t * 2.6f)) & 1;
+        f32 on = sat(lev * 2.0f + hit), up = 0.12f * (1.0f - on);
+        g_line(cx, 18.0f, cx, 104.0f, 2.2f, 0.7f);
+        g_line(cx - 22.0f, 22.0f, cx + 22.0f, 46.0f, 3.2f, 0.95f);            /* the cross */
+        g_line(cx - 22.0f, 46.0f, cx + 22.0f, 22.0f, 3.2f, 0.95f);
+        g_line(cx - 20.0f, 62.0f, cx + 20.0f, 62.0f, 1.6f, 0.6f);
+        g_ring(cx - 16.0f, 62.0f, 8.0f, 1.4f, 0.8f);
+        g_ring(cx + 16.0f, 62.0f, 8.0f, 1.4f, 0.8f);
+        g_disc(cx - 16.0f, 62.0f, 5.5f, on * (odd ? 1.0f : 0.12f));
+        g_disc(cx + 16.0f, 62.0f, 5.5f, on * (odd ? 0.12f : 1.0f));
+        g_glow(odd ? cx - 16.0f : cx + 16.0f, 62.0f, 20.0f, 0.4f * on);
+        g_line(cx + 2.0f, 92.0f, cx + 2.0f + cos_turns(-up) * 78.0f, 92.0f + sin_turns(-up) * 78.0f, 2.4f, 0.85f);   /* the bar comes down */
+        for (i = 1; i < 6; i++) {
+            f32 u = (f32)i / 6.0f;
+            g_disc(cx + 2.0f + cos_turns(-up) * 78.0f * u, 92.0f + sin_turns(-up) * 78.0f * u, 1.6f, (i & 1) ? 0.0f : 0.9f);
+        }
+        break;
+    }
+    case 6: {                                    /* LANTERN: the big one, the wishes written down its sides */
+        f32 y = cy + 6.0f + 3.0f * sin_turns(t * 0.17f) - 4.0f * hit, fl = 0.75f + 0.25f * sin_turns(t * 2.1f);
+        static const f32 B[] = {-22, -34, 22, -34, 30, 6, 18, 34, -18, 34, -30, 6};
+        f32 q[12];
+        for (i = 0; i < 6; i++) { q[i * 2] = cx + B[i * 2] + sw * 0.3f; q[i * 2 + 1] = y + B[i * 2 + 1]; }
+        g_poly(q, 6, 1, 2.0f, 1.0f);
+        g_line(q[0], q[1], cx - 14.0f, y + 34.0f, 1.0f, 0.35f);
+        g_line(q[2], q[3], cx + 14.0f, y + 34.0f, 1.0f, 0.35f);
+        g_line(cx, y - 34.0f, cx, y + 34.0f, 1.0f, 0.3f);
+        for (i = 0; i < 4; i++) {                /* the writing: short strokes in two columns */
+            g_line(cx - 15.0f, y - 22.0f + (f32)i * 11.0f, cx - 7.0f, y - 22.0f + (f32)i * 11.0f + ((i & 1) ? 3.0f : -2.0f), 1.6f, 0.75f);
+            g_line(cx + 7.0f, y - 20.0f + (f32)i * 11.0f, cx + 15.0f, y - 20.0f + (f32)i * 11.0f + ((i & 1) ? -3.0f : 2.0f), 1.6f, 0.75f);
+            g_line(cx - 11.0f, y - 25.0f + (f32)i * 11.0f, cx - 11.0f, y - 18.0f + (f32)i * 11.0f, 1.2f, 0.6f);
+        }
+        g_disc(cx, y + 36.0f, 4.0f + 2.0f * hit, fl);
+        g_glow(cx, y + 20.0f, 46.0f, (0.25f + 0.4f * hit) * fl);
+        break;
+    }
+    case 7:                                      /* MIST: the moon, and the valley's mist going by under it */
+        g_ring(cx + 30.0f, 46.0f, 17.0f, 1.6f, 0.9f);
+        g_glow(cx + 30.0f, 46.0f, 34.0f, 0.22f + 0.2f * lev);
+        for (i = 0; i < 6; i++) {
+            f32 y = 62.0f + (f32)i * 11.0f, sp = 5.0f + 3.0f * twh(40U + (uint32_t)i) + wind * 0.2f;
+            f32 x = fractf(t * sp * 0.004f + twh(60U + (uint32_t)i)) * 340.0f - 80.0f, w = 60.0f + 50.0f * twh(80U + (uint32_t)i);
+            g_line(x, y + 1.5f * sin_turns(t * 0.1f + (f32)i), x + w, y, 5.0f + 3.0f * lev, 0.14f + 0.12f * lev);
+            g_line(x + 12.0f, y + 4.0f, x + w - 16.0f, y + 4.0f, 2.0f, 0.2f);
+        }
+        break;
+    }
+    g_dim(1.0f);
+}
+
 SMALL void tw_pingxi_draw(const Vis *vis)
 {
     static const f32 RL[] = {-2, 92, 18, 80, 42, 90, 64, 116, 82, 148, 96, 176, 106, 196};
     static const f32 RR[] = {134, 196, 146, 172, 160, 144, 180, 110, 202, 86, 226, 74, 242, 84};
     static const f32 RF[] = {64, 128, 86, 106, 104, 114, 124, 96, 146, 110, 162, 100, 180, 124};
     f32 dt = vis->dt, t = vis->t, bloom = vis->k[0], ring = vis->k[1], twist = vis->k[2], warp = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), life = 3.0f + 9.0f * ring, wind = (twist - 0.12f) * 34.0f, glowall = 0.0f;
+    f32 lev = sat(vis->level * 3.0f), life = 3.0f + 9.0f * ring, wind = (twist - 0.12f) * 34.0f, glowall = 0.0f, mt = smooth01(vis->algo_t);
     int i, held = 0;
 
     if (vis->fresh) {
@@ -123,6 +265,8 @@ SMALL void tw_pingxi_draw(const Vis *vis)
                 int at = px_spawn(26.0f + 188.0f * tw_pf(vis->v[i].pitch), 204.0f, 0.75f + 0.5f * tw_vel(&vis->v[i]), life, rng_f(vis->rng));
                 pxl[at].own = (int8_t)i; pxl[at].ser = vis->v[i].serial;
                 px_idle = 3.0f;
+                px_hit = 1.0f;
+                px_swv += (rng_f(vis->rng) < 0.5f ? -1.0f : 1.0f) * (40.0f + 50.0f * tw_vel(&vis->v[i]));
             }
         }
     }
@@ -159,6 +303,13 @@ SMALL void tw_pingxi_draw(const Vis *vis)
         g_line(x + sw, y - 12.0f, x + sw * 2.2f + 3.0f, y - 18.0f, 1.0f, 0.2f);
     }
     g_glow(120.0f, 214.0f, 110.0f, 0.1f + 0.22f * lev);
+
+    /* what this sound rings, up in the sky: the last one goes out as the new one comes */
+    px_hit *= exp2fx(-dt * 5.0f);
+    spring_z(&px_sw, &px_swv, 0.0f, 9.0f, 0.18f, dt);
+    if (mt < 1.0f)
+        px_lead(vis->algo_prev, 1.0f - mt, t, px_hit, lev, wind);
+    px_lead(vis->algo, mt, t, px_hit, lev, wind);
 
     /* the lanterns: far ones first */
     for (i = 0; i < PXN; i++) {
