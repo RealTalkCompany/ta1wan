@@ -66,15 +66,16 @@ typedef struct Kit {
 } Kit;
 
 static const Kit KITS[NALGO] = {
+    /* (台灣之聲) 新竹: clean, digital drums off the fab floor */
     /* root   pitch  sweep  dec    noise  fm    p2r    p2     alt   wave lfsr step updown */
-    {0.0f, 1.0f, 1.0f, 0.8f, 1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 1, 1, 1, 1},          /* 8BIT: a sound chip */
-    {0.0f, 0.9f, 0.9f, 1.5f, 0.85f, 0.0f, 1.5f, 0.0f, 0.2f, 0, 0, 0, 1},         /* ANALOG: sines and hiss, long */
-    {0.0f, 1.12f, 1.6f, 0.65f, 1.25f, 0.5f, 2.0f, 0.0f, 0.15f, 0, 0, 0, 1},      /* HOUSE: short and hard */
-    {0.0f, 1.1f, 1.2f, 1.0f, 0.7f, 2.4f, 1.5f, 0.0f, 0.45f, 0, 0, 0, 1},         /* FM: one sine bends another */
-    {0.0f, 2.4f, 3.2f, 0.9f, 0.6f, 0.0f, 2.0f, 0.0f, 0.3f, 3, 1, 0, 1},          /* ZAP: saws that dive */
-    {0.0f, 1.6f, 0.4f, 0.3f, 1.1f, 3.5f, 3.37f, 0.3f, 0.6f, 2, 1, 0, -1},        /* GLITCH: never the same twice */
-    {523.0f, 1.0f, 0.1f, 0.22f, 0.12f, 0.0f, 2.0f, 0.0f, 1.0f, 0, 0, 0, 1},      /* CLICK: tuned blips, hardly there */
-    {0.0f, 0.85f, 2.2f, 1.5f, 1.2f, 1.0f, 1.0f, 0.0f, 0.3f, 0, 0, 0, 1},         /* RAVE: everything through the fuzz */
+    {0.0f, 1.05f, 1.0f, 0.7f, 0.9f, 0.0f, 2.0f, 0.0f, 0.0f, 1, 1, 1, 1},         /* CHIP: a sound chip */
+    {0.0f, 1.0f, 1.2f, 0.55f, 1.0f, 0.3f, 2.0f, 0.0f, 0.1f, 0, 0, 0, 1},         /* CLEAN: short, exact */
+    {0.0f, 0.92f, 0.9f, 1.4f, 0.8f, 0.0f, 1.5f, 0.0f, 0.2f, 0, 0, 0, 1},         /* WAFER: round and long */
+    {0.0f, 1.15f, 1.3f, 0.9f, 0.7f, 2.0f, 1.5f, 0.0f, 0.4f, 0, 0, 0, 1},         /* LASER: one sine bends another */
+    {0.0f, 2.2f, 3.0f, 0.8f, 0.6f, 0.0f, 2.0f, 0.0f, 0.3f, 3, 1, 0, 1},          /* ETCH: saws that dive */
+    {0.0f, 1.5f, 0.4f, 0.3f, 1.1f, 3.2f, 3.37f, 0.3f, 0.6f, 2, 1, 0, -1},        /* DEFECT: never the same twice */
+    {587.0f, 1.0f, 0.1f, 0.2f, 0.12f, 0.0f, 2.0f, 0.0f, 1.0f, 0, 0, 0, 1},       /* PROBE: tuned blips */
+    {0.0f, 0.88f, 2.0f, 1.4f, 1.2f, 0.9f, 1.0f, 0.0f, 0.3f, 0, 0, 0, 1},         /* WIND: everything through the fuzz */
 };
 
 static struct {
@@ -1273,7 +1274,7 @@ const InstDef inst_tilt = {
     "HSINCHU",
     {214, 160, 255},
     {"TUNE", "DECAY", "BOUNCE", "BITS"},
-    {"8BIT", "ANALOG", "HOUSE", "FM", "ZAP", "GLITCH", "CLICK", "RAVE"},
+    {"CHIP", "CLEAN", "WAFER", "LASER", "ETCH", "DEFECT", "PROBE", "WIND"},
     {{50, 50, 30, 15}, 0, {0, 50, 100, 75}, {0, 55, 0, 0}, {0, 3, 10, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.55f,
     tilt_block, tilt_note, tilt_render, 0, tw_hsinchu_draw,   /* (台灣之聲) our own picture: tw_art.c */

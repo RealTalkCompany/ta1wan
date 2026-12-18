@@ -19,14 +19,15 @@ typedef struct CAlgo {
     f32 idx;                     /* how much bite */
 } CAlgo;
 static const CAlgo CA[NALGO] = {
-    /* TINE  */ {2.4f, 0.0f, 0.9f},
-    /* REED  */ {1.3f, 0.0f, 1.3f},
-    /* FELT  */ {2.8f, 0.004f, 0.3f},
-    /* TAPE  */ {0.0f, 0.07f, 0.4f},
-    /* VIBES */ {3.4f, 0.0f, 0.4f},
-    /* DUSK  */ {0.0f, 0.16f, 0.5f},
-    /* TOY   */ {0.75f, 0.0f, 0.8f},
-    /* RADIO */ {1.9f, 0.0f, 1.0f},
+    /* (台灣之聲) 九份: the electric piano of an old tea house */
+    /* TEAHOUSE */ {2.2f, 0.0f, 0.8f},
+    /* RADIO    */ {1.6f, 0.0f, 1.15f},
+    /* RAIN     */ {3.0f, 0.004f, 0.25f},
+    /* GRAMO    */ {0.0f, 0.07f, 0.45f},
+    /* LANTERN  */ {3.6f, 0.0f, 0.35f},
+    /* FOG      */ {0.0f, 0.2f, 0.4f},
+    /* MUSICBOX */ {0.6f, 0.0f, 0.9f},
+    /* OLDTOWN  */ {1.4f, 0.0f, 1.2f},
 };
 
 static struct {
@@ -609,7 +610,7 @@ const InstDef inst_cozy = {
     "JIUFEN",
     {255, 92, 76},
     {"DUST", "WOW", "MUFFLE", "SWAY"},
-    {"TINE", "REED", "FELT", "TAPE", "VIBES", "DUSK", "TOY", "RADIO"},
+    {"TEAHOUSE", "RADIO", "RAIN", "GRAMO", "LANTERN", "FOG", "MUSICBOX", "OLDTOWN"},
     {{35, 30, 35, 25}, 0, {0, 60, 100, 50}, {0, 55, 0, 0}, {8, 4, 30, 42}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
     cozy_block, cozy_note, cozy_render, cozy_post, tw_jiufen_draw,

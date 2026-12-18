@@ -22,14 +22,15 @@ typedef struct UAlgo {
 } UAlgo;
 
 static const UAlgo UA[NALGO] = {
-    /* KEYS  */ {1.0f, {1.0f, 2.0f, 3.0f, 5.0f, 7.0f, 14.0f}, 0.50f, 0.9f, 0.0f, 0},
-    /* BELL  */ {1.0f, {1.41f, 2.0f, 2.76f, 3.5f, 5.4f, 7.1f}, 0.60f, 0.7f, 0.0f, 1},
-    /* BASS  */ {0.5f, {0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f}, 0.90f, 0.25f, 0.0f, 0},
-    /* BRASS */ {1.0f, {0.5f, 1.0f, 1.0f, 2.0f, 3.0f, 4.0f}, 0.70f, 0.0f, 0.07f, 1},
-    /* ORGAN */ {1.0f, {1.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f}, 0.35f, 0.0f, 0.0f, 2},
-    /* GLASS */ {1.0f, {4.0f, 5.0f, 6.0f, 7.0f, 9.0f, 11.0f}, 0.38f, 0.5f, 0.0f, 1},
-    /* METAL */ {1.0f, {1.5f, 2.33f, 3.14f, 4.71f, 6.3f, 8.2f}, 0.70f, 0.8f, 0.0f, 3},
-    /* CHAOS */ {1.0f, {0.5f, 1.01f, 1.99f, 3.03f, 5.1f, 7.77f}, 1.00f, 0.0f, 0.0f, 4},
+    /* (台灣之聲) 台東: sung vowels by FM. The carrier sits on a harmonic where a vowel's formant is; nothing is sampled. */
+    /* HO    */ {2.0f, {1.0f, 1.0f, 2.0f, 1.0f, 2.0f, 3.0f}, 0.30f, 0.0f, 0.08f, 0},
+    /* AH    */ {3.0f, {1.0f, 1.0f, 2.0f, 2.0f, 3.0f, 4.0f}, 0.38f, 0.0f, 0.06f, 1},
+    /* HEY   */ {4.0f, {1.0f, 1.0f, 2.0f, 2.0f, 3.0f, 4.0f}, 0.45f, 0.6f, 0.0f, 0},
+    /* HUM   */ {1.0f, {1.0f, 1.0f, 2.0f, 2.0f, 3.0f, 3.0f}, 0.15f, 0.0f, 0.10f, 0},
+    /* CHOIR */ {2.0f, {1.0f, 1.0f, 1.0f, 2.0f, 2.0f, 3.0f}, 0.25f, 0.0f, 0.15f, 1},
+    /* FLUTE */ {1.0f, {2.0f, 2.0f, 3.0f, 3.0f, 4.0f, 5.0f}, 0.12f, 0.0f, 0.04f, 0},
+    /* BAMBOO*/ {1.0f, {2.76f, 3.5f, 5.4f, 7.1f, 9.0f, 11.2f}, 0.60f, 0.5f, 0.0f, 1},
+    /* SHOUT */ {3.0f, {0.5f, 1.0f, 1.0f, 2.0f, 3.0f, 5.0f}, 0.90f, 0.0f, 0.0f, 4},
 };
 
 static struct {
@@ -336,7 +337,7 @@ const InstDef inst_urchin = {
     "TAITUNG",
     {250, 208, 88},
     {"RATIO", "DEPTH", "FUZZ", "TAIL"},
-    {"KEYS", "BELL", "BASS", "BRASS", "ORGAN", "GLASS", "METAL", "CHAOS"},
+    {"HO", "AH", "HEY", "HUM", "CHOIR", "FLUTE", "BAMBOO", "SHOUT"},
     {{20, 45, 8, 45}, 0, {0, 40, 60, 30}, {0, 55, 0, 0}, {18, 3, 20, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.26f,
     urchin_block, urchin_note, urchin_render, 0, tw_taitung_draw,

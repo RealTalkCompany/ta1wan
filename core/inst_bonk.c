@@ -49,14 +49,15 @@ typedef struct Kit {
 } Kit;
 
 static const Kit KITS[NALGO] = {
-    {1.0f, 1.0f, 1.25f, 0.85f, 0.85f, 0.0f, 0.0f, 0, 1},      /* BOOM */
-    {1.15f, 1.5f, 0.6f, 1.1f, 1.3f, 0.15f, 0.0f, 0, 1},       /* SNAP */
-    {0.92f, 0.9f, 0.9f, 1.2f, 0.6f, 0.2f, 0.75f, 0, 1},       /* DUST */
-    {1.9f, 0.25f, 0.5f, 0.2f, 0.7f, 0.0f, 0.0f, 1, 1},        /* WOOD */
-    {1.45f, 0.4f, 1.0f, 0.5f, 1.35f, 2.0f, 0.0f, 0, 1},       /* TIN */
-    {1.3f, 0.5f, 1.3f, 0.3f, 0.8f, 0.5f, 0.0f, 0, -1},        /* TABLA */
-    {2.2f, 3.0f, 1.0f, 0.3f, 1.2f, 0.0f, 0.15f, 2, 1},        /* ZAP */
-    {1.0f, 0.6f, 0.8f, 1.6f, 1.0f, 1.1f, 0.4f, 1, 1},         /* JUNK */
+    /* (台灣之聲) REAL TALK: OLD DIGGA's boom-bap, eight shades of it */
+    {0.95f, 1.1f, 1.3f, 0.9f, 0.8f, 0.0f, 0.0f, 0, 1},        /* DIGGA */
+    {0.9f, 0.9f, 1.0f, 1.25f, 0.55f, 0.15f, 0.6f, 0, 1},      /* DUSTY */
+    {1.0f, 0.8f, 1.1f, 1.1f, 0.7f, 0.1f, 0.3f, 0, 1},         /* VINYL */
+    {0.88f, 0.7f, 1.4f, 0.8f, 0.5f, 0.25f, 0.15f, 0, 1},      /* TAPE */
+    {1.1f, 1.3f, 0.75f, 1.0f, 1.1f, 0.1f, 0.0f, 0, 1},        /* CRATE */
+    {1.25f, 1.6f, 0.6f, 1.15f, 1.3f, 0.2f, 0.0f, 0, 1},       /* BAP */
+    {0.85f, 0.6f, 0.9f, 1.3f, 0.45f, 0.3f, 0.85f, 1, 1},      /* LOFI */
+    {1.0f, 1.0f, 0.8f, 1.5f, 1.0f, 0.9f, 0.5f, 1, 1},         /* GRIT */
 };
 
 static struct {
@@ -468,7 +469,7 @@ const InstDef inst_bonk = {
     "REAL TALK",
     {226, 172, 69},
     {"TUNE", "DECAY", "PUNCH", "DIRT"},
-    {"BOOM", "SNAP", "DUST", "WOOD", "TIN", "TABLA", "ZAP", "JUNK"},
+    {"DIGGA", "DUSTY", "VINYL", "TAPE", "CRATE", "BAP", "LOFI", "GRIT"},
     {{50, 50, 45, 5}, 0, {0, 50, 100, 75}, {0, 55, 0, 0}, {0, 3, 12, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.55f,
     bonk_block, bonk_note, bonk_render, 0, tw_realtalk_draw,
