@@ -28,9 +28,9 @@ static void pip_block(const Blk *b)
         for (i = 0; i < 32; i++) {
             f32 p = ((f32)i + 0.5f) / 32.0f;
             wt[0][i] = sin_turns(p);
-            wt[1][i] = 0.55f * sin_turns(p) + 0.35f * sin_turns(2.0f * p) + 0.3f * sin_turns(3.0f * p);
-            wt[2][i] = 0.5f * (2.0f * p - 1.0f) + 0.5f * sin_turns(4.0f * p);
-            wt[3][i] = (p < 0.5f ? 0.6f : -0.6f) + 0.4f * sin_turns(3.0f * p);
+            wt[1][i] = 0.6f * sin_turns(p) + 0.4f * sin_turns(3.0f * p) + 0.2f * sin_turns(5.0f * p);   /* (台灣之聲) GAMEBOY: our four shapes */
+            wt[2][i] = 0.5f * (2.0f * p - 1.0f) + 0.5f * sin_turns(2.0f * p);
+            wt[3][i] = (p < 0.25f ? 0.7f : -0.5f) + 0.3f * sin_turns(5.0f * p);
         }
         wt_ready = 1;
     }
@@ -68,10 +68,10 @@ static void pip_render(Voice *v, const Blk *b, f32 *out, int n)
 
     switch (B.algo) {
     case 3:                                      /* TRIAD: a chord, one note at a time, very fast */
-        pitch += (f32)CHORDS[B.chord][(int)(v->age * 44.0f) & 3];
+        pitch += (f32)CHORDS[B.chord][(int)(v->age * 30.0f) & 3];   /* (台灣之聲) RINGTONE: slower, like an old phone */
         break;
     case 4:                                      /* LEAP: an octave blip in front of the note */
-        if (v->age < 0.032f) pitch += 12.0f;
+        if (v->age < 0.045f) pitch += 7.0f;      /* (台灣之聲) DOORBELL: from a fifth above */
         break;
     default: break;
     }
@@ -84,9 +84,10 @@ static void pip_render(Voice *v, const Blk *b, f32 *out, int n)
     case 0:
     case 3:
     case 4: {
-        f32 duty = B.algo == 0 ? B.duty : (B.algo == 3 ? 0.25f : lerpf(0.5f, 0.12f, b->k[0]));
+        f32 duty = B.algo == 0 ? B.duty : (B.algo == 3 ? 0.125f : lerpf(0.5f, 0.12f, b->k[0]));
+        f32 dt8 = minf(dt * 2.0f, 0.45f), top = B.algo == 0 && dt < 0.2f ? 0.32f : 0.0f;   /* (台灣之聲) TRUCK: the tinny octave of a van's horn speaker */
         for (i = 0; i < n; i++) {
-            out[i] = pulse_bl(ph, dt, duty);
+            out[i] = (pulse_bl(ph, dt, duty) * (1.0f - 0.25f * (top > 0.0f)) + top * pulse_bl(fractf(ph * 2.0f), dt8, 0.5f)) * (B.algo == 3 ? 1.3f : 1.0f);
             ph += dt;
             if (ph >= 1.0f) ph -= 1.0f;
         }
@@ -145,7 +146,7 @@ static void pip_render(Voice *v, const Blk *b, f32 *out, int n)
         f32 dt2 = dt * exp2fx(off * (1.0f / 12.0f)), ph2 = v->ph[1];
         if (dt2 > 0.45f) dt2 = 0.45f;
         for (i = 0; i < n; i++) {
-            out[i] = 0.6f * (pulse_bl(ph, dt, 0.25f) + pulse_bl(ph2, dt2, 0.5f));
+            out[i] = 0.6f * (pulse_bl(ph, dt, 0.5f) + pulse_bl(ph2, dt2, 0.125f));
             ph += dt;
             if (ph >= 1.0f) ph -= 1.0f;
             ph2 += dt2;
@@ -455,7 +456,7 @@ const InstDef inst_pip = {
     "TRUCK",
     {255, 214, 40},
     {"SHAPE", "WOBBLE", "ZAP", "CRUNCH"},
-    {"PULSE", "STAIRS", "PWM", "TRIAD", "LEAP", "WAVE", "NOISE", "DUO"},
+    {"TRUCK", "BEEPER", "BAPU", "RINGTONE", "DOORBELL", "GAMEBOY", "SCOOTER", "CROSSWALK"},
     {{35, 20, 50, 0}, 0, {0, 30, 70, 22}, {0, 55, 0, 0}, {22, 3, 12, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.2f,
     pip_block, pip_note, pip_render, pip_post, tw_truck_draw,

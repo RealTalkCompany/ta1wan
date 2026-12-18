@@ -56,14 +56,15 @@ static void tide_render(Voice *v, const Blk *b, f32 *out, int n)
     amp = 1.0f - 0.4f * D.surge * (0.5f - 0.5f * tsin(v->ph[4] + 0.2f));
 
     switch (algo) {
-    default: sub = 0.5f; break;                                       /* MOON */
-    case 1: hi = 0.3f; oct += 1.0f; break;                            /* SUN */
-    case 2: bpmix = 0.6f; duty = 0.5f + 0.38f * l2; break;            /* ECLIPSE */
-    case 3: shim = sat(v->age * 0.6f) * (0.5f + 0.5f * l2); oct += 0.5f * l2; break;   /* AURORA */
-    case 4: nz = 0.3f; det *= 2.5f; q += 1.5f; v->s[5] += (rng_s(&v->u[0]) - v->s[5]) * 0.02f; oct += v->s[5] * 2.0f; break;   /* STORM */
-    case 5: nz = 0.9f; bpmix = 0.7f; sub = 0.45f; oct += (pitch - 60.0f) * (1.0f / 14.0f); break;   /* FOG */
-    case 6: pitch += 12.0f * exp2fx(-v->age * 8.0f); oct += 1.3f * exp2fx(-v->age * 1.6f) + 3.2f * exp2fx(-v->age * 2.6f); break;   /* COMET */
-    case 7: pitch -= 12.0f; sub = 0.9f; oct -= 0.8f; break;           /* ABYSS */
+    /* (台灣之聲) 小琉球: our eight waters */
+    default: sub = 0.35f; oct += 0.5f; det *= 0.7f; amp *= 1.15f; break;                                     /* LAGOON: clear, shallow */
+    case 1: shim = sat(v->age * 1.2f) * (0.6f + 0.4f * l2); oct += 0.8f; amp *= 1.22f; break;                /* CORAL: glints on top */
+    case 2: bpmix = 0.35f; duty = 0.5f + 0.42f * l1; break;                                    /* CURRENT: hollow, moving */
+    case 3: sub = 0.7f; oct -= 0.4f; det *= 0.5f; amp *= 0.6f; pitch -= 0.6f * exp2fx(-v->age * 3.0f); break;   /* TURTLE: slow and round */
+    case 4: nz = 0.45f; det *= 2.0f; q += 1.0f; v->s[5] += (rng_s(&v->u[0]) - v->s[5]) * 0.02f; oct += v->s[5] * 2.0f; break;   /* SURF */
+    case 5: nz = 0.9f; bpmix = 0.85f; sub = 0.3f; oct += 0.5f + (pitch - 60.0f) * (1.0f / 14.0f); break;   /* SPRAY */
+    case 6: pitch -= 7.0f * exp2fx(-v->age * 14.0f); oct += 2.5f * exp2fx(-v->age * 4.0f); break;   /* BUBBLE: it rises into the note */
+    case 7: pitch -= 12.0f; sub = 0.9f; oct -= 1.1f; det *= 1.5f; break;                       /* TRENCH */
     }
     if (algo == 5) amp *= 2.2f;
     cut = D.cut * exp2fx(oct + (pitch - 60.0f) * (1.0f / 30.0f));
@@ -491,7 +492,7 @@ const InstDef inst_tide = {
     "LIUQIU",
     {64, 214, 255},
     {"GLOW", "HALO", "DRIFT", "SURGE"},
-    {"MOON", "SUN", "ECLIPSE", "AURORA", "STORM", "FOG", "COMET", "ABYSS"},
+    {"LAGOON", "CORAL", "CURRENT", "TURTLE", "SURF", "SPRAY", "BUBBLE", "TRENCH"},
     {{55, 25, 35, 30}, 0, {55, 60, 80, 62}, {0, 55, 0, 0}, {20, 4, 45, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
     tide_block, tide_note, tide_render, 0, tw_liuqiu_draw,

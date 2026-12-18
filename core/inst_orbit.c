@@ -58,7 +58,7 @@ static void orbit_render(Voice *v, const Blk *b, f32 *out, int n)
     f32 dt = (f32)n * b->isr, pitch = v->pitch + b->bend, f, d0, d1, d2, cut, q = 2.2f, amp = 1.0f, sh = O.shimmer, lo, bp;
     f32 p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2], p3 = v->ph[3], p4 = v->ph[4], pw = 0.5f, idx = 0.0f, tw, gate = 1.0f;
     f32 w0 = 0.0f, w1 = 0.0f, w2 = 0.0f, wa0 = 0.0f, wa1 = 0.0f, wa2 = 0.0f;
-    static const f32 TRIM[NALGO] = {0.5f, 1.0f, 1.6f, 0.55f, 0.65f, 0.75f, 0.55f, 1.0f};
+    static const f32 TRIM[NALGO] = {0.58f, 1.2f, 2.4f, 0.55f, 0.75f, 0.9f, 0.55f, 1.0f};
     f32 trim;
     int algo = O.algo, i;
 
@@ -69,6 +69,7 @@ static void orbit_render(Voice *v, const Blk *b, f32 *out, int n)
     pitch -= v->s[5] * 14.0f + O.grav * 2.5f * exp2fx(-v->age * 12.0f);
     if (algo == 3) pitch -= v->age * (0.4f + 2.0f * O.grav);          /* COMET is always falling */
     if (algo == 7) pitch -= 12.0f + sat(v->age * 0.1f) * 5.0f * O.grav;
+    if (algo == 5) pitch += 12.0f;                /* (台灣之聲) BIRDS sing an octave up */
 
     /* SHIMMER: the glitter comes and goes by itself */
     v->s[9] += (rng_f(&v->u[0]) - v->s[9]) * 0.05f;
@@ -77,21 +78,21 @@ static void orbit_render(Voice *v, const Blk *b, f32 *out, int n)
     cut = 110.0f * exp2fx(O.sweep * 6.6f);
     switch (algo) {
     default:
-    case 0: cut *= exp2fx(O.lfo * 0.9f); amp = sat(v->age * 4.0f); pw = 0.5f + 0.4f * tsin(spin_ph + v->r1); break;   /* (a whole turn a SPIN: half of one jumped back as spin_ph wrapped) */
+    case 0: cut *= exp2fx(O.lfo * 0.9f); amp = sat(v->age * 1.6f); pw = 0.5f + 0.4f * tsin(spin_ph + v->r1); break;   /* (台灣之聲) CLOUDSEA swells in slowly */   /* (a whole turn a SPIN: half of one jumped back as spin_ph wrapped) */
     case 1: {                                    /* PULSAR: the filter jumps to a new place on every tick */
         f32 tick = fractf(spin_ph * 4.0f + v->r1 * 0.0f);
         if (tick < v->s[7]) v->s[8] = rng_f(&v->u[0]);
         v->s[7] = tick;
         cut *= exp2fx(v->s[8] * 3.2f - 1.2f);
         q = 5.0f;
-        amp = 0.55f + 0.45f * exp2fx(-tick * 6.0f);
+        amp = 0.3f + 0.7f * exp2fx(-tick * 9.0f);   /* (台灣之聲) TRAIN: a harder chug */
         break;
     }
-    case 2: q = 26.0f; amp = sat(v->age * 2.5f); break;         /* (levelled below, once the pitch is known) */
+    case 2: q = 15.0f; amp = sat(v->age * 1.8f); break;   /* (台灣之聲) MIST: a wider, breathier band */         /* (levelled below, once the pitch is known) */
     case 3: cut *= 1.6f; break;
-    case 4: idx = (0.15f + 0.9f * O.sweep) * (0.6f + 0.4f * O.lfo); break;
+    case 4: idx = (0.15f + 0.9f * O.sweep) * (0.6f + 0.4f * O.lfo) * (0.3f + 0.7f * exp2fx(-v->age * 2.5f)); amp = 0.45f + 0.55f * exp2fx(-v->age * 0.9f); break;   /* (台灣之聲) DAWNBELL: struck, then it rings down */
     case 5: {                                    /* RADIO: keyed like a number station */
-        f32 tick = spin_ph * 8.0f + v->r1 * 16.0f;
+        f32 tick = spin_ph * 12.0f + v->r1 * 16.0f;
         uint32_t h = (uint32_t)(int)tick * 2654435761u;
         gate = (v->age < 0.18f || ((h >> 13) & 3u)) ? 1.0f : 0.3f;      /* a new note always gets through */
         v->s[10] += (gate - v->s[10]) * 0.2f;
@@ -105,7 +106,7 @@ static void orbit_render(Voice *v, const Blk *b, f32 *out, int n)
     if (algo == 2)                               /* NEBULA: a band of noise an octave down is half as wide: as loud all the same */
         amp *= clampf(sqrtfx(330.0f / maxf(f, 20.0f)), 0.6f, 2.2f);
     d0 = minf(f * b->isr, 0.45f);
-    d1 = minf(d0 * 1.0045f, 0.45f);
+    d1 = minf(d0 * (algo == 0 ? 1.009f : (algo == 3 ? 1.007f : 1.0045f)), 0.45f);
     d2 = minf(d0 * 2.0f, 0.45f);
     svf_set(&fl, clampf(cut, 40.0f, 15000.0f), q, b->isr);
     svf_set(&f2, clampf(algo == 5 ? 1400.0f * clampf(sqrtfx(f * (1.0f / 400.0f)), 0.5f, 2.0f) : f * 2.0f, 60.0f, 12000.0f), algo == 5 ? 2.0f : q, b->isr);   /* (RADIO: the set's band leans after the note, so low ones get through) */
@@ -142,7 +143,7 @@ static void orbit_render(Voice *v, const Blk *b, f32 *out, int n)
             break;
         }
         case 3:
-            x = tsin(p0) * 0.8f + saw_bl(p1, d1) * 0.5f;
+            x = tsin(p0) * 0.95f + saw_bl(p1, d1) * 0.22f;
             SVF_TICK(fl, &v->s[0], x, lo, bp);
             y = lo;
             break;
@@ -173,7 +174,7 @@ static void orbit_render(Voice *v, const Blk *b, f32 *out, int n)
         else { p1 += d1; p3 += d0 * 0.5f; }
         if (p1 >= 1.0f) p1 -= 1.0f;
         if (p3 >= 1.0f) p3 -= 1.0f;
-        p2 += algo == 4 ? minf(d0 * 3.01f, 0.45f) : (algo == 5 ? minf(d0 * (1.5f + 2.5f * O.sweep), 0.45f) : d2);
+        p2 += algo == 4 ? minf(d0 * 3.5f, 0.45f) : (algo == 5 ? minf(d0 * (1.5f + 2.5f * O.sweep), 0.45f) : d2);
         if (p2 >= 1.0f) p2 -= 1.0f;
         p4 += d2 * 2.0f > 0.45f ? d2 : d2 * 2.0f;                    /* two octaves up while there is room */
         if (p4 >= 2.0f) p4 -= 2.0f;
@@ -581,7 +582,7 @@ const InstDef inst_orbit = {
     "ALISHAN",
     {255, 172, 72},
     {"SWEEP", "SPIN", "SHIMMER", "GRAVITY"},
-    {"NEBULA", "DRIFT", "PULSAR", "COMET", "QUASAR", "RADIO", "WARP", "HOLE"},
+    {"MIST", "CLOUDSEA", "TRAIN", "LEAF", "DAWNBELL", "BIRDS", "SUNRISE", "GIANT"},
     {{55, 30, 35, 15}, 0, {34, 60, 85, 72}, {0, 55, 0, 0}, {30, 5, 66, 52}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
     orbit_block, orbit_note, orbit_render, 0, tw_alishan_draw,

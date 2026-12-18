@@ -13,16 +13,25 @@
 
 /* ---- sound ------------------------------------------------------------------------------ */
 static struct {
-    int algo;
+    int algo, var;
     f32 kslide, shake, press, dry;
 } I;
+/* (台灣之聲) 綠島: our eight leads, each built on one of the engine's voices (which), moved an octave, given
+ * more or less breath, a third harmonic, more or less bite. */
+/*                                   WHISTLE XIAO   DIZI  ERHU  SUONA CONCH  FOGHORN RADIO */
+static const uint8_t INK_KIND[NALGO] = {4,     2,     2,    3,    1,    5,     0,      7};
+static const f32 INK_OCT[NALGO]      = {0,    -12,    12,   0,    0,   -12,   -12,     0};
+static const f32 INK_BR[NALGO]       = {0.0f,  0.22f, 0.05f, 0.0f, 0.0f, 0.04f, 0.0f,  0.0f};
+static const f32 INK_H3[NALGO]       = {0.0f,  0.05f, 0.3f, 0.0f, 0.0f, 0.0f,  0.0f,   0.0f};
+static const f32 INK_DRV[NALGO]      = {1.0f,  1.0f,  1.0f, 1.0f, 2.2f, 1.0f,  1.6f,   1.0f};
 static f32 ink_last = 60.0f;
 static volatile f32 ink_pitch[NVOICE];
 
 static void ink_block(const Blk *b)
 {
-    I.algo = b->algo;
-    I.kslide = onepole_k(0.004f + 0.45f * b->k[0] * b->k[0] * (b->algo == 5 ? 2.5f : 1.0f), b->sr / (f32)CTRL);
+    I.algo = INK_KIND[b->algo];
+    I.var = b->algo;
+    I.kslide = onepole_k(0.004f + 0.45f * b->k[0] * b->k[0] * (I.algo == 5 ? 2.5f : 1.0f), b->sr / (f32)CTRL);
     I.shake = b->k[1];
     I.press = b->k[2];
     I.dry = b->k[3];
@@ -45,7 +54,7 @@ static void ink_render(Voice *v, const Blk *b, f32 *out, int n)
 {
     Svf f, f2;
     int algo = I.algo, i;
-    f32 dt = (f32)n * b->isr, pitch, vib, d, cut, q = 1.2f, drive = 1.0f + 3.0f * I.press * I.press, breath = I.dry * I.dry * 0.5f, thin = I.dry * 0.75f;
+    f32 dt = (f32)n * b->isr, pitch, vib, d, cut, q = 1.2f, drive = (1.0f + 3.0f * I.press * I.press) * INK_DRV[I.var], breath = I.dry * I.dry * 0.5f + INK_BR[I.var], h3 = INK_H3[I.var], thin = I.dry * 0.75f;
     f32 pa = v->ph[0], hp = v->s[8], x1 = v->s[9], outg = I.algo == 6 ? 2.4f : 0.8f;
 
     v->s[0] += (v->pitch - v->s[0]) * I.kslide;
@@ -62,6 +71,7 @@ static void ink_render(Voice *v, const Blk *b, f32 *out, int n)
     }
     ink_pitch[v->idx] = pitch - b->bend;
     if (algo == 4) pitch += 12.0f;
+    pitch += INK_OCT[I.var];
     d = minf(mtof(pitch) * b->isr, 0.45f);
     cut = 500.0f * exp2fx(I.press * 4.6f + (pitch - 60.0f) * (1.0f / 16.0f) + 1.2f * exp2fx(-v->age * 7.0f));
     if (algo == 1) q = 2.6f;
@@ -79,7 +89,7 @@ static void ink_render(Voice *v, const Blk *b, f32 *out, int n)
         switch (algo) {
         default: x = saw_bl(pa, d); break;                                           /* BRUSH */
         case 1: x = pulse_bl(pa, d, 0.5f); break;                                    /* REED */
-        case 2: x = tsin(pa) + 0.2f * tsin(pa * 2.0f) + 0.25f * nz; break;           /* FLUTE */
+        case 2: x = tsin(pa) + 0.2f * tsin(pa * 2.0f) + h3 * tsin(fractf(pa * 3.0f)) + 0.25f * nz; break;           /* FLUTE */
         case 3: x = saw_bl(pa, d); break;                                            /* ERHU */
         case 4: x = tsin(pa) + 0.06f * nz; break;                                    /* WHISTLE */
         case 5: x = tsin(pa + 0.06f * x1); break;                                    /* THEREMIN */
@@ -347,7 +357,7 @@ const InstDef inst_ink = {
     "GREEN ISL",
     {84, 232, 190},
     {"SLIDE", "SHAKE", "PRESS", "DRY"},
-    {"BRUSH", "REED", "FLUTE", "ERHU", "WHISTLE", "THEREMIN", "FUZZ", "GLITCH"},
+    {"WHISTLE", "XIAO", "DIZI", "ERHU", "SUONA", "CONCH", "FOGHORN", "RADIO"},
     {{35, 30, 50, 10}, 0, {12, 50, 85, 40}, {0, 55, 0, 0}, {22, 4, 30, 55}, {0, 3, 1, 60}, {0, 0, 0}},
     0.28f,
     ink_block, ink_note, ink_render, 0, tw_greenisland_draw,   /* (台灣之聲) our own picture: tw_art.c */

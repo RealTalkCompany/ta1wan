@@ -59,15 +59,15 @@ static void turbo_render(Voice *v, const Blk *b, f32 *out, int n)
     switch (algo) {
     default: break;
     case 2: pitch -= 12.0f; break;
-    case 3: pitch -= 0.5f * exp2fx(-v->age * 18.0f); break;          /* BRASS scoops up into the note */
-    case 4: amp = sat(v->age * 3.5f); det *= 1.8f; break;            /* MALL: slow, wide, half asleep */
+    case 3: pitch -= 1.2f * exp2fx(-v->age * 7.0f); break;   /* (台灣之聲) FERRY: a ship's horn leaning up into the note */          /* BRASS scoops up into the note */
+    case 4: amp = sat(v->age * 2.2f) * 1.18f; det *= 2.2f; break;   /* (台灣之聲) NEON */            /* MALL: slow, wide, half asleep */
     case 5:
-        v->s[3] = fractf(v->s[3] + 5.4f * dt);
-        pitch += 0.22f * tsin(v->s[3]) * sat(v->age * 3.0f - 0.6f);
+        v->s[3] = fractf(v->s[3] + 6.0f * dt);
+        pitch += 0.3f * tsin(v->s[3]) * sat(v->age * 3.0f - 0.6f);
         pw = 0.5f + 0.38f * tsin(v->s[3] * 0.23f + v->r2);
         break;
     case 6:                                      /* ARCADE: the note comes back on every sixteenth, an octave up, fading */
-        amp = 0.45f + 1.1f * exp2fx(-fractf(T.step + 0.001f) * 5.0f) * exp2fx(-v->age * 1.2f);
+        amp = 0.53f + 1.3f * exp2fx(-fractf(T.step + 0.001f) * 5.0f) * exp2fx(-v->age * 1.2f);
         if (((int)(v->age * b->bpm * (1.0f / 15.0f))) & 1)
             pitch += 12.0f;
         break;
@@ -79,13 +79,14 @@ static void turbo_render(Voice *v, const Blk *b, f32 *out, int n)
     cut = 180.0f * exp2fx(T.glare * 6.2f);
     switch (algo) {
     default: cut *= 1.0f + 5.0f * pk; break;
-    case 3: cut *= 0.6f + 5.0f * sat(v->age * 11.0f) * (0.35f + 0.65f * pk); q = 1.5f; break;
-    case 4: cut *= 0.55f; break;
+    case 0: cut *= 1.0f + 3.2f * pk; q = 1.7f; break;   /* (台灣之聲) PORT: rounder */
+    case 3: cut *= 0.6f + 5.0f * sat(v->age * 6.0f) * (0.35f + 0.65f * pk); q = 1.5f; break;
+    case 4: cut *= 0.7f; break;
     case 5: cut *= 2.0f; q = 2.4f; break;
     case 1: case 2: case 7: cut = 900.0f * exp2fx(T.glare * 4.2f); break;
     }
     svf_set(&fl, minf(cut, 15000.0f), q, b->isr);
-    fmi = (algo == 2 ? 0.9f : (algo == 7 ? 0.35f : 0.5f)) * (0.25f + 1.4f * T.glare) * VEL_FM(v);
+    fmi = (algo == 2 ? 0.7f : (algo == 7 ? 0.35f : 0.5f)) * (0.25f + 1.4f * T.glare) * VEL_FM(v);
 
     for (i = 0; i < n; i++) {
         f32 x;
@@ -104,10 +105,10 @@ static void turbo_render(Voice *v, const Blk *b, f32 *out, int n)
             x = pulse_bl(p0, d0, pw) * 0.7f + saw_bl(p1, d1) * 0.45f;
             break;
         case 6:
-            x = pulse_bl(p0, d0, 0.5f) * 0.6f + pulse_bl(p1, d1, 0.25f) * 0.4f;
+            x = pulse_bl(p0, d0, 0.125f) * 0.6f + pulse_bl(p1, d1, 0.5f) * 0.4f;
             break;
         case 7:                                  /* NIGHT: a glass bell over a soft saw */
-            x = tsin(p0 + fmi * (0.4f + 1.6f * pk) * tsin(p2)) * 0.8f + saw_bl(p1, d1) * 0.3f * sat(v->age * 2.0f);
+            x = tsin(p0 + fmi * (0.4f + 1.6f * pk) * tsin(p2)) * 0.8f + saw_bl(p1, d1) * 0.4f * sat(v->age * 2.0f);
             break;
         }
         x = softclip(x * drive) * comp;
@@ -117,16 +118,16 @@ static void turbo_render(Voice *v, const Blk *b, f32 *out, int n)
         p0 += d0; if (p0 >= 1.0f) p0 -= 1.0f;
         if (algo == 1) {                         /* (the piano's modulators: the same pitch, and fourteen times it) */
             p1 += d0; if (p1 >= 1.0f) p1 -= 1.0f;
-            p2 += minf(d0 * 14.0f, 0.45f); if (p2 >= 1.0f) p2 -= 1.0f;
+            p2 += minf(d0 * 7.0f, 0.45f); if (p2 >= 1.0f) p2 -= 1.0f;
         } else if (algo == 2) {
             p1 += d0; if (p1 >= 1.0f) p1 -= 1.0f;
         } else {
             p1 += d1; if (p1 >= 1.0f) p1 -= 1.0f;
-            p2 += algo == 7 ? minf(d0 * 3.5f, 0.45f) : d2; if (p2 >= 1.0f) p2 -= 1.0f;
+            p2 += algo == 7 ? minf(d0 * 2.0f, 0.45f) : d2; if (p2 >= 1.0f) p2 -= 1.0f;
         }
     }
     v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2;
-    v->s[2] = pk * (1.0f - onepole_k(algo == 2 ? 0.07f : (algo == 1 ? 0.22f : (algo == 7 ? 0.9f : 0.16f)), b->sr / (f32)n));
+    v->s[2] = pk * (1.0f - onepole_k(algo == 2 ? 0.1f : (algo == 1 ? 0.22f : (algo == 7 ? 0.9f : 0.16f)), b->sr / (f32)n));
 }
 
 /* ---- picture ---------------------------------------------------------------------------- */
@@ -540,7 +541,7 @@ const InstDef inst_turbo = {
     "KAOHSIUNG",
     {112, 150, 255},
     {"CHORUS", "TAPE", "GLARE", "DRIVE"},
-    {"CRUISE", "KEYS", "SLAP", "BRASS", "MALL", "LEAD", "ARCADE", "NIGHT"},
+    {"PORT", "PIER", "LIGHTRAIL", "FERRY", "NEON", "KARAOKE", "NIGHTMKT", "LOVERIVER"},
     {{45, 20, 55, 25}, 0, {4, 58, 70, 52}, {0, 55, 0, 0}, {24, 4, 40, 55}, {0, 3, 1, 60}, {0, 0, 0}},
     0.26f,
     turbo_block, turbo_note, turbo_render, 0, tw_kaohsiung_draw,

@@ -67,16 +67,17 @@ static void haunt_render(Voice *v, const Blk *b, f32 *out, int n)
     det = 0.08f + 0.5f * H.dread;
 
     switch (algo) {
-    default: break;                                                                   /* SEANCE */
-    case 1: pitch -= 12.0f; det += 0.12f; wq = 2.5f; sub += 0.3f; break;              /* CRYPT */
-    case 2: pitch -= 0.8f * exp2fx(-v->age * 1.1f); vib = 0.3f * sat(v->age * 0.6f); break;   /* WRAITH */
-    case 3: tone = 0.12f; wind = wind * 1.5f + 1.6f; wq = 24.0f; amp *= H.hum; break; /* STATIC */
+    /* (台灣之聲) 基隆: our eight harbour sounds */
+    default: break;                                                                   /* HARBOR */
+    case 1: pitch -= 12.0f; det += 0.04f; wq = 2.5f; sub += 0.45f; amp *= sat(v->age * 3.0f); break;   /* FOGHORN: steady, low, it leans in */
+    case 2: pitch += 12.0f + 1.2f * exp2fx(-v->age * 2.2f); vib = 0.45f * sat(v->age * 1.2f); break;   /* KITE: the black kite's falling cry */
+    case 3: tone = 0.12f; wind = (wind * 1.5f + 1.6f) * 0.44f; wq = 5.0f; break;                /* RAIN: broad, no mains hum */
     case 4: tone = 0.0f; wind *= 0.5f; break;                                         /* CHOIR */
     case 5: tone = 0.35f; break;                                                      /* BELLS */
     case 6: pitch -= 24.0f; sub += 0.5f; amp *= 0.75f; break;                                       /* DEEP */
     case 7:                                                                           /* VOID: every swell runs backwards */
-        v->s[13] = fractf(v->s[13] + 0.62f * dt);
-        amp *= 0.12f + v->s[13] * v->s[13] * 1.5f;
+        v->s[13] = fractf(v->s[13] + 0.3f * dt);   /* (台灣之聲) TIDE: slower */
+        amp *= (0.12f + v->s[13] * v->s[13] * 1.5f) * 1.45f;
         up = 0.35f * v->s[13];
         break;
     }
@@ -98,22 +99,22 @@ static void haunt_render(Voice *v, const Blk *b, f32 *out, int n)
         v->s[9] -= dt;
         if (v->s[9] <= 0.0f && v->gate) {
             v->s[8] = 0.7f + 0.3f * rng_f(&v->u[0]);
-            v->s[9] = 1.0f + 3.0f * rng_f(&v->u[0]);
+            v->s[9] = 0.6f + 1.6f * rng_f(&v->u[0]);   /* (台灣之聲) BUOY: it rocks more often */
         }
         bell = v->s[8];
         v->s[8] *= 1.0f - onepole_k(1.3f, b->sr / (f32)n);
     }
     if (algo == 4) {                             /* CHOIR: two formants, sliding between OO and AH */
         f32 m = 0.5f + 0.5f * tsin(v->ph[4] + v->r1);   /* (a whole turn a swell: 0.7 of one jumped back at its end) */
-        svf_set(&fw, lerpf(320.0f, 720.0f, m), 9.0f, b->isr);
-        svf_set(&f2, lerpf(820.0f, 1150.0f, m), 10.0f, b->isr);
+        svf_set(&fw, lerpf(270.0f, 600.0f, m), 9.0f, b->isr);   /* (台灣之聲) CHANT: lower, OH to AH */
+        svf_set(&f2, lerpf(720.0f, 1020.0f, m), 10.0f, b->isr);
     } else
         svf_set(&f2, 1000.0f, 1.0f, b->isr);
 
     for (i = 0; i < n; i++) {
         f32 x, nz = noise_s(&v->u[0]), lo, bp;
         switch (algo) {
-        default: x = tsin(p0) + 0.8f * tsin(p1); break;
+        default: x = tsin(p0) + 0.8f * tsin(p1) + (algo == 0 ? 0.24f * tsin(p0 * 3.0f) : 0.0f); break;
         case 2: fbk = tsin(p0 + 0.19f * fbk); x = 1.3f * fbk + 0.4f * tsin(p1); break;
         case 5:                                  /* (s[10], s[11]: two more of the bell's partials) */
             v->s[10] += d0 * 5.4f; if (v->s[10] >= 1.0f) v->s[10] -= (f32)(int)v->s[10];
@@ -648,7 +649,7 @@ const InstDef inst_haunt = {
     "KEELUNG",
     {164, 202, 238},
     {"FOG", "DREAD", "SHIVER", "DEPTH"},
-    {"SEANCE", "CRYPT", "WRAITH", "STATIC", "CHOIR", "BELLS", "DEEP", "VOID"},
+    {"HARBOR", "FOGHORN", "KITE", "RAIN", "CHANT", "BUOY", "HULL", "TIDE"},
     {{35, 30, 20, 30}, 0, {64, 60, 85, 80}, {5, 12, 22, 2}, {34, 6, 78, 42}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
     haunt_block, haunt_note, haunt_render, 0, tw_keelung_draw,

@@ -65,9 +65,11 @@ static void lava_render(Voice *v, const Blk *b, f32 *out, int n)
     gdyn *= clampf(exp2fx((36.0f - pitch) * (1.0f / 36.0f)), 0.45f, 1.0f);
 
     switch (algo) {
-    case 1: q = 5.5f; oct = 3.6f * exp2fx(-v->age * 9.0f); gdyn *= 0.6f; break;          /* ACID */
-    case 3: q = 2.2f; oct += 0.9f * tsin(v->age * 2.7f + v->r1); break;                  /* GROWL */
-    case 4: q = 1.4f; break;                                                             /* REED */
+    /* (台灣之聲) 台中: our eight basses */
+    case 0: oct = 3.3f * exp2fx(-v->age * 10.0f) + (pitch - 36.0f) * (1.0f / 24.0f); break;   /* TETRAPOD: a concrete thud, then weight */
+    case 1: q = 6.5f; oct = 3.8f * exp2fx(-v->age * 13.0f); gdyn *= 0.6f; break;         /* CRAB: quick and squelchy */
+    case 3: q = 3.0f; oct += 1.1f * tsin(v->age * 1.1f + v->r1); break;                  /* SEAWIND: a slow growl */
+    case 4: q = 1.0f; oct -= 0.5f; break;                                                /* SUNSET: soft */
     case 8: q = 1.1f; oct = 0.8f + 1.6f * exp2fx(-v->age * 3.0f) + (pitch - 36.0f) * (1.0f / 30.0f);   /* HOOVER */
         pitch -= 7.0f * exp2fx(-v->age * 14.0f);                                         /* the swoop up into the note */
         d = minf(mtof(pitch) * b->isr, 0.3f);
@@ -86,10 +88,10 @@ static void lava_render(Voice *v, const Blk *b, f32 *out, int n)
         switch (algo) {
         default: x = fold_sin(tsin(pa) * gdyn + bias); break;                            /* MOLTEN: a sine, folded */
         case 1: x = fold_sin(saw_bl(pa, d) * gdyn + bias); break;                        /* ACID: a saw, squelched */
-        case 2: x = fold_tri(pulse_bl(pa, d, 0.5f - 0.38f * V.lean) * 0.6f * gdyn + tsin(pa) * gdyn * 0.5f); break;   /* SQUARE */
+        case 2: x = fold_tri(pulse_bl(pa, d, clampf(0.5f - 0.38f * V.lean - 0.09f * tsin(v->age * 0.8f), 0.08f, 0.92f)) * 0.6f * gdyn + tsin(pa) * gdyn * 0.5f); break;   /* SQUARE */
         case 3: x = fold_sin((saw_bl(pa, d) + saw_bl(pb, d2)) * 0.5f * gdyn + bias); break;                           /* GROWL */
         case 4: x = fold_tri((4.0f * absf(pa - 0.5f) - 1.0f) * gdyn + bias); break;      /* REED: a triangle, folded square */
-        case 5: x = fold_sin(tsin(pa + 0.35f * V.fold * 0.2f * s) * gdyn * 0.8f + bias); break;                       /* HOLLOW */
+        case 5: x = fold_sin(tsin(pa + 0.6f * V.fold * 0.2f * s) * gdyn * 0.8f + bias); break;                       /* HOLLOW */
         case 8: {                                                                        /* HOOVER: two PWM saws */
             f32 qa = pa + V.pwm, qb = pb + (1.0f - V.pwm);
             if (qa >= 1.0f) qa -= 1.0f;
@@ -313,7 +315,7 @@ const InstDef inst_lava = {
     "TAICHUNG",
     {222, 220, 204},
     {"FOLD", "HEAT", "LEAN", "SUB"},
-    {"MOLTEN", "ACID", "SQUARE", "GROWL", "REED", "HOLLOW", "SHRED", "QUAKE", "HOOVER"},
+    {"TETRAPOD", "CRAB", "TURBINE", "SEAWIND", "SUNSET", "MUD", "GRAVEL", "WAVE", "HOOVER"},
     {{35, 50, 0, 30}, 0, {0, 55, 80, 30}, {0, 55, 0, 0}, {0, 3, 10, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
     lava_block, lava_note, lava_render, 0, tw_taichung_draw,
