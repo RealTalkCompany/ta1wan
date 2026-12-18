@@ -737,6 +737,7 @@ static void frog_one(f32 cx, f32 by, f32 s, const Frog *f, f32 a, f32 t, int i)
     (void)t;
 }
 
+void tw_sunmoon_lead(const Vis *vis);
 static SMALL void sunmoon_draw(const Vis *vis)
 {
     static const f32 RID[] = {-2, 150, 22, 138, 44, 131, 66, 140, 92, 128, 118, 134, 150, 121, 176, 129, 204, 118, 242, 132};
@@ -868,6 +869,7 @@ static SMALL void sunmoon_draw(const Vis *vis)
         f32 on = sat(sin_turns(t * 0.3f + (f32)i * 0.23f) * 2.0f);
         if (yy < wy - 4.0f) { g_glow(x, yy, 7.0f, 0.5f * on); g_disc(x, yy, 1.1f, on); }
     }
+    tw_sunmoon_lead(vis);
 }
 
 const InstDef inst_koi = {
