@@ -14,6 +14,7 @@
  */
 #include "internal.h"
 #include "dsp.h"
+#include "plunk_data.h"
 
 /* ---- sound ------------------------------------------------------------------------------ */
 enum { KICK, RIM, SNARE, CLAP, TOML, TOMM, HAT, TOMH, SHAKE, COW, OHAT, CRASH, NDRUM };
@@ -61,15 +62,39 @@ static const Kit KITS[NALGO] = {
 };
 
 static struct {
-    int algo;
+    int algo, kit;
     f32 tune, dec, punch, dirt;
 } K;
+
+/* (台灣之聲) REAL TALK: the first two kits are recordings, OLD DIGGA's own BOOM BAP and DUSTY (seven hits each, from
+ * its library), with three toms, a cowbell and a crash from the pool MAZU's hits live in. The six kits after them
+ * are the synthesised ones. The same four knobs work both. */
+#define NSMP 2
+#define SYNTH 0xFFFFFFFFu
+typedef struct SSlot {
+    uint8_t zone;
+    int8_t semis5;                               /* fifths of a semitone */
+    uint8_t level, dec;                          /* percent */
+} SSlot;
+static const SSlot SKITS[NSMP][NDRUM] = {
+    {   /* BOOMBAP */
+        {VZ_BBKICK, 0, 150, 100}, {VZ_BBRIM, 0, 85, 100}, {VZ_BBSNARE, 0, 110, 100}, {VZ_BBCLAP, 0, 100, 100},
+        {VZ_TIMP, -25, 90, 55}, {VZ_TIMP, 0, 90, 50}, {VZ_BBHAT, 0, 70, 100}, {VZ_TIMP, 25, 90, 45},
+        {VZ_BBSHK, 0, 65, 100}, {VZ_COWBELL, 0, 75, 100}, {VZ_BBOHAT, 0, 70, 100}, {VZ_CYMBAL, 0, 85, 100},
+    },
+    {   /* DUSTY */
+        {VZ_DUKICK, 0, 140, 100}, {VZ_DURIM, 0, 85, 100}, {VZ_DUSNARE, 0, 95, 100}, {VZ_DUCLAP, 0, 85, 100},
+        {VZ_TIMP, -35, 90, 50}, {VZ_TIMP, -10, 90, 45}, {VZ_DUHAT, 0, 70, 100}, {VZ_TIMP, 15, 90, 40},
+        {VZ_DUSHK, 0, 65, 100}, {VZ_COWBELL, -10, 75, 80}, {VZ_DUOHAT, 0, 70, 100}, {VZ_CYMBAL, -10, 85, 90},
+    },
+};
 static uint32_t hat_gen;
 static const f32 METAL[6] = {1.0f, 1.4471f, 1.6170f, 1.9265f, 2.5028f, 2.6637f};
 
 static void bonk_block(const Blk *b)
 {
     K.algo = b->algo;
+    K.kit = b->algo < NSMP ? 0 : b->algo - NSMP;
     K.tune = (b->k[0] - 0.5f) * 24.0f;
     K.dec = exp2fx((b->k[1] - 0.5f) * 5.4f);
     K.punch = b->k[2];
@@ -81,6 +106,28 @@ static void bonk_note(Voice *v, const Blk *b)
     int type = v->note % 12, i;
     (void)b;
     if (!v->u[0]) v->u[0] = 0xB0A7C0DEu + v->idx * 977u;
+    if (K.algo < NSMP) {                         /* a recording */
+        const SSlot *sl = &SKITS[K.algo][type];
+        v->q[0] = 0;                             /* the next stored sample */
+        v->q[1] = 0;                             /* the decoder's value */
+        v->q[2] = plunk_zones[sl->zone].idx0;    /* and its step */
+        v->q[3] = sl->zone;
+        v->u[1] = 0;
+        v->s[0] = v->s[1] = v->s[2] = v->s[3] = 0.0f;
+        v->s[4] = 1.0f;                          /* its dying away */
+        v->s[5] = (f32)sl->semis5 * 0.2f;
+        v->s[6] = (f32)sl->level * 0.01f;
+        v->s[7] = (f32)sl->dec * 0.01f;
+        v->s[8] = (f32)type;
+        v->s[9] = 1.0f;                          /* PUNCH: the front of the hit */
+        v->s[10] = 0.0f; v->s[11] = 0.0f;        /* DIRT: the held sample, and how long it has been held */
+        if (type == HAT)
+            hat_gen++;
+        v->u[2] = hat_gen;
+        v->pan = type == KICK || type == SNARE ? 0.0f : clampf(((f32)type - 5.5f) * 0.11f, -0.6f, 0.6f);
+        return;
+    }
+    v->q[3] = SYNTH;
     v->s[8] = (f32)type;
     v->s[4] = v->s[5] = v->s[6] = v->s[7] = 1.0f;
     v->s[0] = v->s[1] = v->s[2] = v->s[3] = 0.0f;
@@ -96,16 +143,87 @@ static void bonk_note(Voice *v, const Blk *b)
     v->pan = type == KICK || type == SNARE ? 0.0f : clampf(((f32)type - 5.5f) * 0.11f, -0.6f, 0.6f);
 }
 
-static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
+/* (台灣之聲) a recorded hit: the 4-bit decoder MAZU's hits use, then PUNCH (the front of it pushed, and driven) and
+ * DIRT (fewer samples and fewer steps, an old sampler's) */
+static void bonk_sample(Voice *v, const Blk *b, f32 *out, int n)
+{
+    const PlunkZone *z = &plunk_zones[v->q[3] < VZ_N ? v->q[3] : 0];
+    const uint8_t *d = plunk_data + z->off;
+    int type = (int)v->s[8], i;
+    f32 oct = ((f32)v->note - 60.0f - (f32)type) * (1.0f / 12.0f);
+    f32 ratio = exp2fx(clampf((v->s[5] + K.tune + oct * 5.0f + b->bend) * (1.0f / 12.0f), -4.0f, 3.0f));
+    uint32_t inc = (uint32_t)(ratio * (f32)z->rate * b->isr * 65536.0f), frac = v->u[1] & 0xFFFFu, idx = v->q[0];
+    uint32_t len = z->len, loop = z->loop;
+    int32_t pred = (int32_t)v->q[1];
+    uint32_t step = v->q[2] > 88u ? 88u : v->q[2];
+    f32 kd = 1.0f - onepole_k(maxf(z->tau * K.dec * v->s[7], 0.004f), b->sr), env = v->s[4];
+    f32 a = v->s[0], bb = v->s[1], c = v->s[2], e = v->s[3], gain = z->gain * v->s[6] * 1.9f;
+    f32 front = v->s[9], kfront = 1.0f - onepole_k(0.007f, b->sr), push = 1.4f * K.punch;
+    f32 drive = 1.0f + 2.5f * K.punch * K.punch, held = v->s[10], hc = v->s[11];
+    f32 hstep = 1.0f / (1.0f + K.dirt * K.dirt * 9.0f), lv = lerpf(2048.0f, 14.0f, sqrtfx(K.dirt));
+    int crush = K.dirt > 0.03f;
+    if (type == OHAT && v->u[2] != hat_gen)      /* the closed hat stops the open one */
+        kd = 1.0f - onepole_k(0.012f, b->sr);
+    if (inc > (6u << 16))
+        inc = 6u << 16;
+    if (pred > 32767 || pred < -32768)
+        pred = 0;
+    for (i = 0; i < n; i++) {
+        f32 t, x;
+        frac += inc;
+        while (frac >= 65536u) {
+            frac -= 65536u;
+            a = bb;
+            bb = c;
+            c = e;
+            if (idx >= len && loop < len) {
+                idx = loop;
+                pred = z->lpred;
+                step = z->lidx > 88u ? 88u : z->lidx;
+            }
+            if (idx < len) {
+                uint32_t nib = (d[idx >> 1] >> ((idx & 1u) << 2)) & 15u, sz = plunk_steps[step];
+                int32_t q = (int32_t)(sz >> 3);
+                if (nib & 4u) q += (int32_t)sz;
+                if (nib & 2u) q += (int32_t)(sz >> 1);
+                if (nib & 1u) q += (int32_t)(sz >> 2);
+                pred = iclamp(nib & 8u ? pred - q : pred + q, -32768, 32767);
+                step = (uint32_t)iclamp((int32_t)step + ((nib & 4u) ? (int32_t)((nib & 3u) * 2u + 2u) : -1), 0, 88);
+                idx++;
+                e = (f32)pred * (1.0f / 32768.0f);
+            } else
+                e = 0.0f;
+        }
+        t = (f32)frac * (1.0f / 65536.0f);
+        x = bb + 0.5f * t * (c - a + t * (2.0f * a - 5.0f * bb + 4.0f * c - e + t * (3.0f * (bb - c) + e - a)));
+        x *= env * gain * (1.0f + push * front);
+        env *= kd;
+        front *= kfront;
+        x = softclip(x * drive) * (1.0f / (0.6f + 0.4f * drive));
+        if (crush) {
+            hc += hstep;
+            if (hc >= 1.0f) {
+                hc -= 1.0f;
+                held = (f32)ifloor(x * lv + 0.5f) / lv;
+            }
+            x = held;
+        }
+        out[i] = x;
+    }
+    v->u[1] = frac; v->q[0] = idx; v->q[1] = (uint32_t)pred; v->q[2] = step;
+    v->s[0] = a; v->s[1] = bb; v->s[2] = c; v->s[3] = e; v->s[4] = env; v->s[9] = front; v->s[10] = held; v->s[11] = hc;
+}
+
+static void bonk_synth(Voice *v, const Blk *b, f32 *out, int n)
 {
     int type = (int)v->s[8], i, j;
     const Drum *d = &DRUMS[type >= 0 && type < NDRUM ? type : 0];
-    const Kit *k = &KITS[K.algo];
+    const Kit *k = &KITS[K.kit];
     Svf fn, fm;
     f32 oct = ((f32)v->note - 60.0f - (f32)type) * (1.0f / 12.0f);     /* which octave it was played in */
-    f32 semis = K.tune + oct * 5.0f + b->bend + (K.algo == 7 ? (v->r1 - 0.5f) * 9.0f : 0.0f);
+    f32 semis = K.tune + oct * 5.0f + b->bend + (K.kit == 7 ? (v->r1 - 0.5f) * 9.0f : 0.0f);
     f32 ratio = k->pitch * exp2fx(semis * (1.0f / 12.0f));
-    f32 dec = K.dec * k->dec * (type == KICK && K.algo == 0 ? 1.5f : 1.0f);
+    f32 dec = K.dec * k->dec * (type == KICK && K.kit == 0 ? 1.5f : 1.0f);
     f32 f0 = d->f0 * ratio, sweep = d->sweep * k->sweep * (0.35f + 1.3f * K.punch) * (f32)k->updown;
     f32 kt = 1.0f - onepole_k(d->tdec * dec, b->sr), kn = 1.0f - onepole_k(d->ndec * dec, b->sr);
     f32 km = 1.0f - onepole_k(d->mdec * dec, b->sr), ks = 1.0f - onepole_k(d->tsw * (k->updown < 0 ? 4.0f : 1.0f), b->sr);
@@ -118,11 +236,11 @@ static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
 
     if (type == OHAT && v->u[2] != hat_gen)      /* a closed hat chokes the open one */
         km = 0.995f;
-    if (K.algo == 7 && tone > 0.0f) {            /* JUNK: the tone is a clank of noise in a tight filter */
+    if (K.kit == 7 && tone > 0.0f) {            /* JUNK: the tone is a clank of noise in a tight filter */
         nlev += 2.6f;
         tone *= 0.3f;
     }
-    svf_set(&fn, (K.algo == 7 && d->tone > 0.0f ? f0 * 2.0f : d->nfc * k->bright * (0.7f + 0.6f * v->r2)), K.algo == 7 ? 9.0f : d->nq, b->isr);
+    svf_set(&fn, (K.kit == 7 && d->tone > 0.0f ? f0 * 2.0f : d->nfc * k->bright * (0.7f + 0.6f * v->r2)), K.kit == 7 ? 9.0f : d->nq, b->isr);
     svf_set(&fm, minf(5200.0f * k->bright, 15000.0f), 0.8f, b->isr);
 
     for (i = 0; i < n; i++) {
@@ -177,6 +295,14 @@ static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
         out[i] = x;
     }
     v->s[4] = at; v->s[5] = an; v->s[6] = am; v->s[7] = sw; v->s[9] = ph; v->s[11] = fb; v->s[12] = hold; v->s[13] = hc;
+}
+
+static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
+{
+    if (v->q[3] != SYNTH)
+        bonk_sample(v, b, out, n);
+    else
+        bonk_synth(v, b, out, n);
 }
 
 /* ---- picture ---------------------------------------------------------------------------- */
@@ -469,7 +595,7 @@ const InstDef inst_bonk = {
     "REAL TALK",
     {226, 172, 69},
     {"TUNE", "DECAY", "PUNCH", "DIRT"},
-    {"DIGGA", "DUSTY", "VINYL", "TAPE", "CRATE", "BAP", "LOFI", "GRIT"},
+    {"BOOMBAP", "DUSTY", "DIGGA", "HAZE", "VINYL", "TAPE", "CRATE", "BAP"},
     {{50, 50, 45, 5}, 0, {0, 50, 100, 75}, {0, 55, 0, 0}, {0, 3, 12, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.55f,
     bonk_block, bonk_note, bonk_render, 0, tw_realtalk_draw,

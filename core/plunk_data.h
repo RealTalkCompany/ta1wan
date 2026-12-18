@@ -36,6 +36,20 @@ enum {
     VZ_GLOCK,      /* a glockenspiel bar */
     VZ_MBIRA,      /* a kalimba tine */
     VZ_CHIME,      /* a hand chime */
+    VZ_BBKICK,     /* OLD DIGGA BOOM BAP: kick */
+    VZ_BBRIM,      /* OLD DIGGA BOOM BAP: rim */
+    VZ_BBSNARE,    /* OLD DIGGA BOOM BAP: snare */
+    VZ_BBCLAP,     /* OLD DIGGA BOOM BAP: clap */
+    VZ_BBHAT,      /* OLD DIGGA BOOM BAP: closed hat */
+    VZ_BBSHK,      /* OLD DIGGA BOOM BAP: shaker */
+    VZ_BBOHAT,     /* OLD DIGGA BOOM BAP: open hat */
+    VZ_DUKICK,     /* OLD DIGGA DUSTY: kick */
+    VZ_DURIM,      /* OLD DIGGA DUSTY: rim */
+    VZ_DUSNARE,    /* OLD DIGGA DUSTY: snare */
+    VZ_DUCLAP,     /* OLD DIGGA DUSTY: clap */
+    VZ_DUHAT,      /* OLD DIGGA DUSTY: closed hat */
+    VZ_DUSHK,      /* OLD DIGGA DUSTY: shaker */
+    VZ_DUOHAT,     /* OLD DIGGA DUSTY: open hat */
     VZ_N
 };
 

@@ -67,7 +67,7 @@ def adpcm(x, idx0, loop=None):
 
 def load(url):
     import build
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", build.fetch(url), "-ac", "1", "-ar", "44100", "-f", "f32le", "-"],
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", url if os.path.exists(url) else build.fetch(url), "-ac", "1", "-ar", "44100", "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).astype(np.float64)
 

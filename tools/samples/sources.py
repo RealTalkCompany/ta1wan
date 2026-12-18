@@ -9,6 +9,16 @@ VCSL = "https://raw.githubusercontent.com/sgossner/VCSL/master/"
 SFZ = "https://raw.githubusercontent.com/sfzinstruments/"
 
 LIBRARIES = {
+    "odbb": dict(
+        name="OLD DIGGA library: BOOM BAP kit (fingerdrum.io by Re: TUNES; from MuldjordKit by Lars Muldjord, DRSKit by DrumGizmo & Jes Eiler, Virtuosity Drums, VCSL)",
+        by="Re: TUNES, Lars Muldjord (DrumGizmo), DrumGizmo & Jes Eiler (DRSDrums), Versilian Studios, Karoryfer Samples",
+        licence="CC BY 4.0 (credit required)",
+        url="https://drumgizmo.org/wiki/doku.php?id=kits:muldjordkit"),
+    "oddu": dict(
+        name="OLD DIGGA library: DUSTY kit (fingerdrum.io by Re: TUNES)",
+        by="Re: TUNES",
+        licence="CC0 1.0 (as recorded in OLD DIGGA's genlib.json)",
+        url="https://fingerdrum.io"),
     "vcsl": dict(
         name="Versilian Community Sample Library (VCSL)",
         by="Versilian Studios LLC (Sam Gossner and contributors)",
@@ -179,6 +189,8 @@ def perc(folder, name):
 _ID = "Idiophones/Struck Idiophones/"
 _ME = "Membranophones/Struck Membranophones/"
 
+import os
+_OD = os.environ.get("OLD_DIGGA_GENLIB", "/home/user/old-digga/assets/genlib/")
 DRUMS = [
     ("GONG", "a gong", dict(rate=11025, ms=170, loop_ms=130, ring=2.6), perc(_ID + "Gong 1", "gong_f")),
     ("BELL", "a Nepalese hand bell", dict(rate=22050, ms=45, loop_ms=24, ring=0.9), perc(_ID + "Hand Bells, Nepalese", "HB_2")),
@@ -213,4 +225,19 @@ DRUMS = [
     ("GLOCK", "a glockenspiel bar", dict(rate=22050, ms=40, loop_ms=15, ring=1.5, f0=1052.4), perc(_ID + "Glockenspiel", "glock_loud_C5_01")),
     ("MBIRA", "a kalimba tine", dict(rate=16000, ms=60, loop_ms=16, ring=1.0, f0=498.0), perc("Idiophones/Plucked Idiophones/Kalimba, Kenya", "Mbira6_Normal_MainSpirit_B3_k12_vl3_rr2")),
     ("CHIME", "a hand chime", dict(rate=16000, ms=50, loop_ms=18, ring=2.0, f0=880.2), perc(_ID + "Hand Chimes", "sus_A4_r01_main")),
+    # (台灣之聲) REAL TALK's two sampled kits, from OLD DIGGA's own library (assets/genlib, see genlib.json for each kit's sources)
+    ("BBKICK", "OLD DIGGA BOOM BAP: kick", dict(rate=11025, ms=260), ("odbb", _OD + "d_boombap_kick.flac")),
+    ("BBRIM", "OLD DIGGA BOOM BAP: rim", dict(rate=22050, ms=60), ("odbb", _OD + "d_boombap_rim.flac")),
+    ("BBSNARE", "OLD DIGGA BOOM BAP: snare", dict(rate=22050, ms=170), ("odbb", _OD + "d_boombap_snare.flac")),
+    ("BBCLAP", "OLD DIGGA BOOM BAP: clap", dict(rate=16000, ms=150), ("odbb", _OD + "d_boombap_clap.flac")),
+    ("BBHAT", "OLD DIGGA BOOM BAP: closed hat", dict(rate=22050, ms=70), ("odbb", _OD + "d_boombap_chat.flac")),
+    ("BBSHK", "OLD DIGGA BOOM BAP: shaker", dict(rate=22050, ms=100), ("odbb", _OD + "d_boombap_shk.flac")),
+    ("BBOHAT", "OLD DIGGA BOOM BAP: open hat", dict(rate=22050, ms=240), ("odbb", _OD + "d_boombap_ohat.flac")),
+    ("DUKICK", "OLD DIGGA DUSTY: kick", dict(rate=11025, ms=260), ("oddu", _OD + "d_dusty_kick.flac")),
+    ("DURIM", "OLD DIGGA DUSTY: rim", dict(rate=22050, ms=60), ("oddu", _OD + "d_dusty_rim.flac")),
+    ("DUSNARE", "OLD DIGGA DUSTY: snare", dict(rate=22050, ms=170), ("oddu", _OD + "d_dusty_snare.flac")),
+    ("DUCLAP", "OLD DIGGA DUSTY: clap", dict(rate=16000, ms=150), ("oddu", _OD + "d_dusty_clap.flac")),
+    ("DUHAT", "OLD DIGGA DUSTY: closed hat", dict(rate=22050, ms=70), ("oddu", _OD + "d_dusty_chat.flac")),
+    ("DUSHK", "OLD DIGGA DUSTY: shaker", dict(rate=22050, ms=100), ("oddu", _OD + "d_dusty_shk.flac")),
+    ("DUOHAT", "OLD DIGGA DUSTY: open hat", dict(rate=22050, ms=240), ("oddu", _OD + "d_dusty_ohat.flac")),
 ]
