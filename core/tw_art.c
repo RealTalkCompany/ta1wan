@@ -1793,6 +1793,137 @@ static SMALL void tc_tetrapod(f32 x, f32 y, f32 s, f32 rot, f32 a)
     g_ring(x, y, 4.2f * s, 1.2f, a);
 }
 
+
+/* (TAICHUNG's eight sounds: what the coast is busy with this evening) */
+static TwHit tc_h;
+static SMALL void tc_lead(int algo, f32 a, const Vis *vis, f32 hit)
+{
+    f32 t = vis->t, lev = sat(vis->level * 3.0f);
+    int i, j;
+    if (a <= 0.01f)
+        return;
+    g_dim(a);
+    switch (algo) {
+    default:
+    case 0: {                                    /* TETRAPOD: the harbour crane setting one more down, and it swings when you play */
+        f32 sw = 0.03f * sin_turns(t * 0.16f) + 0.07f * hit * sin_turns(t * 1.3f), hx = 58.0f + sin_turns(sw) * 46.0f, hy = 22.0f + cos_turns(sw) * 46.0f;
+        g_line(8.0f, 118.0f, 20.0f, 30.0f, 1.8f, 0.9f); g_line(30.0f, 118.0f, 20.0f, 30.0f, 1.8f, 0.9f);
+        for (i = 0; i < 4; i++) g_line(10.0f + (f32)i * 2.6f, 104.0f - (f32)i * 20.0f, 28.0f - (f32)i * 2.2f, 94.0f - (f32)i * 20.0f, 0.9f, 0.5f);
+        g_line(20.0f, 30.0f, 58.0f, 22.0f, 2.0f, 0.95f); g_line(20.0f, 30.0f, 4.0f, 38.0f, 1.6f, 0.8f);
+        g_line(20.0f, 30.0f, 22.0f, 16.0f, 1.2f, 0.8f); g_line(22.0f, 16.0f, 58.0f, 22.0f, 0.9f, 0.6f); g_line(22.0f, 16.0f, 4.0f, 38.0f, 0.9f, 0.6f);
+        g_line(58.0f, 22.0f, hx, hy, 1.0f, 0.85f);
+        g_arc(hx, hy + 3.0f, 3.0f, 0.0f, 0.6f, 1.2f, 0.9f);
+        tc_tetrapod(hx, hy + 20.0f, 1.25f, 0.02f + sw * 0.6f, 1.0f);
+        break;
+    }
+    case 1:                                      /* CRAB: Gaomei's fiddler crabs out on the flat, each waving the one big claw */
+        for (i = 0; i < 6; i++) {
+            f32 h = twh(9400U + (uint32_t)i), x = 18.0f + (f32)i * 40.0f + 9.0f * sin_turns(t * (0.05f + 0.04f * h) + h), y = 142.0f + 34.0f * twh(9450U + (uint32_t)i);
+            f32 sc = 1.0f + 0.8f * (y - 142.0f) / 34.0f, wv = sat(sin_turns(t * (0.5f + 0.3f * h) + h) * 1.5f) * (0.5f + 0.5f * hit) + hit * 0.5f, st = sin_turns(t * 2.0f + h);
+            g_mode(G_PAINT); g_ellipse(x, y, 5.5f * sc, 3.4f * sc, 0.0f, 0.95f); g_mode(G_MAX);
+            g_ellipse(x, y, 5.5f * sc, 3.4f * sc, 1.2f, 0.95f);
+            for (j = -1; j <= 1; j += 2) {
+                g_line(x + (f32)j * 4.0f * sc, y + 1.0f, x + (f32)j * 9.0f * sc, y + (4.0f + st * (f32)j) * sc, 1.0f, 0.9f);
+                g_line(x + (f32)j * 3.0f * sc, y + 2.0f * sc, x + (f32)j * 7.0f * sc, y + (6.0f - st * (f32)j) * sc, 1.0f, 0.9f);
+                g_line(x + (f32)j * 2.0f * sc, y - 3.0f * sc, x + (f32)j * 2.0f * sc, y - 6.5f * sc, 0.9f, 0.9f);
+                g_disc(x + (f32)j * 2.0f * sc, y - 7.0f * sc, 0.9f, 1.0f);
+            }
+            g_line(x - 5.0f * sc, y - 1.0f, x - 9.0f * sc, y - (5.0f + 9.0f * wv) * sc, 1.8f, 1.0f);
+            g_ellipse(x - 9.5f * sc, y - (7.0f + 9.0f * wv) * sc, 2.6f * sc, 3.6f * sc, 1.4f, 1.0f);
+        }
+        break;
+    case 2: {                                    /* TURBINE: stood right under one of them */
+        f32 x = 52.0f, hy = 48.0f, bl = 46.0f, an0 = t * (0.06f + 0.35f * vis->k[1] + 0.2f * lev);
+        g_line(x - 4.0f, 118.0f, x - 1.5f, hy, 1.6f, 1.0f); g_line(x + 4.0f, 118.0f, x + 1.5f, hy, 1.6f, 1.0f);
+        g_line(x - 3.0f, 96.0f, x + 3.0f, 96.0f, 0.9f, 0.5f); g_line(x - 2.4f, 74.0f, x + 2.4f, 74.0f, 0.9f, 0.5f);
+        for (j = 0; j < 3; j++) {
+            f32 an = an0 + (f32)j / 3.0f, c = cos_turns(an), sn = sin_turns(an), q[8];
+            q[0] = x; q[1] = hy;
+            q[2] = x + c * bl * 0.3f - sn * 4.5f; q[3] = hy + sn * bl * 0.3f + c * 4.5f;
+            q[4] = x + c * bl; q[5] = hy + sn * bl;
+            q[6] = x + c * bl * 0.3f + sn * 1.5f; q[7] = hy + sn * bl * 0.3f - c * 1.5f;
+            g_poly(q, 4, 1, 1.5f, 1.0f);
+            g_arc(x, hy, bl + 4.0f, an - 0.07f - 0.05f * hit, an - 0.01f, 1.0f, 0.3f + 0.5f * hit);   /* the air it has just cut */
+        }
+        g_mode(G_PAINT); g_disc(x, hy, 4.0f, 0.9f); g_mode(G_MAX);
+        g_ring(x, hy, 4.0f, 1.4f, 1.0f);
+        g_ellipse(x + 9.0f, hy, 7.0f, 3.0f, 1.2f, 0.8f);
+        break;
+    }
+    case 3:                                      /* SEAWIND: you can see it tonight, and the reeds going over under it */
+        for (i = 0; i < 9; i++) {
+            f32 h = twh(9500U + (uint32_t)i), u = fractf(t * (0.12f + 0.12f * h + 0.2f * lev) + h), x = -60.0f + 340.0f * u, y = 16.0f + (f32)i * 11.0f, q[14];
+            for (j = 0; j < 7; j++) { q[j * 2] = x + (f32)j * 9.0f; q[j * 2 + 1] = y + (2.5f + 3.0f * hit) * sin_turns((f32)j * 0.13f + t * 0.4f + h); }
+            g_poly(q, 7, 0, 1.2f, (0.3f + 0.5f * h) * sin_turns(u * 0.5f));
+            if (i % 3 == 0) g_arc(x + 58.0f, y - 3.5f, 3.5f, 0.25f, 0.95f, 1.1f, 0.6f * sin_turns(u * 0.5f));
+        }
+        for (i = 0; i < 14; i++) {
+            f32 h = twh(9600U + (uint32_t)i), x = 6.0f + (f32)i * 17.0f, bend = 9.0f + 7.0f * sin_turns(t * 0.3f + h) + 10.0f * hit, hh = 16.0f + 12.0f * h;
+            g_line(x, 132.0f + 10.0f * h, x + bend * 0.4f, 132.0f + 10.0f * h - hh * 0.6f, 1.1f, 0.7f);
+            g_line(x + bend * 0.4f, 132.0f + 10.0f * h - hh * 0.6f, x + bend, 132.0f + 10.0f * h - hh, 1.1f, 0.7f);
+            g_ellipse(x + bend + 1.0f, 131.0f + 10.0f * h - hh, 2.6f, 1.1f, 1.0f, 0.8f);
+        }
+        break;
+    case 4:                                      /* SUNSET: the boardwalk at Gaomei, everyone out to watch it go */
+        g_line(0.0f, 126.0f, 240.0f, 121.0f, 1.8f, 0.95f);
+        for (i = 0; i < 13; i++) g_line((f32)i * 20.0f + 4.0f, 126.0f - (f32)i * 0.42f, (f32)i * 20.0f + 4.0f, 134.0f, 1.2f, 0.7f);
+        g_line(0.0f, 121.0f, 240.0f, 116.0f, 0.9f, 0.6f);
+        for (i = 0; i < 7; i++) {
+            f32 h = twh(9700U + (uint32_t)i), x = fractf(h + t * (0.004f + 0.006f * twh(9750U + (uint32_t)i)) * (i & 1 ? 1.0f : -1.0f)) * 250.0f - 5.0f, by = 126.0f - x * 0.021f, hh = 12.0f + 5.0f * h, st = sin_turns(t * 0.9f + h) * 2.0f;
+            g_line(x, by - hh * 0.45f, x - st, by, 1.4f, 1.0f); g_line(x, by - hh * 0.45f, x + st, by, 1.4f, 1.0f);
+            g_line(x, by - hh * 0.45f, x, by - hh, 1.8f, 1.0f);
+            g_disc(x, by - hh - 2.5f, 2.3f, 1.0f);
+            if (i % 3 == 0) { g_line(x, by - hh + 2.0f, x + 5.0f, by - hh - 3.0f - 3.0f * hit, 1.2f, 1.0f); g_rect(x + 4.0f, by - hh - 6.0f - 3.0f * hit, 3.0f, 2.2f, 1.0f); }   /* a phone held up to it */
+            else if (i % 3 == 1) { g_line(x, by - hh + 2.0f, x - 5.0f, by - hh + 7.0f, 1.2f, 1.0f); g_line(x - 5.0f, by - hh + 7.0f, x - 8.0f, by - hh * 0.4f, 1.0f, 0.9f); g_disc(x - 8.0f, by - hh * 0.4f - 1.5f, 1.7f, 1.0f); g_line(x - 8.0f, by - hh * 0.4f, x - 8.0f, by, 1.2f, 1.0f); }   /* and a small one by the hand */
+        }
+        for (i = 0; i < 9; i++) {
+            f32 an = 0.5f + (f32)i / 16.0f, r0 = 34.0f, r1 = 44.0f + 12.0f * hit + 5.0f * sin_turns(t * 0.2f + (f32)i * 0.3f);
+            g_line(150.0f + cos_turns(an) * r0, 104.0f + sin_turns(an) * r0, 150.0f + cos_turns(an) * r1, 104.0f + sin_turns(an) * r1, 1.2f, 0.7f);
+        }
+        break;
+    case 5:                                      /* MUD: mudskippers, up on their fins, and off when a note lands near */
+        for (i = 0; i < 5; i++) {
+            f32 h = twh(9800U + (uint32_t)i), ph = fractf(t * (0.22f + 0.1f * h) + h), hop = ph < 0.3f ? sin_turns(ph / 0.6f) : 0.0f;
+            f32 x = 26.0f + (f32)i * 46.0f + (ph < 0.3f ? ph * 20.0f : 6.0f) - 3.0f, y = 148.0f + 30.0f * twh(9850U + (uint32_t)i) - hop * (9.0f + 12.0f * hit), sc = 1.1f + 0.5f * h;
+            g_ellipse(26.0f + (f32)i * 46.0f, 151.0f + 30.0f * twh(9850U + (uint32_t)i), 13.0f * sc, 2.6f, 1.0f, 0.4f);                 /* its puddle */
+            g_line(x - 9.0f * sc, y + 1.0f, x + 3.0f * sc, y - 1.0f, 3.4f * sc, 0.95f);
+            g_disc(x + 4.5f * sc, y - 1.5f, 2.6f * sc, 0.95f);
+            g_disc(x + 4.5f * sc, y - 4.4f * sc, 1.3f * sc, 1.0f); g_disc(x + 6.6f * sc, y - 3.8f * sc, 1.1f * sc, 1.0f);              /* the eyes on top */
+            g_line(x - 3.0f * sc, y - 1.0f, x - 5.0f * sc, y - (5.0f + 3.0f * hop) * sc, 1.2f, 0.9f); g_line(x - 5.0f * sc, y - (5.0f + 3.0f * hop) * sc, x - 0.5f * sc, y - 2.0f, 1.0f, 0.8f);
+            g_line(x - 9.0f * sc, y + 1.0f, x - 13.0f * sc, y - 2.0f, 1.2f, 0.9f); g_line(x - 9.0f * sc, y + 1.0f, x - 13.0f * sc, y + 3.0f, 1.2f, 0.9f);
+            g_line(x + 1.0f * sc, y + 1.5f, x + 4.0f * sc, y + 4.5f, 1.1f, 0.85f);
+        }
+        break;
+    case 6:                                      /* GRAVEL: the shingle the backwash drags, every stone of it knocking */
+        for (i = 0; i < 30; i++) {
+            f32 h = twh(9900U + (uint32_t)i), h2 = twh(9950U + (uint32_t)i), u = fractf(t * (0.18f + 0.2f * h) + h2), drag = sin_turns(t * 0.11f) * 12.0f;
+            f32 x = h2 * 250.0f - 5.0f + drag * (0.4f + h), y = 186.0f - 44.0f * h + 0.0f * u - (6.0f + 9.0f * hit) * h2 * sat(sin_turns(u) * 2.0f - 1.0f);
+            f32 r = 1.6f + 3.2f * h * h2 + 1.0f * (1.0f - h);
+            g_mode(G_PAINT); g_ellipse(x, y, r * 1.3f, r, 0.0f, 0.9f); g_mode(G_MAX);
+            g_ellipse(x, y, r * 1.3f, r, 1.0f, 0.55f + 0.4f * (1.0f - h));
+        }
+        for (i = 0; i < 3; i++) { f32 y = 140.0f + (f32)i * 18.0f, d = sin_turns(t * 0.11f + 0.1f * (f32)i) * 14.0f; g_line(20.0f + d, y, 90.0f + d, y + 2.0f, 1.0f, 0.35f); g_line(130.0f + d, y + 4.0f, 222.0f + d, y + 1.0f, 1.0f, 0.35f); }
+        break;
+    case 7: {                                    /* WAVE: the one the tetrapods are there for, standing up before it comes down */
+        f32 u = fractf(t * 0.07f), x0 = 300.0f - u * 420.0f, hgt = 44.0f * sin_turns(u * 0.5f) * (0.7f + 0.3f * lev) + 8.0f * hit, q[36];
+        for (i = 0; i < 18; i++) {
+            f32 f = (f32)i / 17.0f, x = x0 - 70.0f + f * 150.0f, bell = sin_turns(f * 0.5f);
+            q[i * 2] = x + (f > 0.45f ? 0.0f : -18.0f * (0.45f - f) * bell);
+            q[i * 2 + 1] = 150.0f - hgt * bell * bell;
+        }
+        g_poly(q, 18, 0, 2.2f, 1.0f);
+        g_arc(x0 - 22.0f, 150.0f - hgt * 0.75f, hgt * 0.3f + 2.0f, 0.42f, 0.98f, 1.8f, 0.95f);       /* the lip curling over */
+        for (i = 0; i < 6; i++) g_line(x0 - 6.0f + (f32)i * 13.0f, 148.0f, x0 + 2.0f + (f32)i * 10.0f, 152.0f - hgt * (0.8f - 0.12f * (f32)i), 0.9f, 0.4f);
+        for (i = 0; i < 12; i++) {
+            f32 h = twh(9980U + (uint32_t)i), v = fractf(t * 0.8f + h);
+            g_disc(x0 - 30.0f - 26.0f * h * v, 150.0f - hgt * (0.9f + 0.5f * h * 4.0f * v * (1.0f - v)), 1.0f + 1.2f * h, (1.0f - v) * sin_turns(u * 0.5f));
+        }
+        break;
+    }
+    }
+    g_dim(1.0f);
+}
+
 SMALL void tw_taichung_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, fold = vis->k[0], heat = vis->k[1], lean = vis->k[2], sub = vis->k[3];
@@ -1849,6 +1980,11 @@ SMALL void tw_taichung_draw(const Vis *vis)
     for (i = 0; i < 12; i++) {                   /* the sun on the water */
         f32 h = twh(9100U + (uint32_t)i), y = 121.0f + 50.0f * h, w = 4.0f + 16.0f * h;
         g_line(150.0f - w + 6.0f * sin_turns(t * 0.2f + h * 5.0f), y, 150.0f + w, y, 1.2f, 0.45f * (0.4f + 0.6f * sin_turns(t * (0.4f + 0.5f * h) + h * 8.0f)));
+    }
+    {                                            /* what this sound brings: the last one goes as the new one comes */
+        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &tc_h);
+        if (lead_mt < 1.0f) tc_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
+        tc_lead(vis->algo, lead_mt, vis, lead_hit);
     }
     /* the tetrapods: the back row lies there, the front nine are the notes */
     for (i = 0; i < 8; i++) tc_tetrapod(16.0f + (f32)i * 30.0f, 204.0f - sw * 0.25f + 3.0f * twh(9200U + (uint32_t)i), 0.78f, twh(9300U + (uint32_t)i), 0.45f);
