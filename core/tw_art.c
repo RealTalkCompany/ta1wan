@@ -664,6 +664,7 @@ static f32 hc_gl[12], hc_hop[12], hc_hopv[12], hc_kick, hc_kickv, hc_scan, hc_sh
 static uint32_t hc_ser[NVOICE];
 static int hc_ri, hc_bx, hc_by;
 
+static void tw_hs_lead_run(const Vis *vis);
 SMALL void tw_hsinchu_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, tune = vis->k[0], decay = vis->k[1], bounce = vis->k[2], bits = vis->k[3];
@@ -758,6 +759,7 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
     g_line(cx, cy - R - 2.0f, cx, 20.0f + hc_arm * 2.0f, 2.0f, 0.4f);
     g_line(cx - 16.0f, 20.0f + hc_arm * 2.0f, cx + 16.0f, 20.0f + hc_arm * 2.0f, 2.0f, 0.5f);
     g_arc(cx, cy, R + 6.0f, 0.62f, 0.88f, 1.5f, 0.45f);
+    tw_hs_lead_run(vis);
 }
 
 /* =========================================================================================================
@@ -3182,6 +3184,124 @@ static void tp_fire(f32 x, f32 y, f32 dir, int n, uint32_t *rng)
     }
 }
 
+
+/* (REAL TALK's eight kits: what is on the desk, up beside the tower) */
+static TwHit tp_h;
+static SMALL void tp_lead(int algo, f32 a, const Vis *vis, f32 hit)
+{
+    f32 t = vis->t, lev = sat(vis->level * 3.0f), cx = 40.0f, cy = 72.0f;
+    int i, j;
+    if (a <= 0.01f)
+        return;
+    g_dim(a);
+    switch (algo) {
+    default:
+    case 0: {                                    /* BOOMBAP: sixteen pads, and the one you hit */
+        int lit = (int)(tp_h.x * 15.99f);
+        tw_box(cx - 30.0f, cy - 36.0f, 60.0f, 72.0f, 1.8f, 1.0f);
+        g_rect(cx - 24.0f, cy - 31.0f, 26.0f, 9.0f, 0.25f + 0.4f * hit); tw_box(cx - 24.0f, cy - 31.0f, 26.0f, 9.0f, 1.0f, 0.9f);
+        g_ring(cx + 14.0f, cy - 26.0f, 5.0f, 1.3f, 1.0f); g_line(cx + 14.0f, cy - 26.0f, cx + 14.0f + 4.0f * cos_turns(t * 0.05f), cy - 26.0f + 4.0f * sin_turns(t * 0.05f), 1.0f, 1.0f);
+        for (j = 0; j < 4; j++)
+            for (i = 0; i < 4; i++) {
+                f32 x = cx - 25.0f + (f32)i * 13.0f, y = cy - 16.0f + (f32)j * 13.0f, on = ((3 - j) * 4 + i == lit) ? hit : 0.0f;
+                g_rect(x, y, 10.5f, 10.5f, 0.12f + 0.85f * on); tw_box(x, y, 10.5f, 10.5f, 1.1f, 0.9f);
+                if (on > 0.1f) g_glow(x + 5.0f, y + 5.0f, 12.0f, 0.5f * on);
+            }
+        break;
+    }
+    case 1: {                                    /* DUSTY: headphones left on the shelf, the dust falling through the light */
+        f32 sq = 1.0f + 0.08f * hit;
+        g_arc(cx, cy - 6.0f, 22.0f * sq, 0.5f, 1.0f, 2.4f, 1.0f); g_arc(cx, cy - 6.0f, 18.0f * sq, 0.5f, 1.0f, 1.0f, 0.6f);
+        for (i = -1; i <= 1; i += 2) {
+            f32 x = cx + (f32)i * 22.0f * sq;
+            g_line(x, cy - 6.0f, x, cy + 4.0f, 2.0f, 1.0f);
+            g_mode(G_PAINT); g_ellipse(x, cy + 14.0f, 7.0f, 11.0f, 0.0f, 0.1f); g_mode(G_MAX);
+            g_ellipse(x, cy + 14.0f, 7.0f, 11.0f, 1.8f, 1.0f); g_ellipse(x - (f32)i * 2.0f, cy + 14.0f, 3.0f, 7.0f, 1.0f, 0.6f);
+            tw_waves(x - (f32)i * 6.0f, cy + 14.0f, i < 0 ? 0.9f : 0.4f, i < 0 ? 1.1f : 0.6f, hit, 2);
+        }
+        g_line(cx + 22.0f * sq, cy + 25.0f, cx + 18.0f, cy + 40.0f, 1.0f, 0.8f); g_line(cx + 18.0f, cy + 40.0f, cx + 26.0f, cy + 52.0f, 1.0f, 0.8f);
+        for (i = 0; i < 14; i++) { f32 h = twh(2300U + (uint32_t)i), u = fractf(t * (0.03f + 0.03f * h) + h); g_disc(cx - 34.0f + 70.0f * twh(2350U + (uint32_t)i) + 4.0f * sin_turns(u * 2.0f + h), cy - 50.0f + 100.0f * u, 0.7f + 0.6f * h, (0.3f + 0.5f * h) * sin_turns(u * 0.5f)); }
+        break;
+    }
+    case 2: {                                    /* DIGGA: a crate of records, and the one being pulled */
+        f32 up = 10.0f + 4.0f * sin_turns(t * 0.12f) + 12.0f * hit;
+        int pick = (int)(tp_h.x * 6.99f);
+        for (i = 0; i < 7; i++) {
+            f32 x = cx - 24.0f + (f32)i * 7.0f, lift = (i == pick) ? up : 2.0f * twh(2400U + (uint32_t)i);
+            g_mode(G_PAINT); g_rect(x, cy - 16.0f - lift, 7.0f, 40.0f, 0.06f); g_mode(G_MAX);
+            tw_box(x, cy - 16.0f - lift, 7.0f, 40.0f, 1.1f, i == pick ? 1.0f : 0.7f);
+            if (i == pick) { g_arc(x + 3.5f, cy - 16.0f - lift, 9.0f, 0.5f, 1.0f, 1.4f, 1.0f); g_arc(x + 3.5f, cy - 16.0f - lift, 3.0f, 0.5f, 1.0f, 1.0f, 0.8f); }
+        }
+        g_mode(G_PAINT); g_rect(cx - 30.0f, cy + 4.0f, 62.0f, 30.0f, 0.05f); g_mode(G_MAX);
+        tw_box(cx - 30.0f, cy + 4.0f, 62.0f, 30.0f, 1.8f, 1.0f);
+        g_line(cx - 30.0f, cy + 14.0f, cx + 32.0f, cy + 14.0f, 1.0f, 0.7f); g_line(cx - 30.0f, cy + 24.0f, cx + 32.0f, cy + 24.0f, 1.0f, 0.7f);
+        g_rect(cx - 8.0f, cy + 7.0f, 18.0f, 4.5f, 0.0f); tw_box(cx - 8.0f, cy + 7.0f, 18.0f, 4.5f, 1.0f, 0.9f);                                  /* the hand hole */
+        break;
+    }
+    case 3:                                      /* HAZE: the smoke off a stick of incense, curling up past the tower */
+        g_line(cx, cy + 40.0f, cx + 3.0f, cy + 12.0f, 1.2f, 1.0f); g_disc(cx + 3.0f, cy + 11.0f, 1.6f, 0.7f + 0.3f * hit); g_glow(cx + 3.0f, cy + 11.0f, 8.0f, 0.4f + 0.4f * hit);
+        g_arc(cx, cy + 40.0f, 9.0f, 0.0f, 0.5f, 1.6f, 1.0f); g_line(cx - 9.0f, cy + 40.0f, cx + 9.0f, cy + 40.0f, 1.4f, 1.0f);
+        for (j = 0; j < 3; j++) {
+            f32 q[26];
+            for (i = 0; i < 13; i++) { f32 f = (f32)i / 12.0f; q[i * 2] = cx + 3.0f + (8.0f + 22.0f * f) * f * sin_turns(f * 1.3f - t * 0.11f + (f32)j * 0.31f) + (f32)(j - 1) * 6.0f * f; q[i * 2 + 1] = cy + 9.0f - f * (70.0f + 10.0f * hit); }
+            g_poly(q, 13, 0, 1.2f, 0.7f - 0.15f * (f32)j);
+        }
+        for (i = 0; i < 4; i++) { f32 u = fractf(t * 0.02f + (f32)i * 0.25f); g_line(-30.0f + 300.0f * u, 96.0f + (f32)i * 22.0f, 30.0f + 300.0f * u, 96.0f + (f32)i * 22.0f, 9.0f, 0.06f + 0.05f * lev); }
+        break;
+    case 4: {                                    /* VINYL: the deck, the platter turning, the arm riding in */
+        f32 rot = t * 0.55f, px = cx - 4.0f, py = cy + 2.0f;
+        tw_box(cx - 34.0f, cy - 28.0f, 70.0f, 58.0f, 1.8f, 1.0f);
+        g_mode(G_PAINT); g_disc(px, py, 23.0f, 0.07f); g_mode(G_MAX);
+        g_ring(px, py, 23.0f, 1.6f, 1.0f); g_ring(px, py, 17.0f, 0.8f, 0.45f); g_ring(px, py, 12.0f, 0.8f, 0.45f); g_ring(px, py, 7.0f, 1.2f, 0.9f); g_disc(px, py, 1.2f, 1.0f);
+        g_line(px + 7.0f * cos_turns(rot), py + 7.0f * sin_turns(rot), px + 4.0f * cos_turns(rot), py + 4.0f * sin_turns(rot), 1.2f, 1.0f);
+        g_arc(px, py, 20.0f, rot, rot + 0.12f, 1.0f, 0.8f); g_arc(px, py, 14.5f, rot + 0.5f, rot + 0.6f, 1.0f, 0.7f);
+        g_ring(cx + 28.0f, cy - 20.0f, 4.0f, 1.4f, 1.0f);
+        g_line(cx + 28.0f, cy - 20.0f, cx + 22.0f - 3.0f * lev, cy + 10.0f, 1.8f, 1.0f); g_line(cx + 22.0f - 3.0f * lev, cy + 10.0f, cx + 15.0f - 3.0f * lev, cy + 14.0f + 1.5f * hit, 2.6f, 1.0f);
+        g_rect(cx + 24.0f, cy + 20.0f, 7.0f, 5.0f, 0.5f + 0.5f * hit); g_ring(cx - 28.0f, cy + 24.0f, 2.2f, 1.0f, 0.9f);
+        break;
+    }
+    case 5: {                                    /* TAPE: a cassette, both reels going, the tape between them */
+        f32 rot = t * 0.3f + 0.2f * lev;
+        tw_box(cx - 34.0f, cy - 22.0f, 68.0f, 44.0f, 1.8f, 1.0f);
+        tw_box(cx - 28.0f, cy - 16.0f, 56.0f, 24.0f, 1.0f, 0.8f);
+        for (i = -1; i <= 1; i += 2) {
+            f32 x = cx + (f32)i * 14.0f, r = 7.5f + (f32)i * 1.5f * sin_turns(t * 0.01f);
+            g_ring(x, cy - 4.0f, r, 1.4f, 1.0f); g_ring(x, cy - 4.0f, 3.0f, 1.2f, 1.0f);
+            for (j = 0; j < 3; j++) g_line(x + 3.0f * cos_turns(rot + (f32)j / 3.0f), cy - 4.0f + 3.0f * sin_turns(rot + (f32)j / 3.0f), x + 5.5f * cos_turns(rot + (f32)j / 3.0f), cy - 4.0f + 5.5f * sin_turns(rot + (f32)j / 3.0f), 1.2f, 1.0f);
+        }
+        g_line(cx - 6.0f, cy - 4.0f, cx + 6.0f, cy - 4.0f, 1.0f, 0.5f);
+        g_line(cx - 24.0f, cy + 22.0f, cx - 18.0f, cy + 12.0f, 1.3f, 1.0f); g_line(cx - 18.0f, cy + 12.0f, cx + 18.0f, cy + 12.0f, 1.3f, 1.0f); g_line(cx + 18.0f, cy + 12.0f, cx + 24.0f, cy + 22.0f, 1.3f, 1.0f);
+        for (i = 0; i < 4; i++) g_disc(cx - 12.0f + (f32)i * 8.0f, cy + 17.0f, 1.2f, 0.5f + 0.5f * hit);
+        g_text(cx, cy - 34.0f, "SIDE A", 6.0f, 1.0f, 0.8f, 1);
+        break;
+    }
+    case 6:                                      /* CRATE: milk crates of records, stacked as high as they will go */
+        for (j = 0; j < 3; j++) {
+            f32 x = cx - 26.0f + (j == 1 ? 5.0f : 0.0f) + 1.5f * hit * sin_turns(t * 1.3f + (f32)j) * (f32)(2 - j), y = cy + 14.0f - (f32)j * 28.0f;
+            for (i = 0; i < 8; i++) g_line(x + 3.0f + (f32)i * 6.0f, y - 6.0f - 3.0f * twh(2500U + (uint32_t)(i + j * 8)), x + 3.0f + (f32)i * 6.0f, y + 2.0f, 2.4f, 0.55f + 0.45f * twh(2550U + (uint32_t)(i + j * 8)));
+            g_mode(G_PAINT); g_rect(x, y, 52.0f, 24.0f, 0.05f); g_mode(G_MAX);
+            tw_box(x, y, 52.0f, 24.0f, 1.8f, 1.0f);
+            for (i = 1; i < 6; i++) g_line(x + (f32)i * 8.7f, y + 4.0f, x + (f32)i * 8.7f, y + 20.0f, 1.0f, 0.6f);
+            g_line(x + 3.0f, y + 12.0f, x + 49.0f, y + 12.0f, 1.0f, 0.6f);
+        }
+        break;
+    case 7: {                                    /* BAP: the boombox on the shoulder of the city, cones out with every hit */
+        f32 pump = 2.5f * hit + 1.0f * lev;
+        tw_box(cx - 34.0f, cy - 16.0f, 68.0f, 40.0f, 1.8f, 1.0f);
+        g_arc(cx, cy - 16.0f, 20.0f, 0.5f, 1.0f, 1.8f, 1.0f);
+        for (i = -1; i <= 1; i += 2) {
+            g_ring(cx + (f32)i * 20.0f, cy + 6.0f, 10.0f + pump, 1.8f, 1.0f); g_ring(cx + (f32)i * 20.0f, cy + 6.0f, 5.0f + pump * 0.6f, 1.2f, 0.8f); g_disc(cx + (f32)i * 20.0f, cy + 6.0f, 2.0f, 1.0f);
+            tw_waves(cx + (f32)i * 34.0f, cy + 6.0f, i > 0 ? 0.9f : 0.4f, i > 0 ? 1.1f : 0.6f, hit, 3);
+        }
+        tw_box(cx - 8.0f, cy - 2.0f, 16.0f, 10.0f, 1.0f, 0.9f); g_ring(cx - 4.0f, cy + 3.0f, 2.0f, 0.9f, 0.9f); g_ring(cx + 4.0f, cy + 3.0f, 2.0f, 0.9f, 0.9f);
+        for (i = 0; i < 6; i++) g_rect(cx - 11.0f + (f32)i * 4.0f, cy - 12.0f - 5.0f * twh(2600U + (uint32_t)i + (uint32_t)(t * 8.0f)) * (0.2f + lev + hit) + 5.0f, 2.6f, 2.0f + 5.0f * twh(2600U + (uint32_t)i + (uint32_t)(t * 8.0f)) * (0.2f + lev + hit), 0.9f);
+        g_line(cx + 30.0f, cy - 16.0f, cx + 40.0f, cy - 40.0f, 1.0f, 0.9f);
+        break;
+    }
+    }
+    g_dim(1.0f);
+}
+
 SMALL void tw_realtalk_draw(const Vis *vis)
 {
     static const int8_t TIER[12] = {-1, 0, 1, 2, 3, 4, 5, 6, 7, -1, -1, -1};     /* which tier a drum is: rim .. shaker */
@@ -3297,4 +3417,110 @@ SMALL void tw_realtalk_draw(const Vis *vis)
     }
     /* DIRT: grain over the print */
     for (i = 0; i < (int)(dirt * 80.0f); i++) g_disc(rng_f(vis->rng) * 240.0f, rng_f(vis->rng) * 240.0f, 0.7f, 0.5f * rng_f(vis->rng));
+    {                                            /* what this sound brings: the last one goes as the new one comes */
+        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &tp_h);
+        if (lead_mt < 1.0f) tp_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
+        tp_lead(vis->algo, lead_mt, vis, lead_hit);
+    }
+}
+
+/* (HSINCHU's eight kits: what the fab is doing to the wafer, in the corner of the window) */
+static TwHit hs_h;
+static SMALL void hs_lead(int algo, f32 a, const Vis *vis, f32 hit)
+{
+    f32 t = vis->t, lev = sat(vis->level * 3.0f), cx = 30.0f, cy = 30.0f, wx = 122.0f, wy = 128.0f;
+    int i, j;
+    if (a <= 0.01f)
+        return;
+    g_dim(a);
+    g_mode(G_PAINT); g_disc(cx, cy, 30.0f, 0.02f); g_mode(G_MAX);
+    switch (algo) {
+    default:
+    case 0:                                      /* CHIP: the finished thing, legs and all, its mark in one corner */
+        g_mode(G_PAINT); g_rect(cx - 15.0f, cy - 15.0f, 30.0f, 30.0f, 0.1f + 0.3f * hit); g_mode(G_MAX);
+        tw_box(cx - 15.0f, cy - 15.0f, 30.0f, 30.0f, 1.8f, 1.0f);
+        for (i = 0; i < 5; i++) {
+            f32 o = -12.0f + (f32)i * 6.0f, lit = ((int)(hs_h.x * 4.99f) == i) ? hit : 0.0f;
+            g_line(cx + o, cy - 15.0f, cx + o, cy - 22.0f - 3.0f * lit, 1.6f, 1.0f); g_line(cx + o, cy + 15.0f, cx + o, cy + 22.0f + 3.0f * lit, 1.6f, 1.0f);
+            g_line(cx - 15.0f, cy + o, cx - 22.0f - 3.0f * lit, cy + o, 1.6f, 1.0f); g_line(cx + 15.0f, cy + o, cx + 22.0f + 3.0f * lit, cy + o, 1.6f, 1.0f);
+        }
+        g_ring(cx - 9.0f, cy - 9.0f, 2.2f, 1.0f, 1.0f); tw_box(cx - 6.0f, cy - 4.0f, 14.0f, 12.0f, 0.9f, 0.6f);
+        break;
+    case 1: {                                    /* CLEAN: somebody in a bunny suit, only the eyes showing, waving */
+        f32 wv = 0.06f * sin_turns(t * 0.6f) + 0.1f * hit;
+        g_mode(G_PAINT); g_ellipse(cx, cy - 8.0f, 11.0f, 12.0f, 0.0f, 0.08f); g_mode(G_MAX);
+        g_ellipse(cx, cy - 8.0f, 11.0f, 12.0f, 1.8f, 1.0f);
+        tw_box(cx - 7.0f, cy - 12.0f, 14.0f, 6.0f, 1.2f, 1.0f); g_disc(cx - 3.0f, cy - 9.0f, 1.2f, 1.0f); g_disc(cx + 3.0f, cy - 9.0f, 1.2f, 1.0f);
+        g_line(cx - 11.0f, cy + 4.0f, cx - 14.0f, cy + 26.0f, 1.8f, 1.0f); g_line(cx + 11.0f, cy + 4.0f, cx + 14.0f, cy + 26.0f, 1.8f, 1.0f); g_line(cx - 14.0f, cy + 26.0f, cx + 14.0f, cy + 26.0f, 1.4f, 1.0f);
+        g_line(cx, cy + 5.0f, cx, cy + 24.0f, 1.0f, 0.6f);
+        g_line(cx - 11.0f, cy + 6.0f, cx - 19.0f, cy + 18.0f, 2.2f, 1.0f);
+        g_line(cx + 11.0f, cy + 6.0f, cx + 11.0f + cos_turns(-0.12f - wv) * 14.0f, cy + 6.0f + sin_turns(-0.12f - wv) * 14.0f, 2.2f, 1.0f); g_disc(cx + 11.0f + cos_turns(-0.12f - wv) * 16.0f, cy + 6.0f + sin_turns(-0.12f - wv) * 16.0f, 2.6f, 1.0f);
+        for (i = 0; i < 6; i++) { f32 u = fractf(t * 0.4f + (f32)i * 0.17f); g_line(8.0f + (f32)i * 9.0f, 2.0f + 50.0f * u, 8.0f + (f32)i * 9.0f, 7.0f + 50.0f * u, 0.9f, 0.4f * (1.0f - u)); }   /* the air coming down */
+        break;
+    }
+    case 2:                                      /* WAFER: the box they travel in, a stack of them on edge inside */
+        tw_box(cx - 20.0f, cy - 14.0f, 40.0f, 34.0f, 1.8f, 1.0f);
+        g_line(cx - 20.0f, cy - 14.0f, cx - 12.0f, cy - 22.0f, 1.6f, 1.0f); g_line(cx + 20.0f, cy - 14.0f, cx + 12.0f, cy - 22.0f, 1.6f, 1.0f); g_line(cx - 12.0f, cy - 22.0f, cx + 12.0f, cy - 22.0f, 1.6f, 1.0f);
+        g_arc(cx, cy - 22.0f, 6.0f, 0.5f, 1.0f, 1.4f, 1.0f);
+        for (i = 0; i < 8; i++) g_line(cx - 15.0f, cy - 9.0f + (f32)i * 3.6f, cx + 15.0f, cy - 9.0f + (f32)i * 3.6f, 1.4f, ((int)(hs_h.x * 7.99f) == i) ? 0.4f + 0.6f * hit : 0.6f);
+        g_ring(cx + 15.0f, cy + 16.0f, 1.5f, 0.9f, 0.5f + 0.5f * hit);
+        break;
+    case 3: {                                    /* LASER: the beam writing across the wafer, a spark where it lands */
+        f32 u = fractf(t * 0.18f), tx = wx - 60.0f + 120.0f * (0.5f + 0.5f * sin_turns(u)), ty = wy - 40.0f + 80.0f * u;
+        tw_box(cx - 16.0f, cy - 10.0f, 26.0f, 16.0f, 1.8f, 1.0f); g_line(cx + 10.0f, cy - 4.0f, cx + 18.0f, cy - 4.0f, 3.0f, 1.0f); g_line(cx + 10.0f, cy + 2.0f, cx + 18.0f, cy + 2.0f, 3.0f, 1.0f);
+        g_disc(cx - 10.0f, cy - 5.0f, 1.4f, 0.5f + 0.5f * hit);
+        g_line(cx + 18.0f, cy - 1.0f, tx, ty, 1.2f + 1.0f * hit, 0.9f); g_line(cx + 18.0f, cy - 1.0f, tx, ty, 4.0f, 0.15f + 0.2f * hit);
+        g_glow(tx, ty, 10.0f + 8.0f * hit, 0.7f); g_disc(tx, ty, 1.8f, 1.0f);
+        for (i = 0; i < 6; i++) { f32 an = (f32)i / 6.0f + t * 0.7f; g_line(tx + cos_turns(an) * 3.0f, ty + sin_turns(an) * 3.0f, tx + cos_turns(an) * (7.0f + 6.0f * hit), ty + sin_turns(an) * (7.0f + 6.0f * hit), 0.9f, 0.8f); }
+        break;
+    }
+    case 4:                                      /* ETCH: the plasma over the wafer, and the lines it leaves */
+        g_arc(wx, wy - 26.0f, 60.0f, 0.6f, 0.9f, 2.0f, 0.5f + 0.3f * hit);
+        for (i = 0; i < 16; i++) { f32 h = twh(2700U + (uint32_t)i), u = fractf(t * (0.5f + 0.4f * h) + h); g_line(wx - 50.0f + 100.0f * twh(2750U + (uint32_t)i), wy - 80.0f + 34.0f * u, wx - 50.0f + 100.0f * twh(2750U + (uint32_t)i), wy - 74.0f + 34.0f * u, 1.0f, (0.4f + 0.5f * hit) * (1.0f - u)); }
+        tw_box(cx - 18.0f, cy - 16.0f, 36.0f, 32.0f, 1.6f, 1.0f);
+        for (j = 0; j < 4; j++) {
+            f32 y = cy - 10.0f + (f32)j * 7.0f, len = 28.0f * sat(fractf(t * 0.1f) * 4.0f - (f32)j);
+            if (len > 0.5f) { g_line(cx - 14.0f, y, cx - 14.0f + len, y, 1.4f, 1.0f); if (j & 1) g_line(cx - 14.0f + len * 0.5f, y, cx - 14.0f + len * 0.5f, y - 7.0f, 1.2f, 1.0f); }
+        }
+        break;
+    case 5: {                                    /* DEFECT: the glass over one bad die, and the bug in it */
+        f32 mx = cx + 4.0f * sin_turns(t * 0.1f), my = cy - 2.0f + 3.0f * sin_turns(t * 0.13f), sc = 1.0f + 0.25f * hit;
+        g_ring(mx, my, 16.0f, 2.2f, 1.0f); g_arc(mx, my, 12.0f, 0.55f, 0.72f, 1.0f, 0.6f);
+        g_line(mx + 11.5f, my + 11.5f, mx + 24.0f, my + 24.0f, 3.6f, 1.0f);
+        g_ellipse(mx, my + 1.0f, 4.0f * sc, 6.0f * sc, 1.6f, 1.0f); g_disc(mx, my - 6.5f * sc, 2.4f * sc, 1.0f);
+        for (i = -1; i <= 1; i++) { g_line(mx - 4.0f * sc, my + 1.0f + (f32)i * 3.5f, mx - 9.0f * sc, my + (f32)i * 5.5f + sin_turns(t * 2.0f + (f32)i), 1.0f, 1.0f); g_line(mx + 4.0f * sc, my + 1.0f + (f32)i * 3.5f, mx + 9.0f * sc, my + (f32)i * 5.5f - sin_turns(t * 2.0f + (f32)i), 1.0f, 1.0f); }
+        g_line(mx - 1.5f, my - 8.5f * sc, mx - 4.0f, my - 12.0f * sc, 0.9f, 1.0f); g_line(mx + 1.5f, my - 8.5f * sc, mx + 4.0f, my - 12.0f * sc, 0.9f, 1.0f);
+        break;
+    }
+    case 6:                                      /* PROBE: the needles coming down on the pads, one touch a note */
+        tw_box(cx - 22.0f, cy - 22.0f, 44.0f, 10.0f, 1.8f, 1.0f);
+        for (i = 0; i < 6; i++) {
+            f32 x = cx - 17.5f + (f32)i * 7.0f, dn = ((int)(hs_h.x * 5.99f) == i) ? hit : 0.0f, tip = cy + 8.0f + 12.0f * dn;
+            g_line(x, cy - 12.0f, x + 2.0f, tip - 6.0f, 1.2f, 1.0f); g_line(x + 2.0f, tip - 6.0f, x, tip, 1.0f, 1.0f);
+            tw_box(x - 2.5f, cy + 22.0f, 5.0f, 4.0f, 1.0f, 0.8f);
+            if (dn > 0.3f) { g_glow(x, cy + 21.0f, 8.0f, dn); g_line(x - 4.0f, cy + 19.0f, x + 4.0f, cy + 19.0f, 1.0f, dn); }
+        }
+        g_line(cx - 24.0f, cy + 27.0f, cx + 24.0f, cy + 27.0f, 1.4f, 0.9f);
+        break;
+    case 7: {                                    /* WIND: the wind Hsinchu is named for, and a paper pinwheel turned by it */
+        f32 rot = t * (0.3f + 1.2f * lev + 0.6f * hit);
+        g_line(cx, cy, cx - 4.0f, cy + 34.0f, 1.8f, 1.0f);
+        for (i = 0; i < 4; i++) {
+            f32 an = rot + (f32)i * 0.25f, q[6];
+            q[0] = cx; q[1] = cy; q[2] = cx + cos_turns(an) * 20.0f; q[3] = cy + sin_turns(an) * 20.0f; q[4] = cx + cos_turns(an + 0.125f) * 11.0f; q[5] = cy + sin_turns(an + 0.125f) * 11.0f;
+            g_mode(G_PAINT); g_fill(q, 3, 0.15f); g_mode(G_MAX);
+            g_poly(q, 3, 1, 1.4f, 1.0f);
+        }
+        g_disc(cx, cy, 2.2f, 1.0f);
+        for (i = 0; i < 5; i++) { f32 h = twh(2800U + (uint32_t)i), u = fractf(t * (0.25f + 0.2f * h) + h); g_line(-20.0f + 280.0f * u, 6.0f + (f32)i * 12.0f + 44.0f * (f32)(i > 2) * 4.0f, 10.0f + 280.0f * u, 6.0f + (f32)i * 12.0f + 44.0f * (f32)(i > 2) * 4.0f, 1.0f, 0.5f * sin_turns(u * 0.5f)); }
+        break;
+    }
+    }
+    g_dim(1.0f);
+}
+static void tw_hs_lead_run(const Vis *vis)
+{
+    f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &hs_h);
+    if (lead_mt < 1.0f) hs_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
+    hs_lead(vis->algo, lead_mt, vis, lead_hit);
 }
