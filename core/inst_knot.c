@@ -24,14 +24,15 @@ typedef struct KAlgo {
 } KAlgo;
 
 static const KAlgo KA[NALGO] = {
-    {{2.0f, 3.0f, 4.0f, 5.0f}, {0.5f, 0.28f, 0.14f, 0.08f}, 1.0f, 0.5f, 0, 0, 2.0f, 3.0f},                /* PURE */
-    {{1.183f, 1.506f, 2.0f, 2.662f}, {0.45f, 0.5f, 0.6f, 0.35f}, 1.3f, 0.35f, 0, 0, 2.0f, 2.662f},        /* BELL */
-    {{2.756f, 5.404f, 8.933f, 13.34f}, {0.6f, 0.4f, 0.25f, 0.12f}, 0.7f, 1.3f, 0, 0, 2.756f, 5.404f},     /* GLASS */
-    {{2.0f, 3.0f, 4.0f, 6.0f}, {0.6f, 0.5f, 0.4f, 0.3f}, 40.0f, 0.0f, 0, 0, 3.0f, 4.0f},                  /* ORGAN */
-    {{1.34f, 1.72f, 2.25f, 2.91f}, {0.6f, 0.55f, 0.5f, 0.4f}, 2.2f, 0.15f, -1, 1.0f, 1.34f, 2.25f},       /* GONG */
-    {{4.0f, 6.27f, 10.0f, 17.5f}, {0.4f, 0.3f, 0.16f, 0.08f}, 0.45f, 2.2f, 1, 0, 4.0f, 6.0f},             /* BOX */
-    {{2.0f, 3.01f, 4.17f, 5.43f}, {0.55f, 0.6f, 0.45f, 0.3f}, 1.6f, 0.4f, 0, 0, 3.01f, 5.43f},            /* CHIME */
-    {{0.5f, 1.004f, 1.498f, 2.007f}, {0.7f, 0.6f, 0.3f, 0.2f}, 3.0f, 0.1f, -1, 0.4f, 0.5f, 1.498f},       /* VOID */
+    /* (台灣之聲) 平溪: our own eight bells. Levels kept within a dB or so of h1's, so its balance holds. */
+    {{2.756f, 5.404f, 8.933f, 13.34f}, {0.50f, 0.30f, 0.15f, 0.07f}, 0.9f, 0.9f, 1, 0, 2.756f, 5.404f},   /* CHIME   風鈴: a glass wind chime */
+    {{1.19f, 2.0f, 2.013f, 3.01f}, {0.50f, 0.60f, 0.50f, 0.30f}, 3.2f, 0.12f, -1, 0.3f, 2.0f, 3.01f},     /* TEMPLE  廟鐘: the big bronze bell, with its slow beat */
+    {{1.006f, 2.71f, 2.73f, 5.1f}, {0.45f, 0.32f, 0.28f, 0.13f}, 2.2f, 0.25f, 0, 0, 2.71f, 5.1f},         /* BOWL    磬: the struck bowl */
+    {{1.42f, 2.4f, 3.6f, 5.2f}, {1.10f, 0.60f, 0.30f, 0.14f}, 0.4f, 1.6f, 0, 0, 2.4f, 3.6f},             /* MUYU    木魚: the wooden fish */
+    {{1.31f, 1.69f, 2.2f, 2.86f}, {0.60f, 0.55f, 0.50f, 0.40f}, 2.0f, 0.15f, -1, 1.0f, 1.31f, 2.2f},      /* GONG    小鑼 */
+    {{2.41f, 3.98f, 5.9f, 8.2f}, {0.60f, 0.50f, 0.35f, 0.20f}, 0.55f, 0.6f, 1, 0, 2.41f, 3.98f},          /* RAIL    平交道的噹噹 */
+    {{2.0f, 3.0f, 4.0f, 5.0f}, {0.25f, 0.10f, 0.05f, 0.02f}, 1.8f, 0.8f, 0, 0.7f, 2.0f, 3.0f},            /* LANTERN 天燈: soft, arriving late */
+    {{0.5f, 0.998f, 2.004f, 3.0f}, {0.60f, 0.50f, 0.25f, 0.12f}, 3.4f, 0.08f, 0, 0.5f, 0.5f, 2.004f},     /* MIST    山霧 */
 };
 
 static struct {
@@ -291,7 +292,7 @@ const InstDef inst_knot = {
     "PINGXI",
     {255, 150, 60},
     {"BLOOM", "RING", "TWIST", "WARP"},
-    {"PURE", "BELL", "GLASS", "ORGAN", "GONG", "BOX", "CHIME", "VOID"},
+    {"CHIME", "TEMPLE", "BOWL", "MUYU", "GONG", "RAIL", "LANTERN", "MIST"},
     {{35, 60, 12, 0}, 0, {0, 60, 100, 78}, {0, 55, 0, 0}, {12, 4, 38, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.27f,
     knot_block, knot_note, knot_render, 0, tw_pingxi_draw,   /* (台灣之聲) our own picture: tw_art.c */
