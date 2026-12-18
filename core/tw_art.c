@@ -966,10 +966,11 @@ SMALL void tw_taitung_draw(const Vis *vis)
         g_ring(x, y, 5.5f, 1.4f, 1.0f);
         g_disc(x - 2.0f, y - 1.0f, 0.8f, 1.0f); g_disc(x + 2.0f, y - 1.0f, 0.8f, 1.0f);
         if (m > 0.05f) g_ellipse(x, y + 2.4f, 1.8f, 0.6f + 2.0f * m, 1.0f, 1.0f); else g_line(x - 1.5f, y + 2.5f, x + 1.5f, y + 2.5f, 1.0f, 0.9f);
-        g_line(x, y + 6.0f, x, y + 24.0f, 2.2f, 0.95f);
-        g_line(x - 5.0f, y + 9.0f, x + 5.0f, y + 9.0f, 1.6f, 0.9f);
-        g_line(x, y + 24.0f, x - 4.0f - st * 3.0f, y + 40.0f - maxf(0.0f, st) * 3.0f, 1.8f, 0.9f);
-        g_line(x, y + 24.0f, x + 4.0f - st * 3.0f, y + 40.0f - maxf(0.0f, -st) * 3.0f, 1.8f, 0.9f);
+        { f32 q[8]; q[0] = x - 5.0f; q[1] = y + 8.0f; q[2] = x + 5.0f; q[3] = y + 8.0f; q[4] = x + 6.5f; q[5] = y + 26.0f; q[6] = x - 6.5f; q[7] = y + 26.0f;
+          g_mode(G_PAINT); g_fill(q, 4, 0.22f + 0.5f * m); g_mode(G_MAX); g_poly(q, 4, 1, 1.3f, 0.95f); g_line(x - 5.8f, y + 17.0f, x + 5.8f, y + 17.0f, 1.0f, 0.6f); }
+        g_line(x, y + 5.5f, x, y + 8.0f, 2.0f, 0.95f);
+        g_line(x - 3.0f, y + 26.0f, x - 4.0f - st * 3.0f, y + 40.0f - maxf(0.0f, st) * 3.0f, 1.8f, 0.9f);
+        g_line(x + 3.0f, y + 26.0f, x + 4.0f - st * 3.0f, y + 40.0f - maxf(0.0f, -st) * 3.0f, 1.8f, 0.9f);
         if (m > 0.2f) { g_arc(x, y - 4.0f, 9.0f + 6.0f * (1.0f - m), 0.62f, 0.88f, 1.0f, 0.7f * m); }
     }
 }
@@ -1124,7 +1125,7 @@ SMALL void tw_keelung_draw(const Vis *vis)
             if (vis->v[i].on) {
                 KlL *l = &kll[kl_i];
                 kl_i = (kl_i + 1) % KLN;
-                l->x = 22.0f + 196.0f * tw_pf(vis->v[i].pitch); l->y = 226.0f; l->age = 0.0f; l->ph = rng_f(vis->rng); l->own = (int8_t)i; l->ser = vis->v[i].serial; l->live = 1;
+                l->x = 22.0f + 196.0f * tw_pf(vis->v[i].pitch); l->y = 226.0f - 14.0f * rng_f(vis->rng); l->age = 0.0f; l->ph = rng_f(vis->rng); l->own = (int8_t)i; l->ser = vis->v[i].serial; l->live = 1;
                 kl_idle = 3.0f; kl_sign = 1.0f;
             }
         }
@@ -1132,7 +1133,7 @@ SMALL void tw_keelung_draw(const Vis *vis)
     if (kl_idle <= 0.0f) { kl_idle = 6.0f + 5.0f * rng_f(vis->rng); if (kl_ship < 0.0f) kl_ship = 0.0f; }   /* quiet: the ferry sounds and crosses */
     tw_ease(&kl_tide, depth, 2.0f, dt);
     kl_sign = maxf(0.0f, kl_sign - dt * 1.2f);
-    wl = 106.0f - 30.0f * kl_tide;
+    wl = 106.0f - 18.0f * kl_tide;
 
     /* a black kite turning over the port */
     {
@@ -1144,7 +1145,6 @@ SMALL void tw_keelung_draw(const Vis *vis)
     /* the hill with its sign, the cranes, the quay */
     tw_land(HILL, 8, 110.0f, 0.035f);
     g_poly(HILL, 8, 0, 1.2f, 0.5f);
-    g_text(17.0f, 72.0f, "KEELUNG", 8.0f, 1.2f, 0.45f + 0.4f * kl_sign + 0.15f * sin_turns(t * 0.21f), 0);
     for (j = 0; j < 2; j++) {
         f32 x = 172.0f + (f32)j * 36.0f;
         g_line(x, 106.0f, x + 3.0f, 72.0f, 1.3f, 0.7f); g_line(x + 16.0f, 106.0f, x + 13.0f, 72.0f, 1.3f, 0.7f);
@@ -1181,10 +1181,11 @@ SMALL void tw_keelung_draw(const Vis *vis)
         int hold, g;
         if (!l->live) continue;
         hold = l->own >= 0 && vis->v[l->own].on && vis->v[l->own].serial == l->ser;
-        if (!hold) { l->own = -1; l->age += dt; }
+        if (!hold) l->own = -1;
+        l->age += hold ? dt * 0.22f : dt;
         if (l->age > 6.5f) { l->live = 0; continue; }
         u = l->age / 6.5f;
-        y = lerpf(226.0f, wl + 10.0f, ease_out(u));
+        y = lerpf(l->y, wl + 10.0f, ease_out(u));
         s = lerpf(0.95f, 0.3f, ease_out(u));
         x = lerpf(l->x, 120.0f + (l->x - 120.0f) * 0.45f, u) + 5.0f * s * sin_turns(t * 0.13f + l->ph);
         a = sat((1.0f - u) * 4.0f) * sat(0.5f + l->age * 4.0f + (hold ? 1.0f : 0.0f));
@@ -1216,6 +1217,10 @@ SMALL void tw_keelung_draw(const Vis *vis)
         g_mode(G_PAINT); g_rect(x - 70.0f, y, 140.0f, 2.0f + 9.0f * fog, 0.0f); g_mode(G_MAX);
         g_line(x - 78.0f, y - 2.0f, x + 78.0f, y - 2.0f, 5.0f, 0.1f * sat(fog * 3.0f));
     }
+    /* the sign on the hill goes on last: neither fog, rain nor tide may hide it */
+    g_mode(G_PAINT); g_rect(15.0f, 68.0f, 62.0f, 12.0f, 0.035f); g_mode(G_MAX);
+    g_text(17.0f, 70.0f, "KEELUNG", 8.0f, 1.3f, 0.6f + 0.4f * kl_sign + 0.1f * sin_turns(t * 0.21f), 0);
+    g_line(22.0f, 80.0f, 22.0f, 84.0f, 1.0f, 0.5f); g_line(70.0f, 80.0f, 70.0f, 84.0f, 1.0f, 0.5f);
 }
 
 /* =========================================================================================================
