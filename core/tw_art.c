@@ -713,32 +713,34 @@ static f32 hc_gl[12], hc_hop[12], hc_hopv[12], hc_kick, hc_kickv, hc_scan, hc_sh
 static uint32_t hc_ser[NVOICE];
 static int hc_ri, hc_bx, hc_by;
 
-/* HSINCHU's eight kits re-make the same wafer: chip size, how big it is, the sheen, the scan, an etch ring, defects, the tester, the wind */
-enum { HS_CELL, HS_RAD, HS_SHEEN, HS_SCAN, HS_ETCH, HS_DEFECT, HS_PROBE, HS_WIND, HS_TILT, HS_NIGHT, HS_NS };
+/* HSINCHU's eight kits play with the windy city's pieces: the wafer and its dies, the fab, the wafer cassette, the
+ * rice noodles drying on their racks in the 九降風 wind. The wafer up close, tipped, stacked twelve high, zoomed in
+ * till a die fills the frame; or small as a sun over the noodle racks, or over the fab working all night. */
+enum { HS_CELL, HS_RAD, HS_SHEEN, HS_SCAN, HS_ETCH, HS_DEFECT, HS_PROBE, HS_WIND, HS_TILT, HS_NIGHT, HS_STACK, HS_FAB, HS_NOOD, HS_CX, HS_CY, HS_NS };
 static const f32 HSS[8][HS_NS] = {
-    /*           cell  rad    sheen scan  etch  defect probe wind  tilt  night */
-    /* CHIP: big dies, held up to look at */
-    /* CHIP   */ {8.0f, 1.0f,  0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /*           cell   rad    sheen scan  etch  defect probe wind  tilt  night stack fab   nood  cx      cy */
+    /* CHIP: big dies, the wafer held up to look at */
+    /* CHIP   */ {8.0f,  1.0f,  0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 120.0f, 122.0f},
     /* CLEAN: in the clean room it lies flat in the tool, light sliding over it */
-    /* CLEAN  */ {0.0f, 1.0f,  2.5f, 0.0f, 0.0f, 0.0f, 0.0f, -0.6f, 0.65f, 0.0f},
-    /* WAFER: tiny dies, thousands of them */
-    /* WAFER  */ {-4.0f, 1.13f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* CLEAN  */ {0.0f,  1.0f,  2.5f, 0.0f, 0.0f, 0.0f, 0.0f, -0.6f, 0.65f, 0.0f, 0.0f, 0.0f, 0.0f, 120.0f, 122.0f},
+    /* WAFER: twelve of them stacked in their cassette, edge on, one lit per note */
+    /* WAFER  */ {0.0f,  1.0f,  0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 120.0f, 122.0f},
     /* LASER: tipped back under the scanner */
-    /* LASER  */ {0.0f, 1.0f,  0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.4f, 0.0f},
-    /* ETCH: rings going out from the middle */
-    /* ETCH   */ {0.0f, 1.0f,  0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* DEFECT: bad dies flicker up */
-    /* DEFECT */ {0.0f, 1.0f,  0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.2f, 0.0f},
-    /* PROBE: the night shift, the fab lit end to end, the tester never stops */
-    /* PROBE  */ {4.0f, 0.95f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
-    /* WIND: Hsinchu's wind through everything */
-    /* WIND   */ {0.0f, 0.92f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, 0.0f},
+    /* LASER  */ {0.0f,  0.85f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.55f, 0.0f, 0.0f, 0.0f, 0.0f, 120.0f, 136.0f},
+    /* ETCH: so close the wafer runs off every edge, rings going out across it */
+    /* ETCH   */ {0.0f,  1.85f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 120.0f, 132.0f},
+    /* DEFECT: under the microscope: a handful of dies fill the frame, a bad one flickering */
+    /* DEFECT */ {58.0f, 1.9f,  0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 120.0f, 120.0f},
+    /* PROBE: the fab, big, every floor lit for the night shift; the wafer a moon over it */
+    /* PROBE  */ {4.0f,  0.36f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 186.0f, 46.0f},
+    /* WIND: the 九降風: rack after rack of rice noodles blowing out sideways, the wafer a sun over them */
+    /* WIND   */ {0.0f,  0.3f,  0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 50.0f, 40.0f},
 };
 static f32 hs_st[HS_NS], hs_wt;
 SMALL void tw_hsinchu_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, tune = vis->k[0], decay = vis->k[1], bounce = vis->k[2], bits = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), cx = 120.0f, cy = 122.0f, kt, R, c, fall = 1.0f / (0.12f + 1.3f * decay), sy;
+    f32 lev = sat(vis->level * 3.0f), cx, cy, kt, R, c, fall = 1.0f / (0.12f + 1.3f * decay), sy;
     int i, ix, iy, n;
 
     if (vis->fresh) {
@@ -762,6 +764,7 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
             }
         }
     tw_style(hs_st, HSS[vis->algo & 7], HS_NS, vis);
+    cx = hs_st[HS_CX]; cy = hs_st[HS_CY];
     hc_idle -= dt;
     if (hc_idle <= 0.0f) {                       /* quiet: the tester finds one chip to look at (PROBE: it never stops) */
         hc_idle = lerpf(1.4f + 2.4f * rng_f(vis->rng), 0.3f + 0.3f * rng_f(vis->rng), sat(hs_st[HS_PROBE]));
@@ -797,6 +800,39 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
         for (i = 0; i < 20; i++) { g_mode(G_PAINT); g_rect(17.0f + (f32)i * 10.6f, 219.0f, 6.0f, 12.0f, hs_st[HS_NIGHT] * (0.35f + 0.25f * sin_turns(t * 0.2f + (f32)i * 0.37f))); g_mode(G_MAX); }
         g_glow(120.0f, 224.0f, 110.0f, 0.12f * hs_st[HS_NIGHT]);
     }
+    if (hs_st[HS_FAB] > 0.02f) {         /* PROBE: the fab itself, big, floor on floor lit, the tester's light running along */
+        f32 fq = hs_st[HS_FAB], top = 96.0f;
+        int r, k;
+        g_mode(G_PAINT); g_rect(10.0f, top, 220.0f, 234.0f - top, 0.03f * fq); g_mode(G_MAX);
+        g_line(10.0f, top, 230.0f, top, 1.6f, 0.8f * fq); g_line(10.0f, top, 10.0f, 234.0f, 1.4f, 0.7f * fq); g_line(230.0f, top, 230.0f, 234.0f, 1.4f, 0.7f * fq);
+        g_line(60.0f, top, 60.0f, top - 16.0f, 1.2f, 0.6f * fq); g_line(60.0f, top - 16.0f, 120.0f, top - 16.0f, 1.2f, 0.6f * fq); g_line(120.0f, top - 16.0f, 120.0f, top, 1.2f, 0.6f * fq);
+        for (k = 0; k < 3; k++) { f32 x = 150.0f + (f32)k * 18.0f; g_line(x, top, x, top - 26.0f, 3.0f, 0.5f * fq); g_ring(x, top - 30.0f - 6.0f * fractf(t * 0.3f + (f32)k * 0.3f), 2.0f + 3.0f * fractf(t * 0.3f + (f32)k * 0.3f), 1.0f, 0.4f * fq * (1.0f - fractf(t * 0.3f + (f32)k * 0.3f))); }
+        for (r = 0; r < 6; r++)
+            for (k = 0; k < 12; k++) {
+                f32 x = 18.0f + (f32)k * 17.6f, y = top + 10.0f + (f32)r * 21.0f, run = sat(1.0f - absf(fractf(t * 0.18f + (f32)r * 0.13f) * 14.0f - 1.0f - (f32)k) * 0.7f);
+                f32 a = fq * minf(1.0f, 0.12f + 0.25f * twh(780U + (uint32_t)(r * 12 + k)) * (0.6f + 0.4f * sin_turns(t * 0.1f + (f32)(r + k) * 0.37f)) + 0.85f * hc_gl[k] + 0.5f * run);
+                g_mode(G_PAINT); g_rect(x, y, 11.0f, 12.0f, a); g_mode(G_MAX);
+            }
+    }
+    if (hs_st[HS_NOOD] > 0.02f) {        /* WIND: rice noodles drying on racks in the 九降風, blown out sideways */
+        f32 nq = hs_st[HS_NOOD];
+        int r, k, m;
+        for (r = 0; r < 3; r++) {
+            f32 y = 92.0f + (f32)r * 46.0f, x0 = 8.0f + (f32)r * 10.0f;
+            g_line(x0, y, 232.0f, y, 2.0f, 0.75f * nq);
+            for (k = 0; k < 2; k++) g_line(x0 + 10.0f + (f32)k * 200.0f, y, x0 + 10.0f + (f32)k * 200.0f + 4.0f, y + 44.0f, 1.4f, 0.5f * nq);
+            for (k = 0; k < 26; k++) {           /* each hank of noodles: fine strands, the wind bending them */
+                f32 hx = x0 + 6.0f + (f32)k * 8.4f, gust = (0.55f + 0.45f * sin_turns(t * 0.21f - (f32)k * 0.04f - (f32)r * 0.1f)) * (0.6f + 0.4f * maxf(0.0f, hs_st[HS_WIND] - 2.0f)) + 0.15f * lev;
+                f32 sw = 2.0f * sin_turns(t * 0.9f + (f32)k * 0.37f + (f32)r), xy[10];
+                for (m = 0; m < 5; m++) { f32 u = (f32)m / 4.0f; xy[m * 2] = hx + (u * u * 26.0f * gust) + sw * u; xy[m * 2 + 1] = y + u * (34.0f - 16.0f * gust * u); }
+                g_poly(xy, 5, 0, 1.1f, nq * (0.5f + 0.4f * hc_gl[k % 12]));
+                xy[0] += 2.0f; for (m = 1; m < 5; m++) xy[m * 2] += 2.0f + (f32)m * 0.6f;
+                g_poly(xy, 5, 0, 0.9f, nq * 0.35f);
+            }
+        }
+    }
+    if (hs_st[HS_STACK] < 0.97f) {
+    g_dim(1.0f - hs_st[HS_STACK]);
     /* the wafer; CLEAN, LASER: it tips back and lies flat, seen at an angle */
     kt = 1.0f - 0.62f * hs_st[HS_TILT]; cy += 30.0f * hs_st[HS_TILT];
     g_mode(G_PAINT); g_ellipse(cx, cy, R + 3.0f, (R + 3.0f) * kt, 0.0f, 0.0f); g_ellipse(cx, cy, R, R * kt, 0.0f, 0.035f); g_mode(G_MAX);
@@ -821,6 +857,16 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
             if (hc_bt > 0.0f && ix == hc_bx && iy == hc_by) a = maxf(a, hc_bt * (0.5f + 0.5f * sin_turns(t * 3.0f)));
             x = cx + (f32)ix * c - s * 0.5f; y = cy + ((f32)iy * c - s * 0.5f) * kt + hc_hop[d] * (0.4f + 0.6f * g);
             g_mode(G_PAINT); g_rect(x, y, s, s * kt, sat(a)); g_mode(G_MAX);
+            if (s > 36.0f) {                     /* DEFECT: under the microscope each die shows its wiring */
+                int w;
+                for (w = 1; w < 8; w++) {
+                    f32 q = (f32)w / 8.0f, hh = twh((uint32_t)(ix * 7 + iy * 13 + w) * 97U);
+                    g_line(x + s * 0.08f, y + s * q * kt, x + s * (0.3f + 0.6f * hh), y + s * q * kt, 0.8f, 0.25f + 0.4f * g);
+                    g_line(x + s * q, y + s * 0.1f * kt, x + s * q, y + s * (0.2f + 0.5f * hh) * kt, 0.8f, 0.2f + 0.3f * g);
+                }
+                g_rect(x + s * 0.62f, y + s * 0.6f * kt, s * 0.26f, s * 0.26f * kt, 0.3f + 0.5f * g);
+                g_line(x, y, x + s, y, 1.0f, 0.5f); g_line(x, y, x, y + s * kt, 1.0f, 0.5f);
+            }
             if (g > 0.05f && s >= 9.0f) {        /* a lit chip shows what is on it */
                 g_mode(G_PAINT); g_rect(x + s * 0.25f, y + s * 0.25f * kt, s * 0.5f, s * 0.5f * kt, sat(a) * 0.35f); g_mode(G_MAX);
             }
@@ -834,6 +880,14 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
         f32 dy2 = (sy - cy) / kt, hw = sqrtfx(maxf(0.0f, R * R - dy2 * dy2));
         g_line(cx - hw, sy, cx + hw, sy, 1.0f + 1.0f * hs_st[HS_SCAN], minf(1.0f, 0.25f + 0.7f * hc_flash + 0.6f * hs_st[HS_SCAN]));
         g_glow(cx, sy, hw * 0.9f, 0.25f * hc_flash + 0.2f * hs_st[HS_SCAN]);
+        if (hs_st[HS_SCAN] > 0.02f) {    /* LASER: the scanner head above, throwing its fan of light down onto the line */
+            f32 hx = cx + 60.0f * sin_turns(t * 0.13f), hq = hs_st[HS_SCAN];
+            g_mode(G_PAINT); g_rect(hx - 22.0f, 6.0f, 44.0f, 16.0f, 0.12f * hq); g_mode(G_MAX);
+            g_line(hx - 22.0f, 6.0f, hx + 22.0f, 6.0f, 1.2f, 0.7f * hq); g_line(hx - 22.0f, 22.0f, hx + 22.0f, 22.0f, 1.2f, 0.7f * hq);
+            g_line(hx - 22.0f, 6.0f, hx - 22.0f, 22.0f, 1.2f, 0.7f * hq); g_line(hx + 22.0f, 6.0f, hx + 22.0f, 22.0f, 1.2f, 0.7f * hq);
+            { f32 q[6] = {hx - 3.0f, 22.0f, cx - hw, sy, cx + hw, sy}; g_fillv(q, 3, 22.0f, 0.35f * hq, sy, 0.08f * hq); }
+            g_line(hx, 22.0f, cx - hw, sy, 1.0f, 0.6f * hq); g_line(hx, 22.0f, cx + hw, sy, 1.0f, 0.6f * hq);
+        }
     }
     for (i = 0; i < 3; i++)
         if (hc_ring[i] < 1.0f) {
@@ -841,9 +895,23 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
             hc_ring[i] += dt / (0.5f + 1.4f * decay);
         }
     /* the arm that holds it: nods with every hit */
-    g_line(cx, cy - R * kt - 2.0f, cx, 20.0f + hc_arm * 2.0f, 2.0f, 0.4f);
-    g_line(cx - 16.0f, 20.0f + hc_arm * 2.0f, cx + 16.0f, 20.0f + hc_arm * 2.0f, 2.0f, 0.5f);
+    if (cy - R * kt > 26.0f) { g_line(cx, cy - R * kt - 2.0f, cx, 20.0f + hc_arm * 2.0f, 2.0f, 0.4f);
+    g_line(cx - 16.0f, 20.0f + hc_arm * 2.0f, cx + 16.0f, 20.0f + hc_arm * 2.0f, 2.0f, 0.5f); }
     if (kt > 0.9f) g_arc(cx, cy, R + 6.0f, 0.62f, 0.88f, 1.5f, 0.45f * (kt - 0.9f) * 10.0f);
+    g_dim(1.0f);
+    }
+    if (hs_st[HS_STACK] > 0.02f) {       /* WAFER: twelve wafers in their cassette, edge on, one per drum */
+        f32 sq = hs_st[HS_STACK];
+        g_line(40.0f, 34.0f, 40.0f, 214.0f, 1.6f, 0.6f * sq); g_line(200.0f, 34.0f, 200.0f, 214.0f, 1.6f, 0.6f * sq);
+        g_line(40.0f, 214.0f, 200.0f, 214.0f, 1.6f, 0.6f * sq); g_line(78.0f, 26.0f, 162.0f, 26.0f, 2.4f, 0.6f * sq);
+        g_line(78.0f, 26.0f, 78.0f, 34.0f, 1.4f, 0.5f * sq); g_line(162.0f, 26.0f, 162.0f, 34.0f, 1.4f, 0.5f * sq); g_line(40.0f, 34.0f, 200.0f, 34.0f, 1.2f, 0.5f * sq);
+        for (i = 0; i < 12; i++) {
+            f32 y = 48.0f + (f32)i * 14.5f + hc_hop[i] * 0.3f, g = hc_gl[i], sh = sat(1.0f - absf(fractf(hc_sheen) * 14.0f - 1.0f - (f32)i) * 0.6f) * 0.3f, slide = 22.0f * g;
+            g_mode(G_PAINT); g_ellipse(120.0f + slide, y, 72.0f, 5.5f, 0.0f, (0.06f + 0.6f * g + sh) * sq); g_mode(G_MAX);
+            g_ellipse(120.0f + slide, y, 72.0f, 5.5f, 1.1f, (0.55f + 0.45f * g) * sq);
+            g_line(42.0f, y + 2.0f, 50.0f, y + 2.0f, 1.0f, 0.4f * sq); g_line(190.0f, y + 2.0f, 198.0f, y + 2.0f, 1.0f, 0.4f * sq);
+        }
+    }
 }
 
 /* =========================================================================================================
