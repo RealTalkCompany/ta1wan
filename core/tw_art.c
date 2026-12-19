@@ -489,6 +489,20 @@ static SMALL void yl_scallion(f32 x, f32 yb, f32 h, f32 sway, int nl, f32 bite, 
     }
 }
 
+/* YILAN's eight sounds re-make the same field: rain, wind, the cloud on Turtle Island, how the twelve scallions stand, the egret, the water */
+enum { YL_RAIN, YL_WIND, YL_CAP, YL_TALL, YL_GRADE, YL_ARCH, YL_FAN, YL_BREATH, YL_EGRET, YL_DRONE, YL_NS };
+static const f32 YLS[8][YL_NS] = {
+    /*             rain  wind  cap   tall  grade arch  fan   breath egret drone */
+    /* LUTE     */ {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* HARP     */ {0.0f, 0.0f, 0.0f, 0.95f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* PSALTERY */ {0.2f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* GURDY    */ {0.0f, 0.3f, 0.2f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.6f},
+    /* REBEC    */ {0.4f, 0.0f, 0.0f, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},
+    /* SHAWM    */ {0.1f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* BAGPIPE  */ {0.0f, 0.0f, 0.3f, 1.05f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.2f},
+    /* ORGAN    */ {0.0f, 0.0f, 0.0f, 1.25f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+};
+static f32 yl_st[YL_NS];
 SMALL void tw_yilan_draw(const Vis *vis)
 {
     static const f32 HEAD[] = {112, 99, 117, 93, 124, 91, 130, 94, 133, 99};
@@ -496,8 +510,14 @@ SMALL void tw_yilan_draw(const Vis *vis)
     static const f32 ML[] = {-2, 92, 16, 78, 34, 86, 52, 80, 78, 99};
     static const f32 MR[] = {176, 99, 200, 88, 222, 76, 242, 82};
     f32 dt = vis->dt, t = vis->t, drone = vis->k[0], course = vis->k[1], bite = vis->k[2], age = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), wind = sin_turns(t * 0.09f) * 2.0f + sin_turns(t * 0.23f) * 1.2f + age * 3.0f;
-    int i, j, nl = 3 + (int)(bite * 2.99f), nr = 5 + (int)(age * 60.0f);
+    f32 lev = sat(vis->level * 3.0f), wind;
+    int i, j, nl = 3 + (int)(bite * 2.99f), nr;
+
+    tw_style(yl_st, YLS[vis->algo & 7], YL_NS, vis);
+    wind = sin_turns(t * 0.09f) * 2.0f + sin_turns(t * 0.23f) * 1.2f + age * 3.0f + yl_st[YL_WIND] * (3.0f + 2.0f * sin_turns(t * 0.31f));
+    nr = 5 + (int)(sat(age + yl_st[YL_RAIN]) * 60.0f);
+    drone = sat(drone + yl_st[YL_DRONE]);
+    if (yl_st[YL_EGRET] > 0.5f && !yl_egret) { yl_egret = 1; yl_ex = -14.0f; }   /* REBEC: the egret keeps coming back */
     uint32_t heldpc = 0;
 
     if (vis->fresh) {
@@ -528,7 +548,7 @@ SMALL void tw_yilan_draw(const Vis *vis)
     /* rain */
     for (i = 0; i < nr; i++) {
         f32 h = twh(3000U + (uint32_t)i), y = fractf(twh(3100U + (uint32_t)i) + t * (0.9f + 0.6f * h)) * 260.0f - 12.0f, x = h * 300.0f - y * 0.2f;
-        g_line(x, y, x - 2.4f, y + 11.0f, 0.9f, 0.1f + 0.16f * age);
+        g_line(x, y, x - 2.4f, y + 11.0f, 0.9f, 0.1f + 0.16f * sat(age + yl_st[YL_RAIN]));
     }
     /* Turtle Island, the mountains either end of the plain, the sea */
     g_poly(ML, 5, 0, 1.0f, 0.25f);
@@ -538,8 +558,8 @@ SMALL void tw_yilan_draw(const Vis *vis)
     g_poly(HEAD, 5, 0, 1.3f, 0.7f);
     g_poly(SHELL, 7, 0, 1.3f, 0.7f);
     g_disc(121.0f, 95.0f, 0.8f, 0.9f);
-    for (i = 0; i < 3; i++)                      /* the turtle wears its cap of cloud */
-        g_ellipse(158.0f + (f32)i * 9.0f + 3.0f * sin_turns(t * 0.03f + (f32)i * 0.3f), 73.0f + (f32)(i & 1) * 2.5f, 12.0f - (f32)i, 3.2f, 1.0f, 0.22f + 0.2f * lev);
+    for (i = 0; i < 3 + (int)(yl_st[YL_CAP] * 3.0f + 0.5f); i++)   /* the turtle wears its cap of cloud (SHAWM: a whole hat of it) */
+        g_ellipse(150.0f + (f32)(i % 4) * 10.0f + 3.0f * sin_turns(t * 0.03f + (f32)i * 0.3f) + (f32)(i / 4) * 5.0f, 73.0f + (f32)(i & 1) * 2.5f - (f32)(i / 3) * 5.0f * yl_st[YL_CAP], (12.0f - (f32)(i % 3)) * (1.0f + 0.4f * yl_st[YL_CAP]), 3.2f + 1.5f * yl_st[YL_CAP], 1.0f, 0.22f + 0.2f * lev);
     for (i = 0; i < 4; i++) {
         f32 y = 102.0f + (f32)i * 1.6f, x = 20.0f + 60.0f * (f32)i + 30.0f * sin_turns(t * 0.02f + (f32)i * 0.4f);
         g_line(x, y, x + 22.0f, y, 0.9f, 0.18f);
@@ -596,8 +616,12 @@ SMALL void tw_yilan_draw(const Vis *vis)
         f32 x = 15.0f + (f32)i * 19.1f, g, h, sw, a;
         spring_z(&yl_g[i], &yl_gv[i], (heldpc >> i) & 1U ? 1.0f : 0.0f, 9.0f, 0.35f, dt);
         g = yl_g[i];
-        h = 50.0f + 46.0f * g + 5.0f * twh(40U + (uint32_t)i);
-        sw = wind * 1.4f + 2.2f * sin_turns(t * 0.17f + (f32)i * 0.13f) + yl_gv[i] * 0.5f;
+        h = (50.0f + 46.0f * g + 5.0f * twh(40U + (uint32_t)i) * (1.0f - yl_st[YL_ARCH])) * yl_st[YL_TALL]
+          + yl_st[YL_GRADE] * ((f32)i - 5.5f) * 5.0f                                     /* HARP: short to tall, like strings */
+          + yl_st[YL_ARCH] * (24.0f - absf((f32)i - 5.5f) * 7.0f);                         /* ORGAN: pipes, tall in the middle */
+        sw = wind * 1.4f + 2.2f * sin_turns(t * 0.17f + (f32)i * 0.13f) + yl_gv[i] * 0.5f
+           + yl_st[YL_FAN] * ((f32)i - 5.5f) * 2.6f                                       /* PSALTERY: they fan out */
+           + yl_st[YL_BREATH] * 7.0f * sin_turns(t * 0.22f) * (0.6f + 0.4f * sin_turns(t * 0.05f + (f32)i * 0.02f));   /* BAGPIPE: the field breathes */
         a = sat(0.45f + 0.6f * g);
         if (course > 0.03f) yl_scallion(x + 6.0f, 238.0f, h * 0.84f, sw * 1.2f, nl, bite, a * course * 0.8f);
         yl_scallion(x, 238.0f, h, sw, nl, bite, a);
