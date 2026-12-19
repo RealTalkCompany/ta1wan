@@ -2327,7 +2327,7 @@ static SMALL void tc_tetrapod(f32 x, f32 y, f32 s, f32 rot, f32 a)
 /* TAICHUNG: the shore's own pieces (sun, turbines, tetrapods, crabs, swell) put together eight ways */
 enum { TC_SUNY, TC_SUNR, TC_BLADE, TC_WIND, TC_SWELL, TC_SUB, TC_LINE, TC_CRAB, TC_HOP, TC_RATTLE, TC_MIRROR, TC_NIGHT, TC_SPRAY, TC_SUNX,
        TC_PILE, TC_RING, TC_BIGT, TC_FARM, TC_GCRAB, TC_ARMY, TC_TS, TC_NS };
-static const f32 TCS[8][TC_NS] = {
+static const f32 TCS[9][TC_NS] = {
     /*  suny   sunr  blade wind  swell sub   line  crab  hop   rattle mirror night spray sunx    pile ring bigt farm gcrab army ts */
     /* TETRAPOD: the breakwater, tetrapods hopping */
     {-40.0f, 0.6f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 150.0f, 0,0,0,0,0,0, 1.0f},
@@ -2345,6 +2345,8 @@ static const f32 TCS[8][TC_NS] = {
     { -8.0f, 1.2f, 0.8f, 0.2f, 0.6f, 0.0f, 0.6f, 0.0f, 0.7f, 0.4f, 0.0f, 0.0f, 0.0f, 120.0f, 0,1,0,0,0,0, 1.0f},
     /* WAVE: giant tetrapods riding a storm swell */
     {  0.0f, 0.8f, 1.4f, 0.4f, 1.8f, 0.5f, 1.2f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.6f, 150.0f, 0,0,0,0,0,0, 1.7f},
+    /* TYPHOON: night, the turbine farm spinning flat out, the tetrapod ring thrown round by the storm */
+    {-60.0f, 0.4f, 3.4f, 2.0f, 2.0f, 0.4f, 1.0f, 0.0f, 1.4f, 0.6f, 0.0f, 1.0f, 0.9f, 196.0f, 0,1,0,1,0,0, 1.3f},
 };
 SMALL static void tc_crabf(f32 x, f32 y, f32 s, f32 st, f32 claw, f32 a)
 {
@@ -2401,7 +2403,7 @@ SMALL void tw_taichung_draw(const Vis *vis)
             if (vis->v[i].on) { tc_v[n] -= (150.0f + 110.0f * tw_vel(&vis->v[i])) * (0.6f + 0.4f * tc_st[TC_HOP]); tc_spl[n] = 0.0f; tc_idle = 3.0f; }
         }
     }
-    tw_style(tc_st, TCS[vis->algo & 7], TC_NS, vis);
+    tw_style(tc_st, TCS[vis->algo < 9 ? vis->algo : 0], TC_NS, vis);
     wind = (lean - 0.3f) * 1.4f + tc_st[TC_WIND];
     heat = sat(heat * tc_st[TC_SWELL]) + 0.5f * maxf(0.0f, tc_st[TC_SWELL] - 1.0f);
     sub = sat(sub + tc_st[TC_SUB]);

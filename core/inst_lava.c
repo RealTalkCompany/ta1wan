@@ -315,7 +315,7 @@ const InstDef inst_lava = {
     "TAICHUNG",
     {205, 170, 255},
     {"FOLD", "HEAT", "LEAN", "SUB"},
-    {"TETRAPOD", "CRAB", "TURBINE", "SEAWIND", "SUNSET", "MUD", "GRAVEL", "WAVE", "HOOVER"},
+    {"TETRAPOD", "CRAB", "TURBINE", "SEAWIND", "SUNSET", "MUD", "GRAVEL", "WAVE", "TYPHOON"},
     {{35, 50, 0, 30}, 0, {0, 55, 80, 30}, {0, 55, 0, 0}, {0, 3, 10, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
     lava_block, lava_note, lava_render, 0, tw_taichung_draw,
