@@ -300,18 +300,27 @@ static int gi_deer;
 static const f32 GI_R[] = {30, 152, 48, 145, 66, 142, 92, 140, 120, 130, 148, 114, 174, 105, 198, 112, 220, 101, 242, 108};
 
 /* GREEN ISLAND's eight sounds re-make the same night: the moon, the beam and how it moves, the sea, the fog, the deer, the fish */
-enum { GI_FULL, GI_MOONA, GI_STARS, GI_BEAMA, GI_BEAMW, GI_SPIN, GI_FLASH, GI_SEA, GI_FOG, GI_DEER, GI_FISHJ, GI_NS };
+enum { GI_FULL, GI_MOONA, GI_STARS, GI_BEAMA, GI_BEAMW, GI_SPIN, GI_FLASH, GI_SEA, GI_FOG, GI_DEER, GI_FISHJ, GI_MREF, GI_FAUTO, GI_HERD, GI_DAWN, GI_NS };
 static const f32 GIS[8][GI_NS] = {
-    /*            full  moona stars beama beamw spin  flash sea   fog   deer  fishj */
-    /* WHISTLE */ {0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
-    /* XIAO    */ {1.0f, 1.0f, 1.5f, 0.7f, 0.0f, 0.0f, 0.0f, 0.6f, 0.0f, 0.0f, 0.8f},
-    /* DIZI    */ {0.3f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.7f},
-    /* ERHU    */ {0.5f, 0.9f, 1.2f, 0.7f, 0.0f, 0.0f, 0.0f, 0.8f, 0.0f, 1.0f, 1.0f},
-    /* SUONA   */ {0.0f, 1.0f, 0.8f, 1.3f, 0.2f, 1.0f, 0.0f, 1.3f, 0.0f, 0.0f, 1.0f},
-    /* CONCH   */ {0.2f, 1.0f, 1.0f, 0.9f, -0.2f, 0.0f, 0.0f, 2.3f, 0.0f, 0.0f, 1.2f},
-    /* FOGHORN */ {0.0f, 0.3f, 0.2f, 1.2f, 0.6f, 0.0f, 0.0f, 0.9f, 1.0f, 0.0f, 0.8f},
-    /* RADIO   */ {0.0f, 1.0f, 1.0f, 1.1f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f},
+    /*            full  moona stars beama beamw spin  flash sea   fog   deer  fishj mref  fauto herd  dawn */
+    /* WHISTLE: a thin moon, the lighthouse turning, a fish now and then */
+    /* WHISTLE */ {0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* XIAO: the Green Island serenade, a full moon laying a road across the sea */
+    /* XIAO    */ {1.0f, 1.0f, 1.5f, 0.5f, 0.0f, 0.0f, 0.0f, 0.6f, 0.0f, 0.0f, 0.8f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* DIZI: flying-fish season, they keep breaking the water */
+    /* DIZI    */ {0.3f, 1.0f, 1.0f, 0.9f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.7f, 0.0f, 1.0f, 0.0f, 0.0f},
+    /* ERHU: the sika deer come out along the whole ridge */
+    /* ERHU    */ {0.5f, 0.9f, 1.2f, 0.7f, 0.0f, 0.0f, 0.0f, 0.8f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f},
+    /* SUONA: the beam swings out over the sea and back */
+    /* SUONA   */ {0.0f, 1.0f, 0.8f, 1.3f, 0.2f, 1.0f, 0.0f, 1.3f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* CONCH: sunrise at the sea-water hot spring, steam off the rocks, the lamp put out */
+    /* CONCH   */ {0.0f, 0.0f, 0.0f, 0.1f, -0.2f, 0.0f, 0.0f, 1.6f, 0.0f, 0.0f, 1.2f, 0.0f, 0.2f, 0.0f, 1.0f},
+    /* FOGHORN: the sea fog comes in over the island */
+    /* FOGHORN */ {0.0f, 0.3f, 0.2f, 1.2f, 0.6f, 0.0f, 0.0f, 0.9f, 1.0f, 0.0f, 0.8f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* RADIO: the lamp talking in long and short */
+    /* RADIO   */ {0.0f, 1.0f, 1.0f, 1.1f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
 };
+static f32 gi_ft;
 static f32 gi_st[GI_NS];
 SMALL void tw_greenisland_draw(const Vis *vis)
 {
@@ -338,6 +347,12 @@ SMALL void tw_greenisland_draw(const Vis *vis)
         }
     }
     tw_style(gi_st, GIS[vis->algo & 7], GI_NS, vis);
+    gi_ft += dt * gi_st[GI_FAUTO] * 1.6f;
+    if (gi_ft >= 1.0f) {   /* DIZI: the season, they jump on their own */
+        GFish *f = &gfish[gi_fi];
+        gi_ft -= 1.0f; gi_fi = (gi_fi + 1) % GFN;
+        f->x = 20.0f + 200.0f * rng_f(vis->rng); f->y = 176.0f + 50.0f * rng_f(vis->rng); f->t = 0.0f; f->dir = rng_f(vis->rng) < 0.5f ? 1.0f : -1.0f; f->pow = 0.3f + 0.5f * rng_f(vis->rng);
+    }
     if (gi_st[GI_DEER] > 0.5f && !gi_deer) { gi_deer = 1; gi_dx = 246.0f; gi_dir = -1.0f; gi_alert = 0.0f; }   /* ERHU: the deer stays out */
     gi_quiet += dt;
     tw_ease(&gi_on, any ? 1.0f : 0.0f, any ? 14.0f : 2.2f, dt);
@@ -352,6 +367,12 @@ SMALL void tw_greenisland_draw(const Vis *vis)
         A *= 1.0f - gi_st[GI_FLASH] * 0.85f * (twh((uint32_t)(t * 3.5f) * 37U + 5U) < 0.42f ? 1.0f : 0.0f);
 
     tw_stars(34, 501U, 138.0f, t, minf(1.0f, 0.5f * gi_st[GI_STARS]));
+    if (gi_st[GI_DAWN] > 0.02f) {   /* CONCH: the sun out of the sea */
+        f32 dw = gi_st[GI_DAWN];
+        g_glow(150.0f, 74.0f, 64.0f, 0.3f * dw);
+        g_mode(G_PAINT); g_disc(150.0f, 74.0f, 14.0f, 0.7f * dw); g_mode(G_MAX);
+        for (i = 0; i < 8; i++) { f32 fi = (f32)i, w = 6.0f + 2.6f * fi; g_line(150.0f - w + 2.0f * sin_turns(t * 0.3f + fi * 0.3f), 156.0f + fi * 5.0f, 196.0f + w, 156.0f + fi * 5.0f, 1.3f, 0.45f * dw * (1.0f - fi / 9.0f)); }
+    }
     g_disc(200.0f, 40.0f, 9.0f, 0.75f * gi_st[GI_MOONA]);          /* the moon: a thin one, or XIAO's full one */
     g_mode(G_PAINT); g_disc(204.5f + 16.0f * gi_st[GI_FULL], 37.5f - 6.0f * gi_st[GI_FULL], 8.6f * (1.0f - 0.4f * gi_st[GI_FULL]), 0.0f); g_mode(G_MAX);
 
@@ -419,6 +440,22 @@ SMALL void tw_greenisland_draw(const Vis *vis)
         }
     }
 
+    if (gi_st[GI_HERD] > 0.02f) {   /* ERHU: the herd, spread along the ridge, heads down or up */
+        static const f32 HX[] = {128.0f, 146.0f, 164.0f, 186.0f, 204.0f};
+        for (i = 0; i < 5; i++) {
+            f32 x = HX[i], y = tw_ridge(GI_R, 10, x) - 0.5f, d = (i & 1) ? 1.0f : -1.0f, gz = sat(0.5f + 0.9f * sin_turns(t * 0.07f + (f32)i * 0.29f)), a = 0.8f * gi_st[GI_HERD], hx, hy;
+            g_line(x - 4.0f, y - 7.5f, x + 4.0f, y - 7.5f, 3.0f, a);
+            g_line(x - 3.5f, y - 7.0f, x - 3.5f, y, 0.9f, a); g_line(x + 3.5f, y - 7.0f, x + 3.5f, y, 0.9f, a); g_line(x - 1.8f, y - 7.0f, x - 1.8f, y, 0.9f, a); g_line(x + 1.8f, y - 7.0f, x + 1.8f, y, 0.9f, a);
+            hx = x + d * lerpf(7.0f, 8.5f, gz); hy = y - lerpf(14.0f, 2.0f, gz);
+            g_line(x + d * 4.0f, y - 8.5f, hx, hy, 1.5f, a); g_line(hx, hy, hx + d * 2.6f, hy + 0.8f, 1.7f, a);
+            if (i == 2 && gz < 0.5f) { g_line(hx, hy - 1.0f, hx - d * 2.0f, hy - 5.0f, 0.8f, a); g_line(hx - d * 1.2f, hy - 3.0f, hx + d * 0.5f, hy - 5.2f, 0.8f, a); }
+        }
+    }
+    if (gi_st[GI_DAWN] > 0.02f)   /* CONCH: steam off the hot spring on the rocks */
+        for (i = 0; i < 3; i++) {
+            f32 x0 = 70.0f + (f32)i * 12.0f, k;
+            for (k = 0.0f; k < 1.0f; k += 0.25f) { f32 u = fractf(t * 0.25f + k + (f32)i * 0.3f); g_ring(x0 + 4.0f * sin_turns(u + (f32)i), 148.0f - 26.0f * u, 1.5f + 4.0f * u, 0.8f, 0.3f * gi_st[GI_DAWN] * (1.0f - u)); }
+        }
     /* the sea */
     g_line(0.0f, 152.0f, 240.0f, 152.0f, 1.0f, 0.3f);
     for (i = 0; i < 6; i++) {
@@ -430,6 +467,8 @@ SMALL void tw_greenisland_draw(const Vis *vis)
         }
         g_poly(xy, 17, 0, 1.0f, 0.12f + 0.04f * fi);
     }
+    if (gi_st[GI_MREF] > 0.02f)   /* XIAO: the moon's road across the water */
+        for (i = 0; i < 14; i++) { f32 fi = (f32)i, y = 156.0f + fi * 6.0f, w = 4.0f + fi * 2.2f, fk = 0.5f + 0.5f * sin_turns(t * 0.5f + fi * 0.37f); g_line(200.0f - w + 3.0f * sin_turns(t * 0.2f + fi * 0.2f), y, 200.0f + w, y, 1.3f, gi_st[GI_MREF] * 0.5f * fk * (1.0f - fi / 15.0f)); }
     for (i = 0; i < 7; i++) {                    /* the lamp, broken on the water */
         f32 fi = (f32)i, y = 157.0f + fi * 6.0f, w = 3.0f + fi * 1.6f, fk = 0.5f + 0.5f * sin_turns(t * 0.7f + fi * 0.31f);
         g_line(lx - w, y, lx + w, y, 1.2f, (0.1f + 0.4f * gi_on) * fk * (1.0f - fi * 0.11f));
