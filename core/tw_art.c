@@ -1717,28 +1717,62 @@ static f32 kl_idle, kl_ship, kl_tide, kl_sign;
 static uint32_t kl_ser[NVOICE];
 static int kl_i;
 
-/* KEELUNG's eight sounds re-make the same rainy port: rain, fog, the kite, the ferry, the tide, the cranes, the lanterns */
-enum { KL_RAIN, KL_FOG, KL_KITE, KL_SHIP, KL_SSPD, KL_TIDE, KL_BOB, KL_RIP, KL_LSZ, KL_CRANE, KL_NKITE, KL_LINE, KL_NIGHT, KL_NS };
+/* KEELUNG's eight sounds play with the port's own pieces: the KEELUNG sign, the cranes, the ferry, the black
+ * kites, the paper water lanterns, the rain. One fills the frame, or there are many of it, or it turns over in the water. */
+enum { KL_RAIN, KL_FOG, KL_KITE, KL_SHIP, KL_SSPD, KL_TIDE, KL_BOB, KL_RIP, KL_LSZ, KL_CRANE, KL_NKITE, KL_LINE, KL_NIGHT,
+       KL_SHS, KL_WHEEL, KL_SIGNZ, KL_GRID, KL_BIGL, KL_CRN, KL_MIR, KL_NS };
 static const f32 KLS[8][KL_NS] = {
-    /*            rain  fog   kite  ship  sspd  tide   bob   rip   lsz   crane nkite line  night */
+    /*            rain  fog   kite  ship  sspd  tide   bob   rip   lsz   crane nkite line  night shs   wheel signz grid  bigl  crn   mir */
     /* HARBOR: the rain port, as it mostly is */
-    /* HARBOR  */ {1.0f, 0.0f, 0.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* FOGHORN: the fog comes in off the sea and a ship feels its way out */
-    /* FOGHORN */ {0.4f, 0.8f, 0.0f, 1.0f, 0.5f,   0.0f, 0.0f, 0.7f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* KITE: the harbour's black kites, a whole flight of them turning */
-    /* KITE    */ {0.15f, 0.0f, 1.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.0f, 0.9f, 0.0f, 4.0f, 0.0f, 0.0f},
-    /* RAIN: a real downpour */
-    /* RAIN    */ {3.2f, 0.15f, 0.0f, 0.0f, 1.0f,   0.0f, 0.0f, 2.0f, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* CHANT: Ghost Festival, the lanterns go out to sea in one long line */
-    /* CHANT   */ {0.2f, 0.0f, 0.0f, 0.0f, 1.0f,   4.0f, 0.0f, 0.8f, 1.45f, 0.0f, 0.0f, 1.0f, 0.6f},
-    /* BUOY: a swell under everything */
-    /* BUOY    */ {0.8f, 0.0f, 0.0f, 0.0f, 1.0f,   0.0f, 6.0f, 1.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* HULL: the container port at work, the cranes lifting */
-    /* HULL    */ {0.6f, 0.0f, 0.0f, 1.0f, 0.35f,-14.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f},
-    /* TIDE: a clear night for once, stars, the sign shining in the water */
-    /* TIDE    */ {0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 10.0f, 1.0f, 0.8f, 0.85f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* HARBOR  */ {1.0f, 0.0f, 0.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* FOGHORN: the ferry so close it fills the harbour, sliding past with its horn going */
+    /* FOGHORN */ {0.3f, 0.2f, 0.0f, 1.0f, 0.22f, -8.0f, 0.0f, 0.7f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 3.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* KITE: the black kites, eight of them, wheel round over the sign in one big ring */
+    /* KITE    */ {0.15f, 0.0f, 0.0f, 0.0f, 1.0f, -10.0f, 0.0f, 1.0f, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* RAIN: the sign itself, huge, the rain of the rain port running down its letters */
+    /* RAIN    */ {2.6f, 0.0f, 0.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.6f, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* CHANT: Ghost Festival: the whole harbour covered in water lanterns, row behind row */
+    /* CHANT   */ {0.2f, 0.0f, 0.0f, 0.0f, 1.0f,   6.0f, 0.0f, 0.8f, 1.2f, 0.0f, 0.0f, 0.0f, 0.6f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* BUOY: one water lantern, as big as a house, riding the swell */
+    /* BUOY    */ {0.6f, 0.0f, 0.0f, 0.0f, 1.0f,  -6.0f, 5.0f, 1.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+    /* HULL: the container port: a row of cranes the whole width, boxes going up and down to the notes */
+    /* HULL    */ {0.5f, 0.0f, 0.0f, 0.0f, 0.35f,-14.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},
+    /* TIDE: still water: the hill, the sign and the cranes stand upside down in it */
+    /* TIDE    */ {0.0f, 0.0f, 0.0f, 0.0f, 1.0f,  0.0f, 0.0f, 0.4f, 0.85f, 0.0f, 0.0f, 0.0f, 0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
 };
-static f32 kl_st[KL_NS];
+/* a crane, at any place and size; flipped about the line ax when ax > 0 */
+static void kl_crane(f32 x, f32 base, f32 s, f32 hook, f32 box, f32 ax, f32 a)
+{
+#define KY(v) (ax > 0.0f ? 2.0f * ax - (v) : (v))
+    f32 top = base - 34.0f * s;
+    g_line(x, KY(base), x + 3.0f * s, KY(top), 1.3f, 0.7f * a); g_line(x + 16.0f * s, KY(base), x + 13.0f * s, KY(top), 1.3f, 0.7f * a);
+    g_line(x + 2.0f * s, KY(base - 20.0f * s), x + 14.0f * s, KY(base - 20.0f * s), 1.0f, 0.5f * a); g_line(x + 2.0f * s, KY(base - 10.0f * s), x + 15.0f * s, KY(top + 2.0f * s), 0.9f, 0.35f * a);
+    g_line(x - 16.0f * s, KY(top), x + 24.0f * s, KY(top), 1.6f, 0.75f * a);
+    g_line(x + 8.0f * s, KY(top), x + 8.0f * s, KY(top - 10.0f * s), 1.2f, 0.7f * a); g_line(x + 8.0f * s, KY(top - 10.0f * s), x - 16.0f * s, KY(top), 0.9f, 0.5f * a); g_line(x + 8.0f * s, KY(top - 10.0f * s), x + 24.0f * s, KY(top), 0.9f, 0.5f * a);
+    g_line(x - 10.0f * s, KY(top), x - 10.0f * s, KY(top + hook * s), 0.9f, 0.5f * a);
+    if (box > 0.02f) {
+        f32 y0 = KY(top + hook * s), y1 = KY(top + (hook + 7.0f) * s);
+        g_mode(G_PAINT); g_rect(x - 17.0f * s, minf(y0, y1), 14.0f * s, absf(y1 - y0), 0.2f * box * a); g_mode(G_MAX);
+        g_line(x - 17.0f * s, y0, x - 3.0f * s, y0, 1.0f, 0.7f * box * a); g_line(x - 17.0f * s, y1, x - 3.0f * s, y1, 1.0f, 0.7f * box * a);
+        g_line(x - 17.0f * s, y0, x - 17.0f * s, y1, 1.0f, 0.7f * box * a); g_line(x - 3.0f * s, y0, x - 3.0f * s, y1, 1.0f, 0.7f * box * a);
+    }
+#undef KY
+}
+/* a water lantern: a paper house with a flame inside, standing on the water at (x, y) */
+static void kl_house(f32 x, f32 y, f32 s, f32 a, f32 fl, f32 sh)
+{
+    f32 hh = 10.0f * s, w = 7.0f * s;
+    g_glow(x, y - hh * 0.5f, 22.0f * s, 0.35f * a * fl);
+    g_mode(G_PAINT); g_rect(x - w, y - hh, w * 2.0f, hh, 0.5f * a * fl); g_mode(G_MAX);
+    g_line(x - w, y - hh, x - w, y, 1.0f, a); g_line(x + w, y - hh, x + w, y, 1.0f, a);
+    g_line(x - w - 2.0f * s, y - hh, x, y - hh - 6.0f * s, 1.2f, a); g_line(x + w + 2.0f * s, y - hh, x, y - hh - 6.0f * s, 1.2f, a);
+    g_line(x - w - 3.0f * s, y, x + w + 3.0f * s, y, 1.6f, a);
+    if (s > 2.0f) {                               /* close up: the paper panes, the flame standing up */
+        g_line(x, y - hh, x, y, 0.8f, 0.35f * a); g_line(x - w, y - hh * 0.5f, x + w, y - hh * 0.5f, 0.8f, 0.35f * a);
+        g_ellipse(x + sh * 0.5f, y - hh * 0.42f, 1.6f * s, 3.0f * s, 1.0f, a * fl);
+    } else g_disc(x + sh * 0.5f, y - hh * 0.45f, 1.6f * s, a);
+}
+static f32 kl_st[KL_NS], kl_bx[5];
 SMALL void tw_keelung_draw(const Vis *vis)
 {
     static const f32 HILL[] = {-2, 92, 14, 78, 34, 64, 60, 58, 86, 66, 108, 82, 128, 94, 150, 100};
@@ -1771,47 +1805,85 @@ SMALL void tw_keelung_draw(const Vis *vis)
     wl = 106.0f - 18.0f * kl_tide - kl_st[KL_TIDE] + kl_st[KL_BOB] * sin_turns(t * 0.37f);
 
     if (kl_st[KL_NIGHT] > 0.02f) tw_stars(40, 7300U, 96.0f, t, 0.6f * kl_st[KL_NIGHT] * (1.0f - sat(kl_st[KL_RAIN])));
-    /* a black kite turning over the port; KITE: a whole flight of them */
-    { int kn, nk = 1 + (int)(kl_st[KL_NKITE] + 0.5f);
+    /* the black kites: one turning over the port; KITE: eight of them wheeling round over the sign */
+    { int kn, nk = kl_st[KL_WHEEL] > 0.02f ? 8 : 1;
       for (kn = 0; kn < nk; kn++) {
-        f32 kq = sat(kl_st[KL_NKITE] + 1.0f - (f32)kn), ko = (f32)kn * 0.23f, kr = 1.0f - 0.12f * (f32)kn;
+        f32 kq = kn ? kl_st[KL_WHEEL] : 1.0f, a = t * 0.07f * (1.0f + 0.3f * lev) + (f32)kn * 0.125f;
+        f32 kx = lerpf(150.0f + 44.0f * cos_turns(a), 120.0f + 84.0f * cos_turns(a), kl_st[KL_WHEEL]), ky = lerpf(36.0f + 12.0f * sin_turns(a), 60.0f + 40.0f * sin_turns(a), kl_st[KL_WHEEL]);
+        f32 bank = sin_turns(a) * (3.0f + 4.0f * kl_st[KL_WHEEL]), dd = sin_turns(a) > 0.0f ? -1.0f : 1.0f, ks = (1.0f + 0.5f * kl_st[KL_WHEEL] * (1.0f + 0.3f * sin_turns(a))) * kq;
         if (kq < 0.05f) continue;
-        f32 kk = kl_st[KL_KITE], a = t * (0.07f + 0.03f * kk) * (1.0f + 0.15f * (f32)kn) + ko, kx = 150.0f - 30.0f * kk + (44.0f + 34.0f * kk) * kr * cos_turns(a), ky = 36.0f + 22.0f * kk - 6.0f * (f32)kn + (12.0f + 26.0f * kk) * kr * sin_turns(a), bank = sin_turns(a) * (3.0f + 4.0f * kk), dd = sin_turns(a) > 0.0f ? -1.0f : 1.0f, ks = (1.0f + 0.6f * kk) * (kn ? 0.7f : 1.0f) * kq;
         g_line(kx, ky, kx - 9.0f * ks, ky - 3.0f * ks + bank, 1.4f, 0.8f); g_line(kx - 9.0f * ks, ky - 3.0f * ks + bank, kx - 15.0f * ks, ky + bank * 1.5f, 1.2f, 0.8f);
         g_line(kx, ky, kx + 9.0f * ks, ky - 3.0f * ks - bank, 1.4f, 0.8f); g_line(kx + 9.0f * ks, ky - 3.0f * ks - bank, kx + 15.0f * ks, ky - bank * 1.5f, 1.2f, 0.8f);
         g_line(kx, ky, kx - dd * 1.0f * ks, ky + 4.0f * ks, 1.6f, 0.8f);
+        if (kl_st[KL_WHEEL] > 0.3f) g_line(kx - dd * 1.0f * ks, ky + 4.0f * ks, kx - dd * 3.0f * ks, ky + 8.0f * ks, 2.0f * ks, 0.6f * kq);   /* the forked tail */
     } }
     /* the hill with its sign, the cranes, the quay */
-    tw_land(HILL, 8, 110.0f, 0.035f);
-    g_poly(HILL, 8, 0, 1.2f, 0.5f);
-    for (j = 0; j < 2; j++) {
-        f32 x = 172.0f + (f32)j * 36.0f;
-        g_line(x, 106.0f, x + 3.0f, 72.0f, 1.3f, 0.7f); g_line(x + 16.0f, 106.0f, x + 13.0f, 72.0f, 1.3f, 0.7f);
-        g_line(x + 2.0f, 86.0f, x + 14.0f, 86.0f, 1.0f, 0.5f); g_line(x + 2.0f, 96.0f, x + 15.0f, 74.0f, 0.9f, 0.35f);
-        g_line(x - 16.0f, 72.0f, x + 24.0f, 72.0f, 1.6f, 0.75f);
-        g_line(x + 8.0f, 72.0f, x + 8.0f, 62.0f, 1.2f, 0.7f); g_line(x + 8.0f, 62.0f, x - 16.0f, 72.0f, 0.9f, 0.5f); g_line(x + 8.0f, 62.0f, x + 24.0f, 72.0f, 0.9f, 0.5f);
-        { f32 hy = 82.0f + 3.0f * sin_turns(t * 0.05f + (f32)j * 0.4f) + kl_st[KL_CRANE] * (12.0f + 9.0f * sin_turns(t * 0.11f + (f32)j * 0.5f)); g_line(x - 10.0f, 72.0f, x - 10.0f, hy, 0.9f, 0.5f); if (kl_st[KL_CRANE] > 0.02f) { g_mode(G_PAINT); g_rect(x - 17.0f, hy, 14.0f, 7.0f, 0.2f * kl_st[KL_CRANE]); g_mode(G_MAX); g_line(x - 17.0f, hy, x - 3.0f, hy, 1.0f, 0.7f * kl_st[KL_CRANE]); g_line(x - 17.0f, hy + 7.0f, x - 3.0f, hy + 7.0f, 1.0f, 0.7f * kl_st[KL_CRANE]); g_line(x - 17.0f, hy, x - 17.0f, hy + 7.0f, 1.0f, 0.7f * kl_st[KL_CRANE]); g_line(x - 3.0f, hy, x - 3.0f, hy + 7.0f, 1.0f, 0.7f * kl_st[KL_CRANE]); } }
-        g_disc(x + 8.0f, 61.0f, 1.2f, 0.5f + 0.5f * sin_turns(t * 0.5f + (f32)j * 0.5f));
+    { f32 sa = 1.0f - 0.85f * kl_st[KL_SIGNZ], cr = kl_st[KL_CRN];
+      g_dim(sa);
+      tw_land(HILL, 8, 110.0f, 0.035f);
+      g_poly(HILL, 8, 0, 1.2f, 0.5f);
+      for (j = 0; j < 2; j++) {
+          f32 x = 172.0f + (f32)j * 36.0f;
+          if (cr > 0.5f) continue;
+          kl_crane(x, 106.0f, 1.0f - cr, 10.0f + 3.0f * sin_turns(t * 0.05f + (f32)j * 0.4f) + kl_st[KL_CRANE] * (12.0f + 9.0f * sin_turns(t * 0.11f + (f32)j * 0.5f)), kl_st[KL_CRANE], 0.0f, 1.0f);
+          g_disc(x + 8.0f, 61.0f, 1.2f, 0.5f + 0.5f * sin_turns(t * 0.5f + (f32)j * 0.5f));
+      }
+      if (cr > 0.02f) {                    /* HULL: cranes right across the port, boxes going up and down to the notes */
+          for (j = 0; j < 5; j++) {
+              f32 x = 96.0f + (f32)j * 29.0f, s = 1.05f + 0.1f * (f32)(j & 1), q = 0.0f;
+              for (i = 0; i < NVOICE; i++) if (vis->v[i].on && (int)(tw_pf(vis->v[i].pitch) * 6.99f) == j) q = 1.0f;
+              kl_bx[j] += ((q > 0.5f ? 2.0f : 26.0f + 6.0f * sin_turns(t * 0.07f + (f32)j * 0.3f)) - kl_bx[j]) * minf(1.0f, dt * 2.5f);
+              kl_crane(x, 104.0f + 2.0f * (f32)(j & 1), s, kl_bx[j], 1.0f, 0.0f, cr);
+          }
+          for (j = 0; j < 6; j++) {        /* the stacks of boxes on the quay, clear of the sign */
+              int k, nh = 1 + (int)(3.0f * twh(8400U + (uint32_t)j));
+              for (k = 0; k < nh; k++) { f32 x = 84.0f + (f32)j * 26.0f, y = 99.0f - (f32)k * 7.0f; g_mode(G_PAINT); g_rect(x, y, 22.0f, 6.0f, 0.12f * cr); g_mode(G_MAX); g_line(x, y, x + 22.0f, y, 0.9f, 0.5f * cr); }
+          }
+      }
+      for (j = 0; j < 5; j++) { g_mode(G_PAINT); g_rect(118.0f + (f32)j * 10.0f, 98.0f - (f32)((j * 7) % 3) * 4.0f, 9.0f, 8.0f + (f32)((j * 7) % 3) * 4.0f, 0.12f * (1.0f - cr)); g_mode(G_MAX); }
+      g_dim(1.0f);
     }
-    for (j = 0; j < 5; j++) { g_mode(G_PAINT); g_rect(118.0f + (f32)j * 10.0f, 98.0f - (f32)((j * 7) % 3) * 4.0f, 9.0f, 8.0f + (f32)((j * 7) % 3) * 4.0f, 0.12f); g_mode(G_MAX); }
     g_line(0.0f, 106.0f, 240.0f, 106.0f, 1.2f, 0.5f);
     /* the black water, as high as DEPTH puts it */
     g_mode(G_PAINT); g_rect(0.0f, wl, 240.0f, 240.0f - wl, 0.0f); g_mode(G_MAX);
     g_line(0.0f, wl, 240.0f, wl, 1.0f, 0.55f);
+    if (kl_st[KL_MIR] > 0.02f) {          /* TIDE: the hill, the sign and the cranes upside down in the still water */
+        f32 m = kl_st[KL_MIR], ax = wl, rp[16], wob = 1.5f * sin_turns(t * 0.3f);
+        for (j = 0; j < 8; j++) { rp[j * 2] = HILL[j * 2] + wob * sin_turns((f32)j * 0.4f + t * 0.2f); rp[j * 2 + 1] = 2.0f * ax - HILL[j * 2 + 1] + (wl - 106.0f) * 0.0f; }
+        g_poly(rp, 8, 0, 1.0f, 0.35f * m);
+        for (j = 0; j < 2; j++) kl_crane(172.0f + (f32)j * 36.0f + wob, 106.0f, 1.0f, 10.0f, 0.0f, ax, 0.45f * m);
+        for (j = 0; j < 9; j++) {          /* the sign, letters standing on their heads, broken by the ripples */
+            f32 y = 2.0f * ax - 74.0f + (f32)(j - 4) * 0.0f, x0 = 17.0f + (f32)j * 6.4f;
+            if (j > 6) break;
+            g_line(x0 + wob * (f32)(j & 1), y - 4.0f, x0 + 4.5f + wob * (f32)(j & 1), y + 4.0f, 1.2f, 0.0f);
+        }
+        g_text(17.0f, 2.0f * ax - 80.0f, "KEELUNG", 8.0f, 1.2f, 0.0f, 0);
+        for (i = 0; i < 7; i++) {
+            f32 y = 2.0f * ax - 76.0f + (f32)i * 1.6f, x = 46.0f + 3.0f * sin_turns(t * 0.4f + (f32)i * 0.5f);
+            g_line(x - 29.0f, y, x + 29.0f * (0.7f + 0.3f * twh((uint32_t)(t * 2.0f) + (uint32_t)i)), y, 1.3f, 0.45f * m * (0.6f + 0.4f * sin_turns(t * 0.5f + (f32)i * 0.3f)));
+        }
+        tw_stars(30, 7350U, 96.0f, t, 0.5f * m);
+        for (i = 0; i < 30; i++) {          /* and the stars again, below */
+            f32 h = twh(7350U + (uint32_t)i * 7919U), x = twh(7350U + (uint32_t)i * 104729U + 3U) * 240.0f, y = 16.0f + h * 80.0f;
+            if (2.0f * ax - y < 238.0f) g_disc(x + wob, 2.0f * ax - y, 0.7f, 0.25f * m);
+        }
+    }
     for (i = 0; i < 26; i++) {
         f32 h = twh(8000U + (uint32_t)i), y = wl + 4.0f + (236.0f - wl) * h * h, w = 3.0f + 12.0f * h, x = fractf(twh(8100U + (uint32_t)i) + t * 0.004f * (1.0f + h)) * 260.0f - 10.0f;
         g_line(x - w, y, x + w, y, 1.0f, minf(0.6f, 0.22f * kl_st[KL_RIP] * (0.4f + 0.6f * sin_turns(t * (0.2f + 0.3f * h) + h * 9.0f))));
     }
     if (kl_ship >= 0.0f) {                      /* the ferry */
-        f32 x = -50.0f + 340.0f * kl_ship, y = wl + 9.0f, p[10];
+        f32 q = kl_st[KL_SHS], x = -40.0f * q - 10.0f + (240.0f + 80.0f * q) * kl_ship, y = wl + 9.0f + 22.0f * (q - 1.0f), p[10];
         kl_ship += dt * 0.045f * kl_st[KL_SSPD];
-        if (kl_ship > 1.0f) kl_ship = -1.0f;
-        p[0] = x - 22.0f; p[1] = y - 5.0f; p[2] = x + 24.0f; p[3] = y - 5.0f; p[4] = x + 18.0f; p[5] = y + 1.0f; p[6] = x - 19.0f; p[7] = y + 1.0f;
-        g_mode(G_PAINT); g_fill(p, 4, 0.3f); g_rect(x - 12.0f, y - 11.0f, 24.0f, 6.0f, 0.2f); g_mode(G_MAX);
-        g_poly(p, 4, 1, 1.0f, 0.8f); g_line(x - 12.0f, y - 11.0f, x + 12.0f, y - 11.0f, 1.0f, 0.8f);
-        g_line(x - 2.0f, y - 11.0f, x - 2.0f, y - 16.0f, 2.4f, 0.8f);
-        for (j = 0; j < 4; j++) g_disc(x - 8.0f + (f32)j * 5.5f, y - 8.0f, 1.0f, 0.95f);
-        for (j = 0; j < 3; j++) { f32 u = fractf(t * 0.5f + (f32)j / 3.0f); g_ring(x - 2.0f - u * 10.0f, y - 18.0f - u * 9.0f, 1.5f + u * 3.0f, 0.9f, 0.5f * (1.0f - u)); }
+        if (kl_ship > 1.0f) kl_ship = kl_st[KL_SHIP] > 0.5f ? 0.0f : -1.0f;
+        p[0] = x - 22.0f * q; p[1] = y - 5.0f * q; p[2] = x + 24.0f * q; p[3] = y - 5.0f * q; p[4] = x + 18.0f * q; p[5] = y + 1.0f * q; p[6] = x - 19.0f * q; p[7] = y + 1.0f * q;
+        g_mode(G_PAINT); g_fill(p, 4, 0.3f); g_rect(x - 12.0f * q, y - 11.0f * q, 24.0f * q, 6.0f * q, 0.2f); g_mode(G_MAX);
+        g_poly(p, 4, 1, 1.0f, 0.8f); g_line(x - 12.0f * q, y - 11.0f * q, x + 12.0f * q, y - 11.0f * q, 1.0f, 0.8f);
+        g_line(x - 2.0f * q, y - 11.0f * q, x - 2.0f * q, y - 16.0f * q, 2.4f * q, 0.8f);
+        for (j = 0; j < 4; j++) g_disc(x - 8.0f * q + (f32)j * 5.5f * q, y - 8.0f * q, 1.0f * q, 0.95f);
+        if (q > 2.0f) for (j = 0; j < 12; j++) g_disc(x - 19.0f * q + (f32)j * 3.4f * q, y - 2.2f * q, 0.6f * q, 0.7f);   /* close: the row of portholes */
+        for (j = 0; j < 3; j++) { f32 u = fractf(t * 0.5f + (f32)j / 3.0f); g_ring(x - 2.0f * q - u * 10.0f * q, y - 18.0f * q - u * 9.0f * q, (1.5f + u * 3.0f) * q, 0.9f, 0.5f * (1.0f - u)); }
+        if (q > 2.0f) for (j = 0; j < 3; j++) { f32 u = fractf(t * 0.35f + (f32)j / 3.0f); g_arc(x - 2.0f * q, y - 16.0f * q, 10.0f + 50.0f * u, 0.55f, 0.95f, 1.2f, 0.5f * (1.0f - u) * (q - 2.0f)); }   /* the horn */
     }
     /* the water lanterns: paper houses with a flame in them, going out on the tide */
     for (i = 0; i < KLN; i++) {
@@ -1846,6 +1918,24 @@ SMALL void tw_keelung_draw(const Vis *vis)
             g_line(x - w + sh * (f32)j * 0.6f, yy, x + w + sh * (f32)j * 0.6f, yy, 1.1f, a * fl * 0.5f * (1.0f - (f32)j * 0.15f) * (0.6f + 0.4f * sin_turns(t * 0.8f + (f32)j * 0.3f)));
         }
     }
+    if (kl_st[KL_GRID] > 0.02f) {        /* CHANT: the harbour covered with them, row behind row out to the line */
+        f32 gq = kl_st[KL_GRID];
+        for (j = 5; j >= 0; j--) {
+            f32 v = (f32)j / 5.0f, y = wl + 8.0f + (232.0f - wl - 8.0f) * v * v, s = 0.35f + 0.85f * v, n = 5.0f + (5.0f - (f32)j) * 2.0f;
+            int k, nn = (int)n;
+            for (k = 0; k < nn; k++) {
+                f32 u = ((f32)k + 0.5f + 0.4f * (f32)(j & 1)) / n, x = 120.0f + (u - 0.5f) * (120.0f + 140.0f * v) + 3.0f * sin_turns(t * 0.11f + (f32)(k + j * 7) * 0.31f);
+                f32 lit = 0.0f; int vv;
+                for (vv = 0; vv < NVOICE; vv++) if (vis->v[vv].on && absf(tw_pf(vis->v[vv].pitch) - u) < 0.6f / n) lit = 1.0f;
+                kl_house(x, y + 1.5f * s * sin_turns(t * 0.3f + (f32)k * 0.4f), s, gq * (0.55f + 0.45f * v), 0.6f + 0.4f * sin_turns(t * 1.7f + (f32)(k * 3 + j)) + lit, 0.0f);
+            }
+        }
+    }
+    if (kl_st[KL_BIGL] > 0.02f) {        /* BUOY: one, as big as a house, riding the swell */
+        f32 bq = kl_st[KL_BIGL], y = wl + 70.0f + 6.0f * sin_turns(t * 0.37f), x = 120.0f + 8.0f * sin_turns(t * 0.11f), fl = 0.8f + 0.2f * sin_turns(t * 1.9f) + 0.5f * lev;
+        kl_house(x, y, 5.0f * bq, bq, fl, 2.0f * sin_turns(t * 2.3f));
+        for (j = 1; j < 9; j++) { f32 yy = y + (f32)j * 6.0f, w = (36.0f - (f32)j * 3.5f); g_line(x - w, yy, x + w, yy, 1.4f, bq * fl * 0.4f * (1.0f - (f32)j * 0.1f) * (0.6f + 0.4f * sin_turns(t * 0.8f + (f32)j * 0.3f))); }
+    }
     /* rain, always; fog that takes strips of the picture away */
     for (i = 0; i < 84; i++) {
         f32 h = twh(8200U + (uint32_t)i), y = fractf(twh(8300U + (uint32_t)i) + t * (1.2f + 0.7f * h)) * 262.0f - 12.0f, x = h * 290.0f - y * 0.22f, on = sat(30.0f * kl_st[KL_RAIN] - (f32)i);
@@ -1865,8 +1955,18 @@ SMALL void tw_keelung_draw(const Vis *vis)
             f32 y = wl + 4.0f + (f32)i * 2.6f, w = 30.0f * (1.0f - (f32)i / 16.0f), x = 48.0f + 5.0f * sin_turns(t * 0.3f + (f32)i * 0.21f);
             g_line(x - w, y, x + w * (0.6f + 0.4f * twh((uint32_t)(t * 3.0f) + (uint32_t)i)), y, 1.2f, 0.35f * kl_st[KL_NIGHT] * (1.0f - (f32)i / 15.0f));
         }
-    g_text(17.0f, 70.0f, "KEELUNG", 8.0f, 1.3f, 0.6f + 0.4f * kl_sign + 0.1f * sin_turns(t * 0.21f), 0);
-    g_line(22.0f, 80.0f, 22.0f, 84.0f, 1.0f, 0.5f); g_line(70.0f, 80.0f, 70.0f, 84.0f, 1.0f, 0.5f);
+    g_text(17.0f, 70.0f, "KEELUNG", 8.0f, 1.3f, (0.6f + 0.4f * kl_sign + 0.1f * sin_turns(t * 0.21f)) * (1.0f - kl_st[KL_SIGNZ]), 0);
+    g_line(22.0f, 80.0f, 22.0f, 84.0f, 1.0f, 0.5f * (1.0f - kl_st[KL_SIGNZ])); g_line(70.0f, 80.0f, 70.0f, 84.0f, 1.0f, 0.5f * (1.0f - kl_st[KL_SIGNZ]));
+    if (kl_st[KL_SIGNZ] > 0.02f) {       /* RAIN: the sign, huge, on its two legs, rain running down the letters */
+        f32 z = kl_st[KL_SIGNZ], sz = 31.0f, w = g_text_w("KEELUNG", sz), x0 = 120.0f - w * 0.5f, y0 = 58.0f;
+        g_mode(G_PAINT); g_rect(x0 - 6.0f, y0 - 6.0f, w + 12.0f, sz + 12.0f, 0.03f * z); g_mode(G_MAX);
+        g_text(120.0f, y0, "KEELUNG", sz, 3.0f, z * (0.7f + 0.3f * kl_sign + 0.06f * sin_turns(t * 0.21f)), 1);
+        g_line(x0 + 10.0f, y0 + sz + 6.0f, x0 + 10.0f, y0 + sz + 40.0f, 2.2f, 0.6f * z); g_line(x0 + w - 10.0f, y0 + sz + 6.0f, x0 + w - 10.0f, y0 + sz + 40.0f, 2.2f, 0.6f * z);
+        for (i = 0; i < 16; i++) {           /* drops gathering on the letters and running off */
+            f32 h = twh(8500U + (uint32_t)i), u = fractf(t * (0.25f + 0.2f * h) + h), x = x0 + w * h;
+            g_line(x, y0 + sz + 2.0f + 40.0f * u * u, x, y0 + sz + 6.0f + 40.0f * u * u, 1.2f, 0.7f * z * (1.0f - u));
+        }
+    }
 }
 
 /* =========================================================================================================
