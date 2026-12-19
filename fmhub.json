@@ -3,6 +3,7 @@
   "displayname": "TA1WAN",
   "author": "Mr. TRUE / REAL TALK COMPANY",
   "kinds": ["synth"],
+  "image": "docs/img/ta1wan.png",
   "color": "#28EB32",
   "sounds": "CC0: Versilian VCSL (recordings shaped in Ableton); h1's CC0 drum hits; OLD DIGGA library kits (CC0 and CC BY 4.0, credited in the README)"
 }
