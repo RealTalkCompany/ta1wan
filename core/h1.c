@@ -244,6 +244,9 @@ SMALL int h1_state_load(const void *blob, uint32_t size)
         if (i < NINST)
             inst_default(i);
     }
+    for (i = 0; i < NINST; i++)                  /* 台灣之聲: each station's colour always comes from the firmware */
+        for (n = 0; n < 3u; n++)
+            st.ink[i][n] = insts[i]->ink[n];
     opt_unpack();                                /* (0.3.0 and before kept zeros there: every setting as it was) */
     st.ninst = NINST;
     st.version = H1_VERSION;
