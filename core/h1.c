@@ -245,6 +245,16 @@ SMALL int h1_state_load(const void *blob, uint32_t size)
             inst_default(i);
     }
     opt_unpack();                                /* (0.3.0 and before kept zeros there: every setting as it was) */
+    /* (台灣之聲) A state saved by h1 itself, or by anything that is not this firmware, has h1's inks and the
+     * knobs h1's sounds were set with: here every instrument is another place and another sound. Its inks and
+     * its knobs start as new; the loop, the steps and the layers (each with its own settings) are kept as they
+     * are. Ours is known by its inks: they are all this firmware's own. */
+    for (i = 0, j = 0; i < NINST; i++)
+        if (st.ink[i][0] != insts[i]->ink[0] || st.ink[i][1] != insts[i]->ink[1] || st.ink[i][2] != insts[i]->ink[2])
+            j++;
+    if (j > NINST / 2)
+        for (i = 0; i < NINST; i++)
+            inst_default(i);
     st.ninst = NINST;
     st.version = H1_VERSION;
     if (st.inst >= NINST) st.inst = 0;
