@@ -1817,7 +1817,7 @@ static const f32 JFS[8][JF_NS] = {
     /* FOG: one line of them down the middle of the stair, coming at you out of the mountain fog */
     /* FOG      */ {0.6f, 0.0f, 0.2f, 0.55f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.6f, 1,0,0},
     /* MUSICBOX: they line up as a staircase of their own and hop it one after another, like a music box drum */
-    /* MUSICBOX */ {0.5f, 0.0f, 0.0f, 0.0f, 0.15f, 0.0f, 1.0f, 1.6f, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.4f, 0.6f,0,0},
+    /* MUSICBOX */ {0.5f, 0.0f, 0.0f, 0.0f, 0.15f, 0.0f, 1.0f, 1.6f, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.08f, 0,0,0},
     /* OLDTOWN: they come down low in a row and the cats of the old mining town sit under every one */
     /* OLDTOWN  */ {0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f, 0.4f, 1.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.7f, 1,0,0},
 };
