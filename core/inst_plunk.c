@@ -555,25 +555,25 @@ static void mz_bearer(f32 x, f32 sh, f32 ph, f32 a)
  * with the whole town running after it; the lanterns make a tunnel; the road fills with pilgrims; the street
  * lies down for her to pass over; the chair smears like a worn tape. */
 enum { MZ_SC, MZ_OY, MZ_WALK, MZ_LANT, MZ_CHASE, MZ_SMOKE, MZ_CROWD, MZ_CRACK, MZ_WIND, MZ_WOW, MZ_DAWN, MZ_KNEEL, MZ_ROPE,
-       MZ_RUN, MZ_GHOST, MZ_LINE, MZ_TUNNEL, MZ_CRAWL, MZ_FLAG, MZ_NS };
+       MZ_RUN, MZ_GHOST, MZ_LINE, MZ_TUNNEL, MZ_CRAWL, MZ_FLAG, MZ_TRIO, MZ_TOP, MZ_NS };
 static const f32 MZS[8][MZ_NS] = {
     /*            sc    oy      walk  lant  chase smoke crowd crack wind  wow   dawn  kneel rope  run   ghost line  tunnel crawl flag */
     /* TEMPLE: midnight, she sets out from the temple, lanterns and incense */
-    /* TEMPLE */ {1.0f,  0.0f,  1.0f, 0.4f, 0.0f, 1.2f, 0.6f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* TEMPLE */ {1.0f,  0.0f,  1.0f, 0.4f, 0.0f, 1.2f, 0.6f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0,0},
     /* HANDS: the pink supercar: the chair tears off across the screen and the whole town runs after it */
-    /* HANDS  */ {0.55f, 50.0f, 3.0f, 0.0f, 0.0f, 0.3f, 0.0f, 0.2f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* HANDS  */ {0.55f, 50.0f, 3.0f, 0.0f, 0.0f, 0.3f, 0.0f, 0.2f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0,0},
     /* HALL: right up close: her face fills the frame, the bead curtain swaying before it */
-    /* HALL   */ {3.1f, -12.0f, 0.3f, 0.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* SHOP: down the old street under a tunnel of lanterns going off into the distance */
-    /* SHOP   */ {0.6f, 40.0f, 0.6f, 0.9f, 0.0f, 0.4f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+    /* HALL   */ {3.1f, -12.0f, 0.3f, 0.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0,0},
+    /* SHOP: from high above: the whole procession winding through the fields, she a pink spark at the head of it */
+    /* SHOP   */ {0.6f, 40.0f, 0.6f, 0.9f, 0.0f, 0.4f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0,1},
     /* CHIME: the flags and lanterns go ahead in one long line out of the distance, she comes last */
-    /* CHIME  */ {0.5f, 56.0f, 0.9f, 0.0f, 1.0f, 0.3f, 0.0f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* TAPE: she rocks slow and smears into ghosts of herself, like a stretched tape */
-    /* TAPE   */ {1.0f,  0.0f,  0.7f, 0.15f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* CHIME  */ {0.5f, 56.0f, 0.9f, 0.0f, 1.0f, 0.3f, 0.0f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0,0},
+    /* TAPE: 會香: three chairs from three temples meet in the street and bow to each other */
+    /* TAPE   */ {1.0f,  0.0f,  0.7f, 0.15f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1,0},
     /* TINY: dawn on the coast road, the chair far off and the road behind it full of pilgrims */
-    /* TINY   */ {0.4f, 32.0f, 1.3f, 0.0f, 0.0f, 0.2f, 0.0f, 0.0f, 0.3f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* TINY   */ {0.4f, 32.0f, 1.3f, 0.0f, 0.0f, 0.2f, 0.0f, 0.0f, 0.3f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0,0},
     /* DICE: 鑽轎腳: the street lies down in rows and she is carried over them, crackers going */
-    /* DICE   */ {0.8f, -22.0f, 0.5f, 0.2f, 0.0f, 0.6f, 0.0f, 1.4f, 0.1f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},
+    /* DICE   */ {0.8f, -22.0f, 0.5f, 0.2f, 0.0f, 0.6f, 0.0f, 1.4f, 0.1f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0,0},
 };
 static f32 mz_h(uint32_t n) { n ^= n >> 16; n *= 0x7feb352dU; n ^= n >> 15; n *= 0x846ca68bU; n ^= n >> 16; return (f32)(n & 0xffffff) * (1.0f / 16777216.0f); }
 static f32 mz_st[MZ_NS], mz_rx, mz_rdir = 1.0f, mz_chline;
@@ -731,6 +731,18 @@ static SMALL void mazu_draw(const Vis *vis)
             if (i % 4 == 0) { g_line(x + 2.0f * s, y - 14.0f * s, x + 3.0f * s, y - 30.0f * s, 1.0f, a); g_disc(x + 3.0f * s, y - 31.0f * s, 1.6f * s, a); }   /* the incense sticks they carry */
         }
     }
+    if (mz_st[MZ_TOP] > 0.02f) {        /* SHOP: seen from high above, the road winding through the fields, packed with people */
+        f32 tq = mz_st[MZ_TOP], rd[2 * 24];
+        for (i = 0; i < 24; i++) { f32 u = (f32)i / 23.0f; rd[2 * i] = 120.0f + 84.0f * sin_turns(u * 1.25f + 0.08f); rd[2 * i + 1] = 20.0f + 214.0f * u; }
+        g_poly(rd, 24, 0, 18.0f, 0.07f * tq);
+        g_poly(rd, 24, 0, 1.0f, 0.25f * tq);
+        for (i = 0; i < 6; i++) { f32 y = 30.0f + (f32)i * 36.0f; g_line(0.0f, y, 36.0f, y + 6.0f, 1.0f, 0.12f * tq); g_line(204.0f, y + 10.0f, 240.0f, y + 4.0f, 1.0f, 0.12f * tq); }   /* the field edges */
+        for (i = 0; i < 150; i++) {
+            f32 u = fractf(0.1f + mz_h(12300U + (uint32_t)i) * 0.9f - t * 0.004f), x = 120.0f + 84.0f * sin_turns(u * 1.25f + 0.08f) + (mz_h(12310U + (uint32_t)i) - 0.5f) * 13.0f, y = 20.0f + 214.0f * u + (mz_h(12320U + (uint32_t)i) - 0.5f) * 6.0f;
+            if (u < 0.1f) continue;
+            g_disc(x, y, 1.1f, tq * (0.45f + 0.4f * mz_h(12330U + (uint32_t)i)));
+        }
+    }
     /* HANDS: the chair races off one way, then the other; the whole town runs after it */
     if (mz_st[MZ_RUN] > 0.02f) {
         mz_rx += mz_rdir * dt * (40.0f + 40.0f * lit) * mz_st[MZ_RUN];
@@ -753,12 +765,21 @@ static SMALL void mazu_draw(const Vis *vis)
         }
     }
     /* the chair. Everything from here to the poles hangs off the bearers' shoulders. */
-  { int gk, ngh = mz_st[MZ_GHOST] > 0.02f ? 3 : 0; f32 ox0 = ox;
+  { int gk, ngh = mz_st[MZ_GHOST] > 0.02f ? 3 : mz_st[MZ_TRIO] > 0.02f ? 2 : 0; f32 ox0 = ox, sc0 = sc, tr = mz_st[MZ_TRIO], tp = mz_st[MZ_TOP];
    for (gk = ngh; gk >= 0; gk--) {
+    f32 oyx = 0.0f;
     ox = ox0 + (f32)gk * 16.0f * mz_st[MZ_GHOST] * sin_turns(t * 0.33f - 0.06f * (f32)gk);
-    g_dim(gk ? 0.22f + 0.12f * (f32)(3 - gk) : 1.0f);
-    oy = 124.0f + mz_st[MZ_OY] + mz_bob * 0.16f + (1.2f + 1.2f * maxf(0.0f, mz_st[MZ_WALK] - 1.0f)) * sin_turns(mz_walk);
-    g_glow(ox, oy, 74.0f, 0.1f + 0.16f * lit + 0.3f * mz_halo);
+    sc = sc0;
+    if (tr > 0.02f) {   /* TAPE: 會香: the two visiting chairs stand back either side, bowing in turn */
+        f32 bw = gk ? 0.5f + 0.5f * sin_turns(t * 0.12f + (f32)gk * 0.5f) : 0.0f;
+        ox = lerpf(ox, gk == 0 ? 120.0f : gk == 1 ? 50.0f : 190.0f, tr);
+        sc = sc0 * lerpf(1.0f, gk ? 0.5f : 0.66f, tr);
+        oyx = tr * (gk ? -34.0f + 5.0f * bw : 30.0f);
+    }
+    if (tp > 0.02f) { ox = lerpf(ox, 120.0f + 84.0f * sin_turns(0.1f * 1.25f + 0.08f), tp); sc = sc0 * (1.0f - 0.92f * tp); oyx = tp * (41.0f - 124.0f - mz_st[MZ_OY]); }   /* SHOP: shrinks to the spark at the head of the line */
+    g_dim(gk && tr < 0.02f ? 0.22f + 0.12f * (f32)(3 - gk) : 1.0f);
+    oy = 124.0f + mz_st[MZ_OY] + oyx + mz_bob * 0.16f + (1.2f + 1.2f * maxf(0.0f, mz_st[MZ_WALK] - 1.0f)) * sin_turns(mz_walk);
+    g_glow(ox, oy, 74.0f * maxf(0.2f, sc / maxf(sc0, 0.01f)), 0.1f + 0.16f * lit + 0.3f * mz_halo + 0.3f * tp);
     if (mz_halo > 0.02f)
         for (j = 0; j < 3; j++)
             g_ring(ox, oy, 66.0f + (1.0f - mz_halo + (f32)j * 0.2f) * 70.0f, 1.4f, mz_halo * (0.7f - 0.2f * (f32)j));
@@ -807,10 +828,10 @@ static SMALL void mazu_draw(const Vis *vis)
     /* the four who carry her */
     for (i = 0; i < 4; i++) {
         static const f32 BX[4] = {-104.0f, -74.0f, 74.0f, 104.0f};
-        mz_bearer(TX(BX[i], 38.0f), TY(BX[i], 38.0f) + 1.0f, mz_walk * 0.5f + (f32)i * 0.27f, 0.95f);
+        if (tp < 0.6f) mz_bearer(TX(BX[i], 38.0f), TY(BX[i], 38.0f) + 1.0f, mz_walk * 0.5f + (f32)i * 0.27f, 0.95f * (1.0f - tp / 0.6f));
     }
    }
-   g_dim(1.0f); ox = ox0; }
+   g_dim(1.0f); ox = ox0; sc = sc0; }
 #undef TX
 #undef TY
 #undef TPOLY
