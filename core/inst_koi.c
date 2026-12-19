@@ -738,17 +738,25 @@ static void frog_one(f32 cx, f32 by, f32 s, const Frog *f, f32 a, f32 t, int i)
 }
 
 /* SUN MOON's eight sounds re-make the same night on the lake: where the moon is, the water level, reeds, fireflies, the frogs */
-enum { SM_MX, SM_MY, SM_MR, SM_WATER, SM_FIRE, SM_REED, SM_STARS, SM_HALO, SM_CHORUS, SM_RIPW, SM_PAG, SM_NS };
+enum { SM_MX, SM_MY, SM_MR, SM_WATER, SM_FIRE, SM_REED, SM_STARS, SM_HALO, SM_CHORUS, SM_RIPW, SM_PAG, SM_ROW, SM_SUN, SM_RAIN, SM_NS };
 static const f32 SMS[8][SM_NS] = {
-    /*            mx      my     mr    water   fire  reed  stars halo  chorus ripw pag */
-    /* BAMBOO */ {190.0f, 46.0f, 1.0f,  0.0f,  1.0f, 1.8f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f},
-    /* WOOD   */ {196.0f, 40.0f, 0.9f,  0.0f,  2.4f, 1.2f, 0.8f, 0.0f, 0.0f, 1.0f, 0.0f},
-    /* FROG   */ {190.0f, 46.0f, 1.0f,  0.05f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f},
-    /* DROP   */ {184.0f, 52.0f, 1.0f, -0.15f, 0.6f, 1.0f, 1.0f, 0.0f, 0.0f, 1.4f, 0.0f},
-    /* STONE  */ {200.0f, 30.0f, 0.75f, 0.0f, 0.4f, 0.9f, 2.0f, 0.0f, 0.0f, 0.8f, 0.0f},
-    /* BELL   */ { 62.0f, 44.0f, 0.95f, 0.0f, 0.8f, 1.0f, 1.0f, 2.0f, 0.0f, 1.0f, 1.0f},
-    /* LAKE   */ {178.0f, 58.0f, 1.0f,  0.25f, 0.8f, 0.8f, 0.8f, 0.0f, 0.0f, 1.6f, 0.0f},
-    /* MOON   */ {190.0f, 62.0f, 1.55f,  0.0f,  0.5f, 1.0f, 0.4f, 1.0f, 0.0f, 1.0f, 0.3f},
+    /*            mx      my     mr    water   fire  reed  stars halo  chorus ripw pag   row   sun   rain */
+    /* BAMBOO: a still night, the nine frogs on their heap, fireflies in the reeds */
+    /* BAMBOO */ {190.0f, 46.0f, 1.0f,  0.0f,  1.6f, 1.6f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* WOOD: first light, the sun coming up over the hills and mist lying on the lake */
+    /* WOOD   */ { 176.0f, 82.0f, 1.1f, 0.05f, 0.0f, 1.2f, 0.1f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f},
+    /* FROG: they climb down and line up along the water to sing */
+    /* FROG   */ {196.0f, 40.0f, 0.8f,  0.0f,  1.0f, 0.8f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+    /* DROP: a dry year, the lake drops and the whole heap stands out of it */
+    /* DROP   */ {184.0f, 52.0f, 1.0f, -0.35f, 0.6f, 0.6f, 1.0f, 0.0f, 0.0f, 1.4f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* STONE: typhoon rain, the lake rises and only the top frogs keep their heads out */
+    /* STONE  */ {200.0f, 30.0f, 0.6f,  0.55f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* BELL: the moon over the pagoda, its lamps lit */
+    /* BELL   */ { 62.0f, 44.0f, 0.95f, 0.0f, 0.8f, 1.0f, 1.0f, 2.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* LAKE: high water, calm, the moon long in it */
+    /* LAKE   */ {150.0f, 64.0f, 1.0f,  0.25f, 0.8f, 0.8f, 0.8f, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* MOON: a huge moon behind the heap */
+    /* MOON   */ {150.0f, 70.0f, 2.2f,  0.0f,  0.5f, 1.0f, 0.4f, 1.0f, 0.0f, 1.0f, 0.3f, 0.0f, 0.0f, 0.0f},
 };
 static f32 sm_st[SM_NS];
 static SMALL void sunmoon_draw(const Vis *vis)
@@ -816,9 +824,13 @@ static SMALL void sunmoon_draw(const Vis *vis)
     }
     {
         f32 mx = sm_st[SM_MX], my = sm_st[SM_MY], mr = (19.0f + 2.0f * lev) * sm_st[SM_MR];
+        if (sm_st[SM_SUN] > 0.02f) {   /* WOOD: it is the sun this time, rays and all */
+            for (j = 0; j < 16; j++) { f32 a = (f32)j / 16.0f + t * 0.01f; g_line(mx + cos_turns(a) * (mr + 4.0f), my + sin_turns(a) * (mr + 4.0f), mx + cos_turns(a) * (mr + 14.0f + 6.0f * sin_turns(t * 0.2f + (f32)j * 0.4f)), my + sin_turns(a) * (mr + 14.0f + 6.0f * sin_turns(t * 0.2f + (f32)j * 0.4f)), 1.0f, 0.5f * sm_st[SM_SUN]); }
+            g_glow(mx, my, mr * 3.5f, 0.35f * sm_st[SM_SUN]);
+        }
         g_disc(mx, my, mr, 0.9f);
         g_mode(G_PAINT);
-        g_disc(mx - 6.0f * sm_st[SM_MR], my - 4.0f * sm_st[SM_MR], 4.5f * sm_st[SM_MR], 0.62f); g_disc(mx + 7.0f * sm_st[SM_MR], my + 5.0f * sm_st[SM_MR], 3.2f * sm_st[SM_MR], 0.66f); g_disc(mx + 3.0f * sm_st[SM_MR], my - 9.0f * sm_st[SM_MR], 2.0f * sm_st[SM_MR], 0.7f);
+        if (sm_st[SM_SUN] < 0.98f) { f32 cr = 0.62f + 0.28f * sm_st[SM_SUN]; g_disc(mx - 6.0f * sm_st[SM_MR], my - 4.0f * sm_st[SM_MR], 4.5f * sm_st[SM_MR], cr); g_disc(mx + 7.0f * sm_st[SM_MR], my + 5.0f * sm_st[SM_MR], 3.2f * sm_st[SM_MR], cr + 0.04f); g_disc(mx + 3.0f * sm_st[SM_MR], my - 9.0f * sm_st[SM_MR], 2.0f * sm_st[SM_MR], cr + 0.08f); }
         g_mode(G_MAX);
         for (j = 0; j < 1 + (int)(ripple * 2.99f + sm_st[SM_HALO]); j++)
             g_ring(mx, my, mr + 6.0f + (f32)j * 6.0f + 1.5f * sin_turns(t * 0.1f + (f32)j * 0.2f), 1.0f, 0.34f - 0.09f * (f32)j);
@@ -828,6 +840,11 @@ static SMALL void sunmoon_draw(const Vis *vis)
             if (yy < 238.0f) g_line(mx - hw + wb, yy, mx + hw + wb, yy, 1.5f, 0.5f - 0.07f * (f32)j);
         }
     }
+    if (sm_st[SM_RAIN] > 0.02f)   /* STONE: typhoon rain on the lake */
+        for (i = 0; i < 70; i++) {
+            f32 h = hsh((uint32_t)i + 300u), yy = fractf(hsh((uint32_t)i + 400u) + t * (0.6f + 0.4f * h)) * 250.0f - 8.0f, xx = h * 270.0f - yy * 0.25f;
+            g_line(xx, yy, xx - 2.0f, yy + 8.0f, 0.9f, 0.3f * sm_st[SM_RAIN]);
+        }
     /* the hills across the water, and the pagoda on one of them */
     g_poly(RID, 10, 0, 1.2f, 0.42f);
     g_poly(RID2, 7, 0, 1.0f, 0.22f);
@@ -846,7 +863,10 @@ static SMALL void sunmoon_draw(const Vis *vis)
         for (j = 0; j <= i; j++) lift += fg[j].z * (j == i ? 1.0f : 0.45f);   /* whoever calls shoves all those above it */
         under = sat((by[i] - 7.0f * sc[i] - wy) * (1.0f / (10.0f * sc[i])) + 0.5f);
         a = 1.0f - 0.66f * under;
-        frog_one(120.0f + ((i & 1) ? 3.4f : -3.4f) * sc[i], by[i] + lift, sc[i], &fg[i], a, t, i);
+        {   /* FROG: off the heap and into a line along the water, low notes on the left */
+            f32 rw = sm_st[SM_ROW], rs = lerpf(sc[i], 0.8f, rw), rx = 22.0f + (f32)(NFROG - 1 - i) * 24.5f;
+            frog_one(lerpf(120.0f + ((i & 1) ? 3.4f : -3.4f) * sc[i], rx, rw), lerpf(by[i] + lift, wy - 2.0f + fg[i].z * 1.4f - 3.0f * (f32)((NFROG - 1 - i) & 1), rw), rs, &fg[i], lerpf(a, 1.0f, rw), t, i);
+        }
         fr_call[i] = under;
     }
     /* the water: its line, the rings the calls leave on it, what comes up from the ones under it */
@@ -854,6 +874,8 @@ static SMALL void sunmoon_draw(const Vis *vis)
         f32 wl[2 * 31];
         for (j = 0; j < 31; j++) { wl[2 * j] = (f32)j * 8.0f; wl[2 * j + 1] = wy + (0.6f + 1.6f * ripple) * sin_turns(t * 0.25f + (f32)j * 0.09f); }
         g_poly(wl, 31, 0, 1.5f, 0.9f);
+        if (sm_st[SM_SUN] > 0.02f)   /* WOOD: morning mist lying on the water */
+            for (j = 0; j < 5; j++) { f32 xx = fractf(t * (0.01f + 0.004f * (f32)j) + (f32)j * 0.31f) * 360.0f - 60.0f, yy = wy - 6.0f - (f32)j * 7.0f; g_line(xx - 70.0f, yy, xx + 70.0f, yy + 2.0f, 9.0f, 0.09f * sm_st[SM_SUN]); g_line(xx - 220.0f, yy + 3.0f, xx - 120.0f, yy + 2.0f, 7.0f, 0.07f * sm_st[SM_SUN]); }
         for (i = 0; i < 9; i++) {
             f32 yy = wy + 5.0f + (f32)i * 7.0f, x = fractf(hsh((uint32_t)i + 60u) + t * 0.012f * (1.0f + (f32)(i & 3))) * 260.0f - 10.0f;
             if (yy < 238.0f) g_line(x, yy, x + 12.0f + 14.0f * hsh((uint32_t)i + 70u), yy, 1.0f, 0.3f);
