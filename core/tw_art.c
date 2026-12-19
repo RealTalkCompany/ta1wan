@@ -936,17 +936,25 @@ static void lq_bub(f32 x, f32 y, f32 r, uint32_t *rng)
 }
 
 /* LIUQIU's eight sounds re-make the same reef: how high and rough the sea, how much light, the coral, the fish, the turtle */
-enum { LQ_WL, LQ_CHOP, LQ_LIGHT, LQ_CORAL, LQ_FISH, LQ_FSPD, LQ_SWAY, LQ_TY, LQ_TSPD, LQ_BUB, LQ_SUN, LQ_SCHOOL, LQ_NS };
+enum { LQ_WL, LQ_CHOP, LQ_LIGHT, LQ_CORAL, LQ_FISH, LQ_FSPD, LQ_SWAY, LQ_TY, LQ_TSPD, LQ_BUB, LQ_SUN, LQ_SCHOOL, LQ_SX, LQ_SY, LQ_SLANT, LQ_VORT, LQ_PLANK, LQ_NS };
 static const f32 LQS[8][LQ_NS] = {
-    /*            wl     chop  light coral fish fspd sway  ty     tspd bub   sun   school */
-    /* LAGOON  */ {  0.0f, 0.3f, 1.6f, 1.0f, 2.0f, 0.8f, 0.6f,   0.0f, 1.0f, 0.0f, 1.2f, 0.0f},
-    /* CORAL   */ {  0.0f, 1.0f, 1.0f, 1.8f, 5.0f, 1.0f, 1.0f,  22.0f, 0.7f, 0.0f, 1.0f, 0.0f},
-    /* CURRENT */ {  0.0f, 1.5f, 0.8f, 1.0f, 8.0f, 2.6f, 3.5f,   0.0f, 1.6f, 0.0f, 1.0f, 1.0f},
-    /* TURTLE  */ {  0.0f, 1.0f, 1.2f, 1.0f, 0.0f, 1.0f, 1.0f, -32.0f, 1.9f, 0.0f, 1.0f, 0.0f},
-    /* SURF    */ { -6.0f, 3.5f, 0.7f, 1.0f, 1.0f, 1.3f, 2.2f,   6.0f, 1.0f, 0.5f, 0.9f, 0.0f},
-    /* SPRAY   */ {  4.0f, 2.5f, 1.3f, 1.0f, 2.0f, 1.0f, 1.4f,   0.0f, 1.0f, 0.3f, 1.6f, 0.0f},
-    /* BUBBLE  */ {  0.0f, 0.8f, 0.9f, 1.0f, 1.0f, 0.8f, 0.8f,   0.0f, 1.0f, 2.2f, 1.0f, 0.0f},
-    /* TRENCH  */ {-50.0f, 0.6f, 0.15f, 0.6f, 1.0f, 0.6f, 0.5f, 24.0f, 0.6f, 0.15f, 0.3f, 0.0f},
+    /*            wl     chop  light coral fish fspd sway  ty     tspd bub   sun   school  sx     sy    slant  vort plank */
+    /* LAGOON: noon in the shallows, the sun right overhead, the whole bottom lit */
+    /* LAGOON  */ { 5.0f, 0.3f, 1.8f, 1.0f, 3.0f, 0.8f, 0.6f, 16.0f, 0.8f, 0.0f, 1.2f, 0.0f, 120.0f, 14.0f, 0.0f, 0.0f, 0.0f},
+    /* CORAL: down on the reef, the coral grows tall and the fish weave through it */
+    /* CORAL   */ {-10.0f, 0.8f, 1.0f, 2.2f, 7.0f, 1.0f, 1.2f, 26.0f, 0.7f, 0.0f, 1.0f, 0.0f, 60.0f, 36.0f, 26.0f, 0.0f, 0.0f},
+    /* CURRENT: a whole school wheels round the turtle */
+    /* CURRENT */ {  0.0f, 1.5f, 0.8f, 0.8f, 16.0f, 2.2f, 3.0f, -6.0f, 0.5f, 0.0f, 1.0f, 0.0f, 52.0f, 34.0f, 40.0f, 1.0f, 0.0f},
+    /* TURTLE: she comes up to breathe, slow, near the surface */
+    /* TURTLE  */ {  0.0f, 0.6f, 1.2f, 0.7f, 0.0f, 1.0f, 0.8f, -52.0f, 1.4f, 0.0f, 1.0f, 0.0f, 90.0f, 30.0f, 10.0f, 0.0f, 0.0f},
+    /* SURF: winter northeast wind, the swell smashes white against Vase Rock */
+    /* SURF    */ { -6.0f, 4.0f, 0.6f, 1.0f, 1.0f, 1.3f, 2.6f, 6.0f, 1.0f, 0.6f, 0.7f, 0.0f, 40.0f, 30.0f, 60.0f, 0.0f, 0.0f},
+    /* SPRAY: sunset behind Vase Rock, long slanting light */
+    /* SPRAY   */ {  4.0f, 1.2f, 1.6f, 1.0f, 2.0f, 1.0f, 1.2f, 0.0f, 1.0f, 0.2f, 1.4f, 0.0f, 184.0f, 60.0f, -80.0f, 0.0f, 0.0f},
+    /* BUBBLE: the night dive, a small moon, the plankton lighting up round every move */
+    /* BUBBLE  */ {  0.0f, 0.6f, 0.1f, 0.9f, 1.0f, 0.6f, 0.6f, 0.0f, 0.7f, 1.2f, 0.35f, 0.0f, 70.0f, 24.0f, 0.0f, 0.0f, 1.0f},
+    /* TRENCH: far down, the surface a line high up and the bubbles the only light */
+    /* TRENCH  */ {-50.0f, 0.6f, 0.15f, 0.6f, 1.0f, 0.6f, 0.5f, 24.0f, 0.6f, 0.15f, 0.3f, 0.0f, 52.0f, 30.0f, 0.0f, 0.0f, 0.4f},
 };
 static f32 lq_st[LQ_NS], lq_bt, lq_fc;
 SMALL void tw_liuqiu_draw(const Vis *vis)
@@ -990,8 +998,8 @@ SMALL void tw_liuqiu_draw(const Vis *vis)
     while (lq_bt >= 1.0f) { lq_bt -= 1.0f; lq_bub(14.0f + 212.0f * rng_f(vis->rng), 228.0f, 1.0f + 2.5f * rng_f(vis->rng), vis->rng); }   /* the sand breathes */
 
     /* above the water: the sun, Vase Rock, the shore */
-    g_glow(52.0f, 40.0f - 12.0f * glow, (30.0f + 20.0f * glow) * (0.7f + 0.3f * lq_st[LQ_SUN]), minf(1.0f, (0.2f + 0.4f * glow) * lq_st[LQ_SUN]));
-    g_disc(52.0f, 40.0f - 12.0f * glow, 7.0f + 4.0f * glow, minf(1.0f, 0.85f * lq_st[LQ_SUN]));
+    g_glow(lq_st[LQ_SX], lq_st[LQ_SY] - 12.0f * glow, (30.0f + 20.0f * glow) * (0.7f + 0.3f * lq_st[LQ_SUN]), minf(1.0f, (0.2f + 0.4f * glow) * lq_st[LQ_SUN]));
+    g_disc(lq_st[LQ_SX], lq_st[LQ_SY] - 12.0f * glow, 7.0f + 4.0f * glow, minf(1.0f, 0.85f * lq_st[LQ_SUN]));
     {
         static const f32 VR[] = {168, 80, 171, 62, 164, 50, 162, 38, 170, 30, 186, 27, 200, 31, 205, 40, 200, 52, 192, 62, 194, 80};
         static const f32 SH[] = {206, 80, 216, 66, 230, 60, 242, 58};
@@ -1004,6 +1012,11 @@ SMALL void tw_liuqiu_draw(const Vis *vis)
         g_line(176.0f, 44.0f, 182.0f, 58.0f, 0.9f, 0.3f); g_line(190.0f, 40.0f, 186.0f, 54.0f, 0.9f, 0.3f);
         g_poly(SH, 4, 0, 1.2f, 0.5f);
     }
+    if (lq_st[LQ_CHOP] > 2.0f)   /* SURF: the swell breaks white against the foot of the rock */
+        for (i = 0; i < 18; i++) {
+            f32 h = twh(5700U + (uint32_t)i), u = fractf(t * (0.5f + 0.3f * h) + h);
+            g_disc(160.0f + 46.0f * h + 14.0f * u * (h - 0.5f), wl - 4.0f - 34.0f * u * (1.0f - u) * 4.0f * (0.5f + h), 1.0f + 1.4f * (1.0f - u), sat(lq_st[LQ_CHOP] - 2.0f) * 0.8f * (1.0f - u));
+        }
     /* the surface, from underneath */
     g_mode(G_PAINT); g_rect(0.0f, wl + 2.0f, 240.0f, 240.0f - wl, 0.022f); g_mode(G_MAX);
     for (j = 0; j < 17; j++) {
@@ -1013,7 +1026,7 @@ SMALL void tw_liuqiu_draw(const Vis *vis)
     g_poly(xy, 17, 0, 1.6f, 0.8f);
     for (i = 0; i < 6; i++) {                    /* the light coming down */
         f32 x = 18.0f + (f32)i * 40.0f + 8.0f * sin_turns(t * 0.04f + (f32)i * 0.3f), a = (0.05f + 0.3f * glow) * lq_st[LQ_LIGHT] * (0.6f + 0.4f * sin_turns(t * 0.11f + (f32)i * 0.37f));
-        g_beam(x, wl + 2.0f, x - 26.0f, wl + 60.0f + 100.0f * glow, 5.0f, 22.0f, a, 0.0f, 0.0f);
+        g_beam(x, wl + 2.0f, x - 26.0f + lq_st[LQ_SLANT], wl + 60.0f + 100.0f * glow, 5.0f, 22.0f, a, 0.0f, 0.0f);
     }
     /* the bottom: sand, coral that sways, weed */
     for (j = 0; j < 17; j++) { xy[j * 2] = (f32)j * 15.0f; xy[j * 2 + 1] = 230.0f + 3.0f * sin_turns((f32)j * 0.13f) + 2.0f * sin_turns((f32)j * 0.31f); }
@@ -1041,11 +1054,22 @@ SMALL void tw_liuqiu_draw(const Vis *vis)
     for (i = 0; i < 16; i++) {
         f32 h = twh(5400U + (uint32_t)i), ph = lq_fc * (0.035f + 0.02f * h * (1.0f - lq_st[LQ_SCHOOL])) + h * 5.0f * (1.0f - 0.9f * lq_st[LQ_SCHOOL]) + (f32)i * 0.012f * lq_st[LQ_SCHOOL];
         f32 x = 120.0f + 105.0f * sin_turns(ph), y = lerpf(112.0f + 80.0f * h, 124.0f + 26.0f * h, lq_st[LQ_SCHOOL]) + 8.0f * sin_turns(ph * 2.3f), dd = cos_turns(ph) > 0.0f ? 1.0f : -1.0f;
+        if (lq_st[LQ_VORT] > 0.01f) {   /* CURRENT: they wheel round her */
+            f32 va = t * 0.12f * lq_st[LQ_FSPD] + (f32)i / 16.0f, vr = 44.0f + 10.0f * sin_turns(t * 0.2f + (f32)i * 0.37f);
+            x = lerpf(x, lq_x + cos_turns(va) * vr * 1.4f, lq_st[LQ_VORT]); y = lerpf(y, lq_y + sin_turns(va) * vr * 0.8f, lq_st[LQ_VORT]);
+            dd = lerpf(dd, -sin_turns(va) > 0.0f ? 1.0f : -1.0f, lq_st[LQ_VORT]);
+        }
         f32 on = sat(3.0f + (f32)held * 2.0f + lq_st[LQ_FISH] - (f32)i);   /* fish come and go one by one */
         if (on <= 0.01f) continue;
         g_line(x - dd * 3.5f, y, x + dd * 3.5f, y, 2.4f, 0.7f * on);
         g_line(x - dd * 3.5f, y, x - dd * 6.5f, y - 2.5f, 1.0f, 0.7f * on); g_line(x - dd * 3.5f, y, x - dd * 6.5f, y + 2.5f, 1.0f, 0.7f * on);
     }
+    if (lq_st[LQ_PLANK] > 0.01f)   /* night: plankton glows where the water moves */
+        for (i = 0; i < 40; i++) {
+            f32 h = twh(5600U + (uint32_t)i), x = fractf(h * 7.0f + t * 0.004f) * 240.0f, y = wl + 10.0f + fractf(h * 13.0f) * (220.0f - wl), dx = x - lq_x, dy = y - lq_y;
+            f32 near = 1.0f / (1.0f + (dx * dx + dy * dy) * (1.0f / 1600.0f)), tw = 0.5f + 0.5f * sin_turns(t * (0.3f + h) + h * 9.0f);
+            g_disc(x, y, 1.0f + 1.4f * near, lq_st[LQ_PLANK] * (0.35f * tw + near * (0.6f + lev)));
+        }
     /* the turtle */
     cx = lq_x; cy = lq_y; d = lq_dir; fl = sin_turns(lq_sw) * 0.7f + lq_str;
     for (i = 0; i < 3; i++)
