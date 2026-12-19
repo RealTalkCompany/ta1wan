@@ -5,6 +5,8 @@ credit owed. They are credited anyway, in docs/SAMPLES.md, which tools/samples/b
 file.
 """
 
+import os
+
 VCSL = "https://raw.githubusercontent.com/sgossner/VCSL/master/"
 SFZ = "https://raw.githubusercontent.com/sfzinstruments/"
 
@@ -13,6 +15,16 @@ LIBRARIES = {
         name="REAL TALK COMPANY: temple procession kit (our own hits; raw material VCSL, shaped with effects in Ableton Live, project FM1_媽祖鑼鼓_v1)",
         by="REAL TALK COMPANY, from Versilian Community Sample Library recordings",
         licence="raw material CC0 1.0; see 取樣素材/來源紀錄.md",
+        url="https://github.com/sgossner/VCSL"),
+    "hengchun": dict(
+        name="REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1)",
+        by="REAL TALK COMPANY, from Versilian Community Sample Library recordings",
+        licence="raw material CC0 1.0; see 取樣素材/恆春/來源紀錄.md",
+        url="https://github.com/sgossner/VCSL"),
+    "yilan": dict(
+        name="REAL TALK COMPANY: Yilan opera band (our own; raw material VCSL, shaped in Ableton Live, project FM1_宜蘭後場_v1)",
+        by="REAL TALK COMPANY, from Versilian Community Sample Library recordings",
+        licence="raw material CC0 1.0; see 取樣素材/宜蘭/來源紀錄.md",
         url="https://github.com/sgossner/VCSL"),
     "odbb": dict(
         name="OLD DIGGA library: BOOM BAP kit (fingerdrum.io by Re: TUNES; from MuldjordKit by Lars Muldjord, DRSKit by DrumGizmo & Jes Eiler, Virtuosity Drums, VCSL)",
@@ -146,39 +158,41 @@ def shanai(n, near):
 #   kind "loop":  the start of a held note and a stretch of it that repeats. Options: attack_ms, loop_ms,
 #                 rate (what it is stored at; 22050 unless the recording is dull enough for less). Each
 #                 source names the MIDI note the recording is near, which settles its octave.
+_TW = os.environ.get("TW_SAMPLES", "/home/user/tw_samples/")
+_NOTE = {"A1": 33, "E2": 40, "A2": 45, "D3": 50, "E3": 52, "A3": 57, "D4": 62, "E4": 64, "A4": 69, "D5": 74, "E5": 76, "A5": 81}
+
+
+def hc(stem, notes):
+    """恆春: a pluck, at the pitches the Mac made of it (the first in the station's folder, the rest in 其他音高/)."""
+    out = []
+    for i, n in enumerate(notes):
+        out.append(("hengchun", _TW + ("恆春/" if i == 0 else "恆春/其他音高/") + f"{stem}_{n}.wav"))
+    return out
+
+
+def yl(stem, note, held):
+    f = _TW + f"宜蘭/{stem}_{'loop' if held else 'shot'}_{note}.wav"
+    return [("yilan", f, _NOTE[note])] if held else [("yilan", f)]
+
+
+# (台灣之聲) 恆春 TWANG and 宜蘭 BARD: every bank is our own, cut from what was made on the Mac.
 BANKS = [
-    ("LUTE", "pluck", "BARD LUTE: a gut-strung lyre, strung here in pairs",
-     dict(ms=100), [cith("e4"), cith("b4"), cith("ab5")]),
-    ("FOLKHARP", "pluck", "BARD HARP: a lever harp",
-     dict(ms=100), [folk("C2"), folk("C3"), folk("C4"), folk("G#4")]),
-    ("PSALTERY", "pluck", "BARD PSALTERY: a psaltery, plucked",
-     dict(ms=100), [psal("A#3", 1), psal("E4", 2), psal("C5", 1)]),
-    ("ORGAN", "loop", "BARD ORGAN: a Renaissance organ's 8-foot pipes",
-     dict(attack_ms=70, loop_ms=110), [organ("C2", 48), organ("C3", 60), organ("C4", 72)]),
-    ("PIPES", "loop", "BARD BAGPIPE, and its drones",
-     dict(attack_ms=35, loop_ms=110), [squid("g4", 55), squid("g5", 67), squid("g6", 79)]),
-    ("SHAWM", "loop", "BARD SHAWM: a shehnai, the shawm's Indian sister",
-     dict(attack_ms=50, loop_ms=130), [shanai("01", 48), shanai("08", 60), shanai("12", 67), shanai("15", 72)]),
-    ("FIDDLE", "loop", "BARD REBEC: an erhu, a two-string spike fiddle",
-     dict(attack_ms=60, loop_ms=150), [erhu("d5", 62), erhu("a5", 69), erhu("d6", 74), erhu("a6", 81)]),
-    ("CELLO", "loop", "BARD GURDY, TWANG BOW and BARD's drone under the strings: a cello",
-     dict(attack_ms=60, loop_ms=150), [cello("C2", 48), cello("A2", 57), cello("C3", 60), cello("A3", 69), cello("C4", 72)]),
-    ("BASSBOW", "loop", "BARD's low drone: a double bass, bowed",
-     dict(attack_ms=40, loop_ms=180, rate=11025), [arco("c2", 36)]),
-    ("CONCERTHARP", "pluck", "TWANG HARP: a concert harp",
-     dict(ms=100), [concert("F2_f1"), concert("G3_f1"), concert("D4_f1"), concert("C5_f1"), concert("D6_f1")]),
-    ("GUITAR_SOFT", "pluck", "TWANG NYLON: an acoustic guitar played softly",
-     dict(ms=100), [shiny("a2", 1), shiny("a3", 1), shiny("a4", 1), shiny("a5", 1)]),
-    ("GUITAR_HARD", "pluck", "TWANG TWELVE: the same guitar played hard, strung here in pairs",
-     dict(ms=100), [shiny("a2", 4), shiny("a3", 4), shiny("a4", 4), shiny("a5", 4)]),
-    ("SITAR", "pluck", "TWANG SITAR",
-     dict(ms=110), [sitar("08"), sitar("15"), sitar("22")]),
-    ("BANJO", "pluck", "TWANG BANJO: a six-string banjo",
-     dict(ms=90), [ganjo("A3"), ganjo("G4"), ganjo("G5"), ganjo("B5")]),
-    ("KOTO", "pluck", "TWANG KOTO: a dan tranh, the koto's Vietnamese sister",
-     dict(ms=100), [tranh("B2"), tranh("F#3"), tranh("C#4")]),
-    ("BASS", "pluck", "TWANG BASS: a double bass, plucked",
-     dict(ms=120), [pizz("a1"), pizz("a2"), pizz("a3")]),
+    ("HC_MOON", "pluck", "恆春 MOON: the moon lute, plain", dict(ms=100), hc("hc01_moonlute", ["A3", "E3", "E4", "A4", "E5"])),
+    ("HC_SOFT", "pluck", "恆春 SOFT: the moon lute, played softly", dict(ms=100), hc("hc02_moonlute_soft", ["A3", "E3", "D4", "A4", "D5"])),
+    ("HC_DOUBLE", "pluck", "恆春 DOUBLE: two strings plucked at once", dict(ms=100), hc("hc03_double", ["A3", "D3", "D4", "A4", "D5"])),
+    ("HC_BUZZ", "pluck", "恆春 BUZZ: a string that buzzes", dict(ms=110), hc("hc04_buzz", ["A3", "E3", "E4", "A4", "E5"])),
+    ("HC_BRIGHT", "pluck", "恆春 BRIGHT: high and hard", dict(ms=90), hc("hc05_bright", ["A4", "D5", "E5", "A5"])),
+    ("HC_ZHENG", "pluck", "恆春 ZHENG: a zither", dict(ms=100), hc("hc06_zheng", ["A3", "E3", "E4", "A4", "E5"])),
+    ("HC_BASS", "pluck", "恆春 BASS: the low strings", dict(ms=120), hc("hc07_bass", ["A2", "A1", "E2", "E3", "A3"])),
+    ("HC_SONG", "pluck", "恆春 SONG: the moon lute for Su-siong-khi", dict(ms=100), hc("hc08_sixiangqi", ["A3", "D3", "E3", "D4", "E4", "A4"])),
+    ("YL_YUEQIN", "pluck", "宜蘭 YUEQIN: the opera band's moon lute", dict(ms=100), yl("yl01_yueqin", "A3", False)),
+    ("YL_YANGQIN", "pluck", "宜蘭 YANGQIN: the hammered dulcimer", dict(ms=100), yl("yl02_yangqin", "A4", False)),
+    ("YL_SANXIAN", "pluck", "宜蘭 SANXIAN: the three-string lute", dict(ms=110), yl("yl08_sanxian", "D3", False)),
+    ("YL_DAGUANG", "loop", "宜蘭 DAGUANG: the big low fiddle", dict(attack_ms=60, loop_ms=150), yl("yl04_daguangxian", "A3", True)),
+    ("YL_KEXIAN", "loop", "宜蘭 KEXIAN: the coconut fiddle", dict(attack_ms=60, loop_ms=150), yl("yl03_kexian", "A4", True)),
+    ("YL_SUONA", "loop", "宜蘭 SUONA: the shawm", dict(attack_ms=50, loop_ms=130), yl("yl06_suona", "A4", True)),
+    ("YL_DIZI", "loop", "宜蘭 DIZI: the side-blown flute", dict(attack_ms=35, loop_ms=110), yl("yl05_dizi", "D5", True)),
+    ("YL_XIAO", "loop", "宜蘭 XIAO: the end-blown flute", dict(attack_ms=50, loop_ms=130), yl("yl07_dongxiao", "D4", True)),
 ]
 
 
@@ -194,43 +208,12 @@ def perc(folder, name):
 _ID = "Idiophones/Struck Idiophones/"
 _ME = "Membranophones/Struck Membranophones/"
 
-import os
 _OD = os.environ.get("OLD_DIGGA_GENLIB", "/home/user/old-digga/assets/genlib/")
-_MZ = os.environ.get("TW_MAZU_HITS", "/home/user/mazu/")
+_MZ = os.environ.get("TW_MAZU_HITS", "/home/user/tw_samples/媽祖/K01_base/")
 DRUMS = [
-    ("GONG", "a gong", dict(rate=11025, ms=170, loop_ms=130, ring=2.6), perc(_ID + "Gong 1", "gong_f")),
-    ("BELL", "a Nepalese hand bell", dict(rate=22050, ms=45, loop_ms=24, ring=0.9), perc(_ID + "Hand Bells, Nepalese", "HB_2")),
-    ("ZILL", "finger cymbals", dict(rate=22050, ms=36, loop_ms=22, ring=1.3), perc(_ID + "Finger Cymbals", "Fing_Cymb")),
-    ("DUM", "a darbuka, the low stroke", dict(rate=8000, ms=190), perc(_ME + "Darbuka", "Darbuka_1_hit_vl2_rr1")),
-    ("TEK", "a darbuka, the rim stroke", dict(rate=16000, ms=80), perc(_ME + "Darbuka", "Darbuka_2_hit_vl2_rr1")),
-    ("FRAME", "a frame drum", dict(rate=8000, ms=220), perc(_ME + "Frame Drum", "HDrumL_Hit_v3_rr1_Sum")),
-    ("LOG", "a slit drum", dict(rate=8000, ms=150), perc(_ID + "Slit Drum", "LogDrumLo_MedM_v3_rr1_Sum")),
-    ("BALA", "a balafon bar", dict(rate=16000, ms=110), perc(_ID + "Balafon/Hard Mallet", "EthnicXylo_hardM_C4_vl3_rr1_Mid")),
-    ("SHAKER", "a shaker", dict(rate=22050, ms=90), perc(_ID + "Shaker, Small", "Mid_ShakerHighFaster_Down_rr1")),
-    ("AGOGO", "an agogo bell", dict(rate=22050, ms=50, loop_ms=20, ring=0.35), perc(_ID + "Agogo Bells", "Agogo_High_v3_rr1_Mid")),
-    ("TUMBA", "a tumba, the low conga", dict(rate=8000, ms=160), perc(_ME + "Conga", "Tumba_HitN_v4_rr1_Sum")),
-    ("QUINTO", "a quinto, the high conga", dict(rate=11025, ms=120), perc(_ME + "Conga", "Quinto_HitN_v3_rr1_Sum")),
-    ("BONGO", "a bongo", dict(rate=11025, ms=100), perc(_ME + "Bongos", "BongoH_Hit1_v2_rr1_Mid")),
-    ("CAJON", "a cajon", dict(rate=16000, ms=100), perc(_ID + "Cajon", "Cajon_hit1_f_rr1")),
-    ("CLAP", "hands clapping", dict(rate=16000, ms=110), perc(_ID + "Claps", "Clap_rr1")),
-    ("CABASA", "a cabasa", dict(rate=22050, ms=55), perc(_ID + "Cabasa", "Cabasa1_Hit_rr1_Mid")),
-    ("CLAVE", "claves", dict(rate=22050, ms=40), perc(_ID + "Claves", "Claves1_Hit_v3_rr1_Mid")),
     ("COWBELL", "a cowbell", dict(rate=16000, ms=90), perc(_ID + "Cowbells", "Cowbell2_Normal_v3_rr1_Mid")),
-    ("TAMB", "a tambourine", dict(rate=22050, ms=100), perc(_ID + "Tambourine 1", "Tamb1_Hit_v2_rr1_Mid")),
     ("TIMP", "a kettledrum", dict(rate=11025, ms=120, loop_ms=56, ring=1.6, f0=212.6), perc(_ME + "Timpani 1/Hit", "Timpani3_Hit_v3_rr2_Sum")),
-    ("BASSDRUM", "a concert bass drum", dict(rate=5512, ms=300), perc(_ME + "Bass Drum 2", "bassdrum_hit_ff")),
-    ("SNARE", "a rope-tension snare drum", dict(rate=16000, ms=140), perc(_ME + "Snare Drum, Rope Tension/Hi", "RopeSnare_hi_sn_Main_vl4_rr1")),
-    ("STICK", "the same drum's rim", dict(rate=22050, ms=45), perc(_ME + "Snare Drum, Rope Tension", "RopeSnare_sidestick_Main_vl2_rr1")),
     ("CYMBAL", "a suspended cymbal", dict(rate=16000, ms=140, loop_ms=90, ring=1.8), perc(_ID + "Suspended Cymbal 1", "susCymb1_hit_fff1")),
-    ("TRIANGLE", "a triangle", dict(rate=22050, ms=30, loop_ms=16, ring=1.0), perc(_ID + "Triangles", "Triangle3_HitM_v1_rr2_Mid")),
-    ("WOODBLOCK", "a woodblock", dict(rate=22050, ms=45), perc(_ID + "Woodblock", "wood_click_ff")),
-    ("SLAP", "a slapstick", dict(rate=22050, ms=55), perc(_ID + "Slapstick", "slapstick_rr1")),
-    ("BRAKE", "a brake drum, hammered", dict(rate=16000, ms=60, loop_ms=30, ring=0.5), perc(_ID + "Brake Drum", "BrakeDrum1_Hammer_v3_rr1_Mid")),
-    ("ANVIL", "an anvil", dict(rate=22050, ms=45, loop_ms=20, ring=0.6), perc(_ID + "Anvil", "Anvil_Hit2_v3_rr1_Mid")),
-    ("HAT", "a hi-hat, closed", dict(rate=22050, ms=60), perc(_ID + "Hi-Hat Cymbal", "HiHat_HitC_v3_rr1_Mid")),
-    ("GLOCK", "a glockenspiel bar", dict(rate=22050, ms=40, loop_ms=15, ring=1.5, f0=1052.4), perc(_ID + "Glockenspiel", "glock_loud_C5_01")),
-    ("MBIRA", "a kalimba tine", dict(rate=16000, ms=60, loop_ms=16, ring=1.0, f0=498.0), perc("Idiophones/Plucked Idiophones/Kalimba, Kenya", "Mbira6_Normal_MainSpirit_B3_k12_vl3_rr2")),
-    ("CHIME", "a hand chime", dict(rate=16000, ms=50, loop_ms=18, ring=2.0, f0=880.2), perc(_ID + "Hand Chimes", "sus_A4_r01_main")),
     # (台灣之聲) REAL TALK's two sampled kits, from OLD DIGGA's own library (assets/genlib, see genlib.json for each kit's sources)
     ("MZDRUM", "temple kit: the big drum", dict(rate=8000, ms=260), ("mazu", _MZ + "mazu_01_bigdrum.wav")),
     ("MZBAN", "temple kit: the clapper", dict(rate=22050, ms=60), ("mazu", _MZ + "mazu_02_ban.wav")),
@@ -259,3 +242,29 @@ DRUMS = [
     ("DUSHK", "OLD DIGGA DUSTY: shaker", dict(rate=22050, ms=100), ("oddu", _OD + "d_dusty_shk.flac")),
     ("DUOHAT", "OLD DIGGA DUSTY: open hat", dict(rate=22050, ms=240), ("oddu", _OD + "d_dusty_ohat.flac")),
 ]
+
+# 媽祖's other seven kits: the same twelve slots, made over in Ableton (取樣素材/媽祖/K02..K08). Each slot is cut
+# as K01's is; the night kit's tails are longer.
+_MZK = [("FAR", "far"), ("DRY", "dry"), ("BIG", "bigdrum"), ("CYM", "cymgong"), ("FIRE", "firecracker"),
+        ("ELEC", "electro"), ("NIGHT", "night")]
+_MZ_ROOT = os.environ.get("TW_MAZU_ROOT", "/home/user/tw_samples/媽祖/")
+
+
+def _mz_kits():
+    base = [d for d in DRUMS if d[0].startswith("MZ") and d[0][2:] in
+            ("DRUM", "BAN", "POP1", "POP2", "TONGL", "TONGM", "CYMM", "TONGH", "BELL", "GONGS", "CYMO", "GONGB")]
+    out = []
+    for k, (tag, folder) in enumerate(_MZK):
+        d = _MZ_ROOT + f"K0{k + 2}_{folder}/"
+        files = sorted(f for f in os.listdir(d) if f.endswith(".wav")) if os.path.isdir(d) else []
+        for i, f in enumerate(files[:12]):
+            name, what, opt, _ = base[i]
+            opt = dict(opt)
+            if tag == "NIGHT":
+                opt["ms"] = int(opt["ms"] * 1.3)
+            out.append((f"M{tag}{i + 1:02d}", f"temple kit {tag.lower()}: " + f[len(f"mazu_K0{k + 2}_{folder}_") + 3:-4].replace("_", " "),
+                        opt, ("mazu", d + f)))
+    return out
+
+
+DRUMS += _mz_kits()

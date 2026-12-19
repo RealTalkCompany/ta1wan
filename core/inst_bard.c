@@ -29,16 +29,17 @@ typedef struct BAlgo {
     f32 dlev[3];                                 /* and how loud */
 } BAlgo;
 
-#define D_STRINGS {SMP_BASSBOW, SMP_CELLO, SMP_CELLO}, {0.0f, 7.02f, 12.07f}, {1.0f, 0.6f, 0.4f}
+#define D_STRINGS {SMP_YL_DAGUANG, SMP_YL_DAGUANG, SMP_YL_DAGUANG}, {0.0f, 7.02f, 12.07f}, {1.0f, 0.6f, 0.4f}
 static const BAlgo BA[NALGO] = {
-    /* LUTE     */ {PLUCK, SMP_LUTE, 1.0f, 0.6f, D_STRINGS},
-    /* HARP     */ {PLUCK, SMP_FOLKHARP, 1.0f, 1.0f, D_STRINGS},
-    /* PSALTERY */ {PLUCK, SMP_PSALTERY, 0.9f, 1.0f, D_STRINGS},
-    /* GURDY    */ {HELD, SMP_CELLO, 1.0f, 0.0f, D_STRINGS},
-    /* REBEC    */ {HELD, SMP_FIDDLE, 1.0f, 0.0f, D_STRINGS},
-    /* SHAWM    */ {HELD, SMP_SHAWM, 0.9f, 0.0f, {SMP_SHAWM, SMP_SHAWM, SMP_SHAWM}, {12.0f, 19.02f, 24.05f}, {1.0f, 0.35f, 0.3f}},
-    /* BAGPIPE  */ {HELD, SMP_PIPES, 0.9f, 0.0f, {SMP_PIPES, SMP_PIPES, SMP_PIPES}, {12.0f, 24.03f, 23.97f}, {1.0f, 0.6f, 0.4f}},
-    /* ORGAN    */ {HELD, SMP_ORGAN, 1.0f, 0.0f, {SMP_ORGAN, SMP_ORGAN, SMP_ORGAN}, {0.0f, 12.02f, 19.0f}, {1.0f, 0.7f, 0.3f}},
+    /* (台灣之聲 宜蘭: the opera band, our own recordings; tools/samples/sources.py "yilan") */
+    /* YUEQIN   */ {PLUCK, SMP_YL_YUEQIN, 1.0f, 0.6f, D_STRINGS},
+    /* YANGQIN  */ {PLUCK, SMP_YL_YANGQIN, 1.0f, 1.0f, D_STRINGS},
+    /* SANXIAN  */ {PLUCK, SMP_YL_SANXIAN, 1.25f, 1.0f, D_STRINGS},
+    /* DAGUANG  */ {HELD, SMP_YL_DAGUANG, 1.25f, 0.0f, D_STRINGS},
+    /* KEXIAN   */ {HELD, SMP_YL_KEXIAN, 1.0f, 0.0f, D_STRINGS},
+    /* SUONA    */ {HELD, SMP_YL_SUONA, 0.9f, 0.0f, {SMP_YL_SUONA, SMP_YL_SUONA, SMP_YL_SUONA}, {12.0f, 19.02f, 24.05f}, {1.0f, 0.35f, 0.3f}},
+    /* DIZI     */ {HELD, SMP_YL_DIZI, 0.9f, 0.0f, {SMP_YL_XIAO, SMP_YL_XIAO, SMP_YL_XIAO}, {12.0f, 19.02f, 24.03f}, {1.0f, 0.4f, 0.3f}},
+    /* XIAO     */ {HELD, SMP_YL_XIAO, 1.0f, 0.0f, {SMP_YL_XIAO, SMP_YL_XIAO, SMP_YL_XIAO}, {0.0f, 12.02f, 19.0f}, {1.0f, 0.5f, 0.25f}},
 };
 
 #define B_PLUCK 3.4f             /* a string's level against the other instruments */
@@ -106,8 +107,6 @@ static void bard_note(Voice *v, const Blk *b)
         return;
     }
     v->q[3] = (uint32_t)smp_pick(a->bank, pitch + beside(pitch));
-    if (B.algo == 6 && v->env >= 0.001f)         /* BAGPIPE: it cannot stop between notes */
-        return;
     smp_start(&v->r[0]);
     smp_start(&v->r[1]);
     v->r[1].idx = 37;                            /* (the second player is never quite with the first) */
@@ -169,18 +168,18 @@ static void held_render(Voice *v, const Blk *b, f32 *out, int n, f32 pitch)
     f32 kh = onepole_k(1.0f / (H1_TAU * 900.0f), b->sr), amp = 1.0f, buzz = 0.0f, nose = 0.0f, lo, bp;
     int i;
 
-    if (B.algo == 4) {                           /* REBEC: the bow's vibrato comes in late */
+    if (B.algo == 4 || B.algo == 3) {            /* the fiddles: the bow's vibrato comes in late */
         v->ph[2] = fractf(v->ph[2] + 5.6f * dt);
         pitch += 0.16f * tsin(v->ph[2]) * sat(v->age * 2.5f - 0.5f);
     }
-    if (B.algo == 6)                             /* BAGPIPE: between two notes it flicks a grace note */
+    if (B.algo == 6)                             /* DIZI: a grace note flicked in front of each note */
         pitch += v->age < 0.03f ? 5.0f : (v->age < 0.058f ? -2.0f : 0.0f);
-    if (B.algo == 3) {                           /* GURDY: the wheel turns, and the dog barks at the start of a note */
+    if (0) {                                     /* (h1's GURDY wheel; 宜蘭's big fiddle has none) */
         amp = 1.0f - 0.14f * (0.5f + 0.5f * tsin(wheel_ph));
         buzz = atk * (0.5f + 2.5f * B.bite);
         nose = 0.5f;
     }
-    if (B.algo == 5 || B.algo == 6)              /* the reeds: blown harder, they rasp */
+    if (B.algo == 5)                             /* the suona: blown harder, it rasps */
         buzz = maxf(0.0f, B.bite - 0.5f) * 1.2f;
     smp_read(z, &v->r[0], smp_inc(z, pitch, b->isr), z->gain, out, n, 0);
     if (B.course > 0.01f) {
@@ -245,7 +244,7 @@ static void bard_post(const Blk *b, f32 *l, f32 *r, int n)
         drone_lv += (want - drone_lv) * minf(1.0f, k * (f32)n);
         return;
     }
-    if (a->kind == PLUCK || B.algo == 3 || B.algo == 4)          /* strings: the wheel that bows them */
+    if (0)                                       /* (h1 GURDY: the wheel that bows the drone strings; not in 宜蘭) */
         lv *= 1.0f - 0.12f * (0.5f + 0.5f * tsin(wheel_ph));
     for (j = 0; j < 3; j++) {
         f32 p = root + a->doff[j];
@@ -845,7 +844,7 @@ const InstDef inst_bard = {
     "YILAN",
     {184, 236, 92},
     {"DRONE", "COURSE", "BITE", "AGE"},
-    {"LUTE", "HARP", "PSALTERY", "GURDY", "REBEC", "SHAWM", "BAGPIPE", "ORGAN"},
+    {"YUEQIN", "YANGQIN", "SANXIAN", "DAGUANG", "KEXIAN", "SUONA", "DIZI", "XIAO"},
     {{30, 35, 50, 10}, 0, {2, 55, 100, 46}, {0, 55, 0, 0}, {10, 4, 34, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
     bard_block, bard_note, bard_render, bard_post, tw_yilan_draw,   /* (台灣之聲) our own picture: tw_art.c */

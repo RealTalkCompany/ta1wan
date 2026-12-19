@@ -2,21 +2,21 @@
 #pragma once
 
 enum {
-    SMP_LUTE,          /* BARD LUTE: a gut-strung lyre, strung here in pairs */
-    SMP_FOLKHARP,      /* BARD HARP: a lever harp */
-    SMP_PSALTERY,      /* BARD PSALTERY: a psaltery, plucked */
-    SMP_ORGAN,         /* BARD ORGAN: a Renaissance organ's 8-foot pipes */
-    SMP_PIPES,         /* BARD BAGPIPE, and its drones */
-    SMP_SHAWM,         /* BARD SHAWM: a shehnai, the shawm's Indian sister */
-    SMP_FIDDLE,        /* BARD REBEC: an erhu, a two-string spike fiddle */
-    SMP_CELLO,         /* BARD GURDY, TWANG BOW and BARD's drone under the strings: a cello */
-    SMP_BASSBOW,       /* BARD's low drone: a double bass, bowed */
-    SMP_CONCERTHARP,   /* TWANG HARP: a concert harp */
-    SMP_GUITAR_SOFT,   /* TWANG NYLON: an acoustic guitar played softly */
-    SMP_GUITAR_HARD,   /* TWANG TWELVE: the same guitar played hard, strung here in pairs */
-    SMP_SITAR,         /* TWANG SITAR */
-    SMP_BANJO,         /* TWANG BANJO: a six-string banjo */
-    SMP_KOTO,          /* TWANG KOTO: a dan tranh, the koto's Vietnamese sister */
-    SMP_BASS,          /* TWANG BASS: a double bass, plucked */
+    SMP_HC_MOON,       /* 恆春 MOON: the moon lute, plain */
+    SMP_HC_SOFT,       /* 恆春 SOFT: the moon lute, played softly */
+    SMP_HC_DOUBLE,     /* 恆春 DOUBLE: two strings plucked at once */
+    SMP_HC_BUZZ,       /* 恆春 BUZZ: a string that buzzes */
+    SMP_HC_BRIGHT,     /* 恆春 BRIGHT: high and hard */
+    SMP_HC_ZHENG,      /* 恆春 ZHENG: a zither */
+    SMP_HC_BASS,       /* 恆春 BASS: the low strings */
+    SMP_HC_SONG,       /* 恆春 SONG: the moon lute for Su-siong-khi */
+    SMP_YL_YUEQIN,     /* 宜蘭 YUEQIN: the opera band's moon lute */
+    SMP_YL_YANGQIN,    /* 宜蘭 YANGQIN: the hammered dulcimer */
+    SMP_YL_SANXIAN,    /* 宜蘭 SANXIAN: the three-string lute */
+    SMP_YL_DAGUANG,    /* 宜蘭 DAGUANG: the big low fiddle */
+    SMP_YL_KEXIAN,     /* 宜蘭 KEXIAN: the coconut fiddle */
+    SMP_YL_SUONA,      /* 宜蘭 SUONA: the shawm */
+    SMP_YL_DIZI,       /* 宜蘭 DIZI: the side-blown flute */
+    SMP_YL_XIAO,       /* 宜蘭 XIAO: the end-blown flute */
     SMP_NBANK
 };

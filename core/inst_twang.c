@@ -26,16 +26,18 @@ typedef struct TAlgo {
 } TAlgo;
 
 static const TAlgo TA[NALGO] = {
-    /* HARP   */ {SMP_CONCERTHARP, 1.0f, 1.0f, 0.0f, 1.0f, 0},
-    /* NYLON  */ {SMP_GUITAR_SOFT, 0.6f, 0.9f, 0.0f, 1.15f, 0},
-    /* TWELVE */ {SMP_GUITAR_HARD, 1.0f, 1.0f, 0.0f, 0.8f, 1},
-    /* SITAR  */ {SMP_SITAR, 1.0f, 1.0f, 0.0f, 0.9f, 2},
-    /* BANJO  */ {SMP_BANJO, 1.0f, 1.0f, 0.0f, 1.0f, 0},
-    /* KOTO   */ {SMP_KOTO, 1.0f, 1.0f, 0.0f, 1.0f, 0},
-    /* BASS   */ {SMP_BASS, 1.0f, 1.0f, -12.0f, 1.3f, 0},
-    /* BOW    */ {SMP_CELLO, 1.0f, 1.0f, 0.0f, 1.0f, 0},
+    /* (台灣之聲 恆春: the moon lute and its family, our own recordings; tools/samples/sources.py "hengchun") */
+    /* MOON   */ {SMP_HC_MOON, 1.0f, 1.0f, 0.0f, 1.0f, 0},
+    /* SOFT   */ {SMP_HC_SOFT, 0.7f, 0.9f, 0.0f, 1.15f, 0},
+    /* DOUBLE */ {SMP_HC_DOUBLE, 1.0f, 1.0f, 0.0f, 0.85f, 1},
+    /* BUZZ   */ {SMP_HC_BUZZ, 1.0f, 1.0f, 0.0f, 0.9f, 2},
+    /* BRIGHT */ {SMP_HC_BRIGHT, 1.0f, 1.0f, 0.0f, 1.0f, 0},
+    /* ZHENG  */ {SMP_HC_ZHENG, 1.0f, 1.0f, 0.0f, 1.0f, 0},
+    /* BASS   */ {SMP_HC_BASS, 1.0f, 1.0f, -12.0f, 1.3f, 0},
+    /* SONG   */ {SMP_HC_SONG, 1.0f, 1.0f, 0.0f, 1.0f, 0},
 };
 
+#define TW_BOW 0                 /* (台灣之聲) all eight are plucked: h1's BOW is not here */
 #define T_LEVEL 3.4f             /* a string's level against the other instruments (inside, it stays small: the
                                   * bridge only rattles when BUZZ says so) */
 #define T_BOW 3.0f
@@ -74,7 +76,7 @@ static void twang_note(Voice *v, const Blk *b)
     Str s;
     if (!v->u[2]) v->u[2] = 0x9E3779B9u + v->idx * 7919u;
     v->q[1] = (uint32_t)smp_pick(a->bank, pitch);
-    if (T.algo == 7) {                           /* BOW: from the note's start, or straight on if it is still sounding */
+    if (TW_BOW && T.algo == 7) {                 /* BOW: from the note's start, or straight on if it is still sounding */
         if (v->env < 0.001f) {
             smp_start(&v->r[0]);
             v->s[6] = v->s[7] = 0.0f;
@@ -94,7 +96,7 @@ static void twang_note(Voice *v, const Blk *b)
 /* BOW: a cello, as long as the key is down. */
 static void bow_render(Voice *v, const Blk *b, f32 *out, int n, f32 pitch)
 {
-    const SmpZone *z = smp_zone(SMP_CELLO, v->q[1], pitch);
+    const SmpZone *z = smp_zone(TA[7].bank, v->q[1], pitch);
     f32 lp = v->s[6], hp = v->s[7], fade = v->s[10];
     f32 kl = onepole_k(1.0f / (H1_TAU * (350.0f + 9000.0f * (1.0f - T.mute) * (1.0f - T.mute))), b->sr);
     f32 kh = onepole_k(1.0f / (H1_TAU * 900.0f), b->sr), edge = (T.pick < 0.2f ? (0.2f - T.pick) * 9.0f : 0.0f) + T.tone * 1.2f - 0.5f;
@@ -127,7 +129,7 @@ static void twang_render(Voice *v, const Blk *b, f32 *out, int n)
     int i, second = a->second, fed;
 
     if (n > CTRL) n = CTRL;
-    if (T.algo == 7) {
+    if (TW_BOW && T.algo == 7) {
         bow_render(v, b, out, n, pitch);
         return;
     }
@@ -402,7 +404,7 @@ const InstDef inst_twang = {
     "HENGCHUN",
     {255, 238, 186},
     {"DAMP", "PICK", "TONE", "BUZZ"},
-    {"HARP", "NYLON", "TWELVE", "SITAR", "BANJO", "KOTO", "BASS", "BOW"},
+    {"MOON", "SOFT", "DOUBLE", "BUZZ", "BRIGHT", "ZHENG", "BASS", "SONG"},
     {{25, 35, 45, 0}, 0, {0, 50, 100, 38}, {0, 55, 0, 0}, {14, 3, 22, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
     twang_block, twang_note, twang_render, twang_post, tw_hengchun_draw,

@@ -28,34 +28,54 @@ typedef struct Slot {
     uint8_t level, dec;                          /* percent */
 } Slot;
 
-#define NKIT 5
+#define TW_DICE 0                                /* (台灣之聲) all eight algorithms are whole kits of our own: h1's
+                                                  * TAPE, TINY and DICE tricks on top of other kits are not here */
+#define NKIT 8
 static const Slot KITS[NKIT][NDRUM] = {
     {   /* TEMPLE: the band that walks with the palanquin; our own hits (see tools/samples/sources.py "mazu") */
         {VZ_MZDRUM, 0, 125, 100}, {VZ_MZBAN, 0, 100, 100}, {VZ_MZPOP1, 0, 90, 100}, {VZ_MZPOP2, 0, 115, 100},
         {VZ_MZTONGL, 0, 125, 100}, {VZ_MZTONGM, 0, 150, 100}, {VZ_MZCYMM, 0, 80, 35}, {VZ_MZTONGH, 0, 115, 100},
         {VZ_MZBELL, 0, 80, 100}, {VZ_MZGONGS, 0, 230, 100}, {VZ_MZCYMO, 0, 200, 100}, {VZ_MZGONGB, 0, 110, 100},
     },
-    {   /* HANDS: congas, bongo, cajon, and what is shaken and clapped */
-        {VZ_TUMBA, -15, 100, 100}, {VZ_CLAVE, 0, 85, 100}, {VZ_QUINTO, 0, 95, 100}, {VZ_CLAP, 0, 90, 100},
-        {VZ_TUMBA, 10, 95, 100}, {VZ_BONGO, -25, 95, 100}, {VZ_CABASA, 0, 75, 100}, {VZ_BONGO, 0, 95, 100},
-        {VZ_SHAKER, 0, 75, 100}, {VZ_COWBELL, 0, 80, 100}, {VZ_CAJON, 0, 90, 100}, {VZ_TAMB, -15, 85, 160},
+    {   /* the band heard from down the road */
+        {VZ_MFAR01, 0, 125, 100}, {VZ_MFAR02, 0, 100, 100}, {VZ_MFAR03, 0, 90, 100}, {VZ_MFAR04, 0, 115, 100},
+        {VZ_MFAR05, 0, 125, 100}, {VZ_MFAR06, 0, 150, 100}, {VZ_MFAR07, 0, 80, 35}, {VZ_MFAR08, 0, 115, 100},
+        {VZ_MFAR09, 0, 80, 100}, {VZ_MFAR10, 0, 230, 100}, {VZ_MFAR11, 0, 200, 100}, {VZ_MFAR12, 0, 110, 100},
     },
-    {   /* HALL: the back row of an orchestra */
-        {VZ_BASSDRUM, 0, 100, 100}, {VZ_STICK, 0, 90, 100}, {VZ_SNARE, 0, 95, 100}, {VZ_SLAP, 0, 80, 100},
-        {VZ_TIMP, -25, 95, 100}, {VZ_TIMP, 0, 95, 100}, {VZ_TRIANGLE, 0, 70, 12}, {VZ_TIMP, 25, 95, 100},
-        {VZ_WOODBLOCK, 0, 85, 100}, {VZ_CHIME, 0, 80, 100}, {VZ_TRIANGLE, 0, 75, 100}, {VZ_CYMBAL, 0, 100, 100},
+    {   /* close and dry, no room at all */
+        {VZ_MDRY01, 0, 125, 100}, {VZ_MDRY02, 0, 100, 100}, {VZ_MDRY03, 0, 90, 100}, {VZ_MDRY04, 0, 115, 100},
+        {VZ_MDRY05, 0, 125, 100}, {VZ_MDRY06, 0, 150, 100}, {VZ_MDRY07, 0, 80, 35}, {VZ_MDRY08, 0, 115, 100},
+        {VZ_MDRY09, 0, 80, 100}, {VZ_MDRY10, 0, 230, 100}, {VZ_MDRY11, 0, 200, 100}, {VZ_MDRY12, 0, 110, 100},
     },
-    {   /* SHOP: what was lying about the workshop */
-        {VZ_CAJON, -60, 100, 140}, {VZ_WOODBLOCK, -25, 90, 100}, {VZ_BRAKE, 0, 90, 55}, {VZ_SLAP, -20, 85, 100},
-        {VZ_BRAKE, -60, 90, 100}, {VZ_ANVIL, -60, 85, 100}, {VZ_HAT, 0, 75, 60}, {VZ_ANVIL, -25, 85, 100},
-        {VZ_CABASA, -35, 80, 100}, {VZ_COWBELL, -20, 80, 50}, {VZ_ANVIL, 15, 75, 130}, {VZ_BRAKE, 35, 85, 220},
+    {   /* the big drum leads */
+        {VZ_MBIG01, 0, 125, 100}, {VZ_MBIG02, 0, 100, 100}, {VZ_MBIG03, 0, 90, 100}, {VZ_MBIG04, 0, 115, 100},
+        {VZ_MBIG05, 0, 125, 100}, {VZ_MBIG06, 0, 150, 100}, {VZ_MBIG07, 0, 80, 35}, {VZ_MBIG08, 0, 115, 100},
+        {VZ_MBIG09, 0, 80, 100}, {VZ_MBIG10, 0, 230, 100}, {VZ_MBIG11, 0, 200, 100}, {VZ_MBIG12, 0, 110, 100},
     },
-    {   /* CHIME: every hit a note */
-        {VZ_MBIRA, -120, 100, 100}, {VZ_GLOCK, 60, 70, 60}, {VZ_MBIRA, 0, 90, 100}, {VZ_ZILL, 25, 75, 100},
-        {VZ_CHIME, -60, 90, 100}, {VZ_CHIME, -35, 90, 100}, {VZ_TRIANGLE, 25, 65, 15}, {VZ_CHIME, -15, 90, 100},
-        {VZ_GLOCK, 0, 75, 100}, {VZ_GLOCK, 35, 75, 100}, {VZ_BELL, 0, 75, 100}, {VZ_GONG, 60, 95, 100},
+    {   /* the cymbals and gongs lead */
+        {VZ_MCYM01, 0, 125, 100}, {VZ_MCYM02, 0, 100, 100}, {VZ_MCYM03, 0, 90, 100}, {VZ_MCYM04, 0, 115, 100},
+        {VZ_MCYM05, 0, 125, 100}, {VZ_MCYM06, 0, 150, 100}, {VZ_MCYM07, 0, 80, 35}, {VZ_MCYM08, 0, 115, 100},
+        {VZ_MCYM09, 0, 80, 100}, {VZ_MCYM10, 0, 230, 100}, {VZ_MCYM11, 0, 200, 100}, {VZ_MCYM12, 0, 110, 100},
+    },
+    {   /* firecrackers going off with it */
+        {VZ_MFIRE01, 0, 125, 100}, {VZ_MFIRE02, 0, 100, 100}, {VZ_MFIRE03, 0, 90, 100}, {VZ_MFIRE04, 0, 115, 100},
+        {VZ_MFIRE05, 0, 125, 100}, {VZ_MFIRE06, 0, 150, 100}, {VZ_MFIRE07, 0, 80, 35}, {VZ_MFIRE08, 0, 115, 100},
+        {VZ_MFIRE09, 0, 80, 100}, {VZ_MFIRE10, 0, 230, 100}, {VZ_MFIRE11, 0, 200, 100}, {VZ_MFIRE12, 0, 110, 100},
+    },
+    {   /* the electric-organ truck band */
+        {VZ_MELEC01, 0, 125, 100}, {VZ_MELEC02, 0, 100, 100}, {VZ_MELEC03, 0, 90, 100}, {VZ_MELEC04, 0, 115, 100},
+        {VZ_MELEC05, 0, 125, 100}, {VZ_MELEC06, 0, 150, 100}, {VZ_MELEC07, 0, 80, 35}, {VZ_MELEC08, 0, 115, 100},
+        {VZ_MELEC09, 0, 80, 100}, {VZ_MELEC10, 0, 230, 100}, {VZ_MELEC11, 0, 200, 100}, {VZ_MELEC12, 0, 110, 100},
+    },
+    {   /* a night procession, long tails */
+        {VZ_MNIGHT01, 0, 125, 100}, {VZ_MNIGHT02, 0, 100, 100}, {VZ_MNIGHT03, 0, 90, 100}, {VZ_MNIGHT04, 0, 115, 100},
+        {VZ_MNIGHT05, 0, 125, 100}, {VZ_MNIGHT06, 0, 150, 100}, {VZ_MNIGHT07, 0, 80, 35}, {VZ_MNIGHT08, 0, 115, 100},
+        {VZ_MNIGHT09, 0, 80, 100}, {VZ_MNIGHT10, 0, 230, 100}, {VZ_MNIGHT11, 0, 200, 100}, {VZ_MNIGHT12, 0, 110, 100},
     },
 };
+
+/* (台灣之聲) each kit's level against h1's own kits, set by ear-less measurement: RMS of the same phrase */
+static const f32 KGAIN[NKIT] = {0.5f, 0.45f, 0.55f, 0.35f, 0.45f, 0.55f, 0.3f, 0.45f};
 
 static struct {
     int algo;
@@ -75,13 +95,13 @@ static void plunk_block(const Blk *b)
 
 static void plunk_note(Voice *v, const Blk *b)
 {
-    int type = v->note % 12, kit = K.algo < NKIT ? K.algo : (K.algo == 5 ? 0 : 1);
+    int type = v->note % 12, kit = K.algo < NKIT ? K.algo : 0;
     const Slot *sl = &KITS[kit][type];
     uint32_t zone = sl->zone;
     f32 semis = (f32)sl->semis5 * 0.2f;
     (void)b;
     if (!v->u[0]) v->u[0] = 0x71BE0DEu + v->idx * 977u;
-    if (K.algo == 7) {                           /* DICE: any hit of them all, and where it lands is its own business */
+    if (TW_DICE && K.algo == 7) {                /* DICE: any hit of them all, and where it lands is its own business */
         zone = (rng_next(&dice) >> 8) % VZ_N;
         semis = (f32)((int)((rng_next(&dice) >> 8) % 15u) - 7);
     }
@@ -94,7 +114,7 @@ static void plunk_note(Voice *v, const Blk *b)
     v->s[0] = v->s[1] = v->s[2] = v->s[3] = 0.0f;        /* the last four decoded */
     v->s[4] = 1.0f;                              /* its dying away */
     v->s[5] = semis + (v->r1 - 0.5f) * 5.0f * K.wind * K.wind;
-    v->s[6] = (f32)sl->level * 0.01f;
+    v->s[6] = (f32)sl->level * 0.01f * KGAIN[kit];
     v->s[7] = (f32)sl->dec * 0.01f;
     v->s[8] = v->s[9] = 0.0f;                    /* the splash's filter */
     v->s[10] = 1.0f;                             /* and its loudness */
@@ -108,18 +128,17 @@ static void plunk_render(Voice *v, const Blk *b, f32 *out, int n)
     const uint8_t *d = plunk_data + z->off;
     int type = v->note % 12, i;
     f32 oct = ((f32)v->note - 60.0f - (f32)type) * (1.0f / 12.0f);
-    f32 semis = v->s[5] + K.tune + oct * (K.algo == 4 ? 12.0f : 5.0f) + b->bend + K.wow * K.wind * 0.35f
-              + (K.algo == 5 ? -12.0f + 0.25f * K.wow : (K.algo == 6 ? 14.0f : 0.0f));
+    f32 semis = v->s[5] + K.tune + oct * 5.0f + b->bend + K.wow * K.wind * 0.35f;
     f32 ratio = exp2fx(clampf(semis * (1.0f / 12.0f), -4.0f, 3.0f));
     uint32_t inc = (uint32_t)(ratio * (f32)z->rate * b->isr * 65536.0f), frac = v->u[1] & 0xFFFFu, idx = v->q[0];
     uint32_t len = z->len, loop = z->loop;
     int32_t pred = (int32_t)v->q[1];
     uint32_t step = v->q[2] > 88u ? 88u : v->q[2];
-    f32 dec = K.dec * v->s[7] * (K.algo == 6 ? 0.45f : (K.algo == 5 ? 1.6f : 1.0f));
+    f32 dec = K.dec * v->s[7];
     f32 kd = 1.0f - onepole_k(maxf(z->tau * dec, 0.004f), b->sr), env = v->s[4];
     f32 a = v->s[0], bb = v->s[1], c = v->s[2], e = v->s[3], gain = z->gain * v->s[6];
     f32 sp = v->s[10], ksp = 1.0f - onepole_k(0.012f + 0.05f * K.storm, b->sr), splash = K.storm * K.storm * 0.5f;
-    f32 drive = 1.0f + 3.0f * K.storm, dull = v->s[11], kdull = K.algo == 5 ? 0.22f : 1.0f;
+    f32 drive = 1.0f + 3.0f * K.storm, dull = v->s[11], kdull = 1.0f;
     Svf fs;
     if (inc > (6u << 16))
         inc = 6u << 16;
@@ -869,7 +888,7 @@ const InstDef inst_plunk = {
     "MAZU",
     {255, 128, 178},
     {"TUNE", "DECAY", "WIND", "STORM"},
-    {"TEMPLE", "HANDS", "HALL", "SHOP", "CHIME", "TAPE", "TINY", "DICE"},
+    {"TEMPLE", "FAR", "DRY", "BIGDRUM", "CYMBALS", "FIRE", "ELECTRO", "NIGHT"},
     {{50, 50, 20, 15}, 0, {0, 50, 100, 80}, {0, 55, 0, 0}, {0, 3, 18, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.7f,
     plunk_block, plunk_note, plunk_render, 0, mazu_draw,

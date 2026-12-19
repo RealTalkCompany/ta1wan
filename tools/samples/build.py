@@ -46,6 +46,8 @@ LOOP_RMS = 0.16
 
 
 def fetch(url):
+    if os.path.exists(url):                        # (台灣之聲) our own recordings are on disk already
+        return url
     os.makedirs(CACHE, exist_ok=True)
     ext = os.path.splitext(url)[1]
     path = os.path.join(CACHE, hashlib.sha1(url.encode()).hexdigest()[:16] + ext)
