@@ -13,6 +13,13 @@ static f32 twh(uint32_t n)
     return (f32)(n >> 8) * (1.0f / 16777216.0f);
 }
 static f32 tw_ease(f32 *x, f32 to, f32 rate, f32 dt) { *x += (to - *x) * minf(1.0f, dt * rate); return *x; }
+/* a station's look drifts into the new preset over ~2 s, never snaps */
+static void tw_style(f32 *cur, const f32 *to, int n, const Vis *vis)
+{
+    f32 k = 1.0f - exp2fx(-vis->dt * 1.4f);
+    int i;
+    for (i = 0; i < n; i++) cur[i] = vis->fresh ? to[i] : cur[i] + (to[i] - cur[i]) * k;
+}
 static f32 tw_pf(f32 pitch) { return fractf((pitch - 48.0f) * (1.0f / 25.0f)); }       /* where a note sits, left to right */
 static int tw_pc(const VVoice *v) { return (((int)(v->pitch + 0.5f)) % 12 + 12) % 12; }
 static f32 tw_vel(const VVoice *v) { return (f32)v->vel * (1.0f / 127.0f); }
@@ -833,13 +840,27 @@ static f32 al_sun, al_spin, al_cl, al_ring[4], al_idle, al_trx, al_grav;
 static uint32_t al_ser[NVOICE];
 static int al_ri, al_train;
 
-static SMALL void al_cypress(f32 x, f32 top, f32 base, f32 lean, f32 a)
+/* ALISHAN's eight sounds re-make the same morning: where the sun is, how high the cloud sea, the wind, the trees */
+enum { AL_LIFT, AL_SIZE, AL_SUNA, AL_RAYS, AL_STARS, AL_CY, AL_CR, AL_CS, AL_SWAY, AL_RING, AL_GIANT, AL_TRAIN, AL_NS };
+static const f32 ALS[8][AL_NS] = {
+    /*           lift   size  suna  rays  stars cloudy cloudr cspd  sway  ring  giant train */
+    /* MIST   */ {-0.05f, 1.0f, 0.45f, 0.35f, 0.3f, -40.0f, 1.25f, 0.5f, 1.0f, 1.0f, 0.0f, 0.0f},
+    /* CLOUD  */ { 0.0f,  1.0f, 1.0f,  1.0f,  1.0f, -14.0f, 1.15f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f},
+    /* TRAIN  */ { 0.05f, 1.0f, 1.0f,  1.0f,  0.8f,  12.0f, 0.9f,  1.3f, 1.0f, 1.0f, 0.0f, 1.0f},
+    /* LEAF   */ { 0.0f,  1.0f, 0.9f,  0.8f,  0.8f,   4.0f, 0.85f, 2.4f, 4.0f, 1.0f, 0.0f, 0.0f},
+    /* BELL   */ {-0.35f, 0.9f, 0.9f,  0.6f,  1.6f,   2.0f, 1.0f,  0.7f, 0.6f, 1.7f, 0.0f, 0.0f},
+    /* BIRDS  */ { 0.1f,  1.0f, 1.0f,  1.1f,  0.6f,  -4.0f, 0.5f,  1.9f, 1.5f, 1.0f, 0.0f, 0.0f},
+    /* SUNRISE*/ { 0.4f,  1.4f, 1.0f,  1.9f,  0.15f,  8.0f, 1.0f,  1.0f, 1.0f, 1.2f, 0.0f, 0.0f},
+    /* GIANT  */ { 0.1f,  0.9f, 0.9f,  0.9f,  0.7f,   8.0f, 1.0f,  0.8f, 0.5f, 1.0f, 1.0f, 0.0f},
+};
+static f32 al_st[AL_NS];
+static SMALL void al_cypress(f32 x, f32 top, f32 base, f32 lean, f32 a, f32 wide)
 {
     f32 y;
     int j = 0;
-    g_line(x, base, x + lean, top, 2.2f, a);
+    g_line(x, base, x + lean, top, 2.2f * wide, a);
     for (y = top + 6.0f; y < base - 8.0f; y += 9.0f, j++) {
-        f32 u = (y - top) / (base - top), hw = 4.0f + 22.0f * u, xx = x + lean * (1.0f - u), d = 3.0f + 5.0f * u + (f32)(j & 1) * 1.5f;
+        f32 u = (y - top) / (base - top), hw = (4.0f + 22.0f * u) * wide, xx = x + lean * (1.0f - u), d = 3.0f + 5.0f * u + (f32)(j & 1) * 1.5f;
         g_line(xx, y, xx - hw * 0.55f, y + d * 0.4f, 1.3f, a * 0.9f); g_line(xx - hw * 0.55f, y + d * 0.4f, xx - hw, y + d * 1.3f, 1.1f, a * 0.8f);
         g_line(xx, y, xx + hw * 0.55f, y + d * 0.4f, 1.3f, a * 0.9f); g_line(xx + hw * 0.55f, y + d * 0.4f, xx + hw, y + d * 1.3f, 1.1f, a * 0.8f);
     }
@@ -982,17 +1003,18 @@ SMALL void tw_alishan_draw(const Vis *vis)
         }
     al_idle -= dt;
     if (al_idle <= 0.0f) { al_idle = 5.0f + 4.0f * rng_f(vis->rng); if (!al_train) { al_train = 1; al_trx = 262.0f; } }   /* quiet: the forest train goes by */
+    tw_style(al_st, ALS[vis->algo & 7], AL_NS, vis);
     tw_ease(&al_sun, sweep, 2.5f, dt);
     tw_ease(&al_grav, grav, 3.0f, dt);
     al_spin += dt * (0.015f + 0.22f * spin + 0.12f * lev);
-    al_cl += dt * (0.25f + 2.2f * spin + 0.8f * lev);
-    sy = 150.0f - 76.0f * smooth01(al_sun); r = 12.0f + 11.0f * al_sun + 2.0f * lev;
+    al_cl += dt * (0.25f + 2.2f * spin + 0.8f * lev) * al_st[AL_CS];
+    sy = 150.0f - 76.0f * smooth01(sat(al_sun + al_st[AL_LIFT])) + 22.0f * minf(0.0f, al_sun + al_st[AL_LIFT]); r = (12.0f + 11.0f * al_sun + 2.0f * lev) * al_st[AL_SIZE];
 
-    tw_stars(6 + (int)(shim * 44.0f), 4001U, 118.0f, t * (1.0f + 3.0f * shim), 0.6f * (1.0f - 0.5f * al_sun));
+    tw_stars(6 + (int)(shim * 44.0f), 4001U, 118.0f, t * (1.0f + 3.0f * shim), minf(1.0f, 0.6f * (1.0f - 0.5f * al_sun) * al_st[AL_STARS]));
     /* the sun: its own rays turning, a long one for every note held, a ring for every note struck */
     for (i = 0; i < 18; i++) {
-        f32 a = (f32)i / 18.0f + al_spin, l = r + 5.0f + (6.0f + 12.0f * al_sun) * (0.6f + 0.4f * sin_turns(al_spin * 3.0f + (f32)i * 0.31f));
-        g_line(sx + cos_turns(a) * (r + 3.0f), sy + sin_turns(a) * (r + 3.0f), sx + cos_turns(a) * l, sy + sin_turns(a) * l, 1.0f, 0.4f);
+        f32 a = (f32)i / 18.0f + al_spin, l = r + 5.0f + (6.0f + 12.0f * al_sun) * al_st[AL_RAYS] * (0.6f + 0.4f * sin_turns(al_spin * 3.0f + (f32)i * 0.31f));
+        g_line(sx + cos_turns(a) * (r + 3.0f), sy + sin_turns(a) * (r + 3.0f), sx + cos_turns(a) * l, sy + sin_turns(a) * l, 1.0f, 0.4f * al_st[AL_SUNA]);
     }
     for (i = 0; i < NVOICE; i++)
         if (vis->v[i].env > 0.02f) {
@@ -1000,16 +1022,16 @@ SMALL void tw_alishan_draw(const Vis *vis)
             g_beam(sx + cos_turns(a) * r, sy + sin_turns(a) * r, sx + cos_turns(a) * l, sy + sin_turns(a) * l, 2.0f, 13.0f, 0.55f * e, 0.0f, 0.0f);
         }
     for (i = 0; i < 4; i++)
-        if (al_ring[i] < 1.0f) { g_ring(sx, sy, r + 4.0f + 110.0f * ease_out(al_ring[i]), 1.2f, 0.7f * (1.0f - al_ring[i])); al_ring[i] += dt * 0.6f; }
-    g_glow(sx, sy, r * 3.2f, 0.3f + 0.4f * lev);
-    g_mode(G_PAINT); g_disc(sx, sy, r, 0.72f + 0.28f * lev); g_mode(G_MAX);
-    g_ring(sx, sy, r, 1.2f, 1.0f);
+        if (al_ring[i] < 1.0f) { g_ring(sx, sy, r + 4.0f + 110.0f * al_st[AL_RING] * ease_out(al_ring[i]), 1.2f, 0.7f * (1.0f - al_ring[i])); al_ring[i] += dt * 0.6f / al_st[AL_RING]; }
+    g_glow(sx, sy, r * 3.2f, (0.3f + 0.4f * lev) * al_st[AL_SUNA]);
+    g_mode(G_PAINT); g_disc(sx, sy, r, (0.72f + 0.28f * lev) * al_st[AL_SUNA]); g_mode(G_MAX);
+    g_ring(sx, sy, r, 1.2f, al_st[AL_SUNA]);
     /* Yushan and the far ranges */
     tw_land(FAR, 10, 240.0f, 0.03f);
     g_poly(FAR, 10, 0, 1.2f, 0.5f);
     /* the sea of cloud: rows of it, each going its own speed, sagging in the middle with GRAVITY */
     for (row = 0; row < 5; row++) {
-        f32 fr = (f32)row, R = 15.0f + 4.0f * fr, W = R * 1.5f, y0 = 166.0f + fr * 13.0f, sc = fractf(al_cl * (0.02f + 0.012f * fr) + fr * 0.37f) * W, shade = 0.03f + 0.016f * fr;
+        f32 fr = (f32)row, R = (15.0f + 4.0f * fr) * al_st[AL_CR], W = R * 1.5f, y0 = 166.0f + fr * 13.0f + al_st[AL_CY] * (1.0f - 0.15f * fr), sc = fractf(al_cl * (0.02f + 0.012f * fr) + fr * 0.37f) * W, shade = 0.03f + 0.016f * fr;
         int b, nb = (int)(260.0f / W) + 3;
         for (b = 0; b < nb; b++) {
             f32 cx = (f32)b * W - sc - W, q = (cx - 120.0f) * (1.0f / 70.0f), dip = al_grav * 26.0f / (1.0f + q * q);
@@ -1042,15 +1064,12 @@ SMALL void tw_alishan_draw(const Vis *vis)
             } else { g_disc(x + 5.0f, y - 4.0f, 1.0f, 0.9f); g_disc(x + 11.0f, y - 4.0f, 1.0f, 0.9f); }
         }
     }
-    {                                            /* what this sound adds to the morning: the last one goes as the new one comes */
-        f32 mt = smooth01(vis->algo_t), hit = 0.0f;
-        for (i = 0; i < 4; i++) hit = maxf(hit, 1.0f - sat(al_ring[i] * 2.2f));
-        if (vis->algo == 2 && !al_train) { al_train = 1; al_trx = 262.0f; }      /* TRAIN: it never stops coming round */
-        if (mt < 1.0f) al_lead(vis->algo_prev, 1.0f - mt, vis, hit, sx, sy);
-        al_lead(vis->algo, mt, vis, hit, sx, sy);
+    if (al_st[AL_TRAIN] > 0.5f && !al_train) { al_train = 1; al_trx = 262.0f; }   /* TRAIN: it keeps coming round */
+    {   /* the red cypresses; GIANT: the old one on the left is the sacred tree, towering */
+        f32 g = al_st[AL_GIANT], sw = al_st[AL_SWAY], gust = 1.0f + 0.6f * sin_turns(t * 0.37f);
+        al_cypress(lerpf(26.0f, 40.0f, g), lerpf(58.0f, 6.0f, g), 244.0f, (2.0f * sin_turns(t * 0.06f) + (sw - 1.0f) * 1.4f * gust) * lerpf(1.0f, 0.4f, g), 0.85f, lerpf(1.0f, 1.8f, g));
+        al_cypress(216.0f, lerpf(96.0f, 120.0f, g), 244.0f, -1.5f * sin_turns(t * 0.07f + 0.3f) + (sw - 1.0f) * 1.8f * gust, 0.8f, lerpf(1.0f, 0.8f, g));
     }
-    al_cypress(26.0f, 58.0f, 244.0f, 2.0f * sin_turns(t * 0.06f), 0.85f);
-    al_cypress(216.0f, 96.0f, 244.0f, -1.5f * sin_turns(t * 0.07f + 0.3f), 0.8f);
 }
 
 /* =========================================================================================================
