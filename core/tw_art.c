@@ -1545,13 +1545,33 @@ static SMALL void td_lead(int algo, f32 a, const Vis *vis, f32 hit)
     g_dim(1.0f);
 }
 
+/* TAITUNG's eight sounds re-make the same shore: the sun, its rays, how the singers stand, step and lift their hands */
+enum { TD_SUNY, TD_SUNR, TD_RAYS, TD_NRAY, TD_SPIN, TD_STEP, TD_JUMP, TD_ARMS, TD_ARC, TD_SPACE, TD_BAL, TD_FUZZ, TD_NS };
+static const f32 TDS[8][TD_NS] = {
+    /*           suny   sunr  rays  nray  spin  step  jump  arms  arc   space bal   fuzz */
+    /* HO     */ { 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
+    /* AH     */ {-8.0f, 1.3f, 1.6f, 4.0f, 0.6f, 0.7f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f},
+    /* HEY    */ { 0.0f, 1.0f, 1.1f, 0.0f, 1.5f, 2.4f, 1.0f, 0.3f, 0.0f, 1.0f, 1.0f, 0.1f},
+    /* HUM    */ {22.0f, 0.9f, 0.4f, -2.0f, 0.3f, 0.45f, 0.0f, -0.4f, 0.0f, 0.92f, 0.8f, 0.0f},
+    /* CHOIR  */ { 0.0f, 1.1f, 1.2f, 2.0f, 0.5f, 0.6f, 0.0f, 0.2f, 1.0f, 0.95f, 1.0f, 0.0f},
+    /* FLUTE  */ {-4.0f, 0.9f, 0.7f, -3.0f, 0.4f, 0.8f, 0.0f, 0.0f, 0.0f, 1.0f, 1.8f, 0.0f},
+    /* BAMBOO */ { 0.0f, 1.0f, 1.0f, 8.0f, 2.2f, 1.4f, 0.4f, 0.0f, -0.3f, 0.82f, 1.0f, 0.0f},
+    /* SHOUT  */ {-6.0f, 1.2f, 1.8f, 3.0f, 2.0f, 1.8f, 1.6f, 0.8f, 0.0f, 1.04f, 1.0f, 0.6f},
+};
+static f32 td_st[TD_NS], td_spin;
 SMALL void tw_taitung_draw(const Vis *vis)
 {
     static const f32 DULAN[] = {-2, 104, 12, 90, 30, 76, 48, 82, 64, 94, 80, 104};
     static const f32 LUDAO[] = {196, 104, 204, 99, 214, 97, 224, 100, 230, 104};
     f32 dt = vis->dt, t = vis->t, ratio = vis->k[0], depth = vis->k[1], fuzz = vis->k[2], tail = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), sx = 122.0f, sy = 96.0f, r = 21.0f + 5.0f * lev, hx[TDN], hy[TDN], waves = 1.0f + 5.0f * ratio;
-    int i, nr = 6 + (int)(ratio * 12.0f);
+    f32 lev = sat(vis->level * 3.0f), sx = 122.0f, sy, r, hx[TDN], hy[TDN], waves = 1.0f + 5.0f * ratio;
+    int i, nr;
+
+    tw_style(td_st, TDS[vis->algo & 7], TD_NS, vis);
+    sy = 96.0f + td_st[TD_SUNY]; r = (21.0f + 5.0f * lev) * td_st[TD_SUNR];
+    nr = 6 + (int)(ratio * 12.0f + td_st[TD_NRAY]);
+    fuzz = sat(fuzz + td_st[TD_FUZZ]);
+    td_spin = fractf(td_spin + dt * 0.03f * td_st[TD_SPIN]);
 
     if (vis->fresh) {
         for (i = 0; i < TDN; i++) td_j[i] = td_jv[i] = td_m[i] = 0.0f;
@@ -1576,12 +1596,12 @@ SMALL void tw_taitung_draw(const Vis *vis)
         td_idle = 1.6f + 2.4f * rng_f(vis->rng);
         td_jv[n] -= 30.0f; td_m[n] = 0.5f;
     }
-    td_step += dt * (0.16f + 0.5f * lev);
+    td_step += dt * (0.16f + 0.5f * lev) * td_st[TD_STEP];
     td_bal = fractf(td_bal + dt * 0.012f);
 
     /* the sun: rays that turn, an edge that bristles with FUZZ, the voice going out from it in rings */
     for (i = 0; i < nr; i++) {
-        f32 a = -0.5f * ((f32)i + 0.5f + fractf(t * 0.03f)) / (f32)nr, l = r + 8.0f + (10.0f + 34.0f * depth) * (0.55f + 0.45f * sin_turns(t * 0.17f + (f32)i * 0.37f));
+        f32 a = -0.5f * ((f32)i + 0.5f + td_spin) / (f32)nr, l = r + 8.0f + (10.0f + 34.0f * depth) * td_st[TD_RAYS] * (0.55f + 0.45f * sin_turns(t * 0.17f + (f32)i * 0.37f));
         g_line(sx + cos_turns(a) * (r + 5.0f), sy + sin_turns(a) * (r + 5.0f), sx + cos_turns(a) * l, sy + sin_turns(a) * l, 1.3f, 0.5f);
     }
     for (i = 0; i < 5; i++)
@@ -1610,14 +1630,10 @@ SMALL void tw_taitung_draw(const Vis *vis)
     /* a hot-air balloon from Luye, always somewhere in the sky */
     {
         f32 bx = -20.0f + 280.0f * td_bal, by = 40.0f + 8.0f * sin_turns(t * 0.05f);
-        g_ellipse(bx, by, 8.0f, 9.0f, 1.2f, 0.6f); g_ellipse(bx, by, 3.5f, 9.0f, 0.9f, 0.4f);
-        g_line(bx - 5.0f, by + 7.0f, bx - 2.0f, by + 14.0f, 0.8f, 0.5f); g_line(bx + 5.0f, by + 7.0f, bx + 2.0f, by + 14.0f, 0.8f, 0.5f);
-        g_rect(bx - 2.5f, by + 14.0f, 5.0f, 3.5f, 0.6f);
-    }
-    {                                            /* what this sound brings: the last one goes as the new one comes */
-        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &td_h);
-        if (lead_mt < 1.0f) td_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
-        td_lead(vis->algo, lead_mt, vis, lead_hit);
+        f32 bs = td_st[TD_BAL];
+        g_ellipse(bx, by, 8.0f * bs, 9.0f * bs, 1.2f, 0.6f); g_ellipse(bx, by, 3.5f * bs, 9.0f * bs, 0.9f, 0.4f);
+        g_line(bx - 5.0f * bs, by + 7.0f * bs, bx - 2.0f * bs, by + 14.0f * bs, 0.8f, 0.5f); g_line(bx + 5.0f * bs, by + 7.0f * bs, bx + 2.0f * bs, by + 14.0f * bs, 0.8f, 0.5f);
+        g_rect(bx - 2.5f * bs, by + 14.0f * bs, 5.0f * bs, 3.5f * bs, 0.6f);
     }
     /* the shore, and everybody on it */
     {
@@ -1629,13 +1645,16 @@ SMALL void tw_taitung_draw(const Vis *vis)
     for (i = 0; i < TDN; i++) {
         spring_z(&td_j[i], &td_jv[i], 0.0f, 13.0f, 0.3f, dt);
         td_m[i] = maxf(0.0f, td_m[i] - dt / (0.4f + 2.0f * tail));
-        hx[i] = 24.0f + (f32)i * 24.0f + 4.0f * sin_turns(td_step);
-        hy[i] = 186.0f - 6.0f * sin_turns(0.5f * ((f32)i + 0.5f) / (f32)TDN) + minf(0.0f, td_j[i]);
+        {   f32 u = ((f32)i + 0.5f) / (f32)TDN;
+            hx[i] = 120.0f + ((f32)i - 4.0f) * 24.0f * td_st[TD_SPACE] + 4.0f * sin_turns(td_step);
+            hy[i] = 186.0f - 6.0f * sin_turns(0.5f * u) - td_st[TD_ARC] * 22.0f * sin_turns(0.5f * u) + minf(0.0f, td_j[i])
+                  - td_st[TD_JUMP] * 7.0f * maxf(0.0f, sin_turns(td_step * 2.0f + (f32)i * 0.5f));   /* the circle dance */
+        }
     }
     for (i = 0; i < TDN; i++) {                  /* the joined hands: a wave runs along them */
         f32 x = hx[i], y = hy[i], st = sin_turns(td_step + (f32)i * 0.5f), m = td_m[i];
         if (i + 1 < TDN) {
-            f32 mx = (hx[i] + hx[i + 1]) * 0.5f, my = (hy[i] + hy[i + 1]) * 0.5f + 17.0f - (2.0f + 9.0f * depth) * sin_turns(t * 0.5f + (f32)i * waves / (f32)TDN) - 6.0f * (td_m[i] + td_m[i + 1]);
+            f32 mx = (hx[i] + hx[i + 1]) * 0.5f, my = (hy[i] + hy[i + 1]) * 0.5f + 17.0f - (2.0f + 9.0f * depth) * sin_turns(t * 0.5f + (f32)i * waves / (f32)TDN) - 6.0f * (td_m[i] + td_m[i + 1]) - td_st[TD_ARMS] * 16.0f;
             g_line(x + 5.0f, y + 9.0f, mx, my, 1.6f, 0.9f);
             g_line(hx[i + 1] - 5.0f, hy[i + 1] + 9.0f, mx, my, 1.6f, 0.9f);
         }
