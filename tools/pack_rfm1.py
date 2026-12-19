@@ -97,13 +97,13 @@ if not commit:
         commit = ""
 wasm = open(os.path.join(root, "build/h1-core.wasm"), "rb").read()
 mem = check(wasm)
-manifest = {"rfm1": 1, "abi": 6, "id": "h1", "name": "h1", "version": a.version,
+manifest = {"rfm1": 1, "abi": 6, "id": "ta1wan", "name": "TA1WAN", "version": a.version,
             "license": "MIT",
-            "source_url": "https://github.com/jakehandy/h1" + ("@" + commit if commit else ""),
-            "authors": ["Jake Handy"], "built_by": "h1 tools/build_rfm1.sh, clang wasm32",
+            "source_url": "https://github.com/RealTalkCompany/ta1wan" + ("@" + commit if commit else ""),
+            "authors": ["Mr. TRUE / REAL TALK COMPANY", "Jake Handy (h1)"], "built_by": "h1 tools/build_rfm1.sh, clang wasm32",
             "memory_mib": mem // (1024 * 1024)}
 out = wasm + section("rfm1", json.dumps(manifest, indent=1).encode())
-out += section("rfm1.credits", "h1, a firmware for the M-VAVE FM-1, by Jake Handy.\n".encode())
+out += section("rfm1.credits", "TA1WAN, redesigned by Mr. TRUE / REAL TALK COMPANY, built on h1 by Jake Handy (MIT).\n".encode())
 out += section("rfm1.license.0", ("MIT\n" + open(os.path.join(root, "LICENSE"), encoding="utf-8").read()).encode())
 os.makedirs(os.path.join(root, "dist"), exist_ok=True)
 open(os.path.join(root, "dist/h1.rfm1"), "wb").write(out)
