@@ -1626,17 +1626,25 @@ static SMALL void tc_tetrapod(f32 x, f32 y, f32 s, f32 rot, f32 a)
 }
 
 /* TAICHUNG's eight sounds re-make the same shore: the sun, the turbines, the wind, the swell, the crab, the tetrapods */
-enum { TC_SUNY, TC_SUNR, TC_BLADE, TC_WIND, TC_SWELL, TC_SUB, TC_LINE, TC_CRAB, TC_HOP, TC_RATTLE, TC_NS };
+enum { TC_SUNY, TC_SUNR, TC_BLADE, TC_WIND, TC_SWELL, TC_SUB, TC_LINE, TC_CRAB, TC_HOP, TC_RATTLE, TC_MIRROR, TC_NIGHT, TC_SPRAY, TC_SUNX, TC_NS };
 static const f32 TCS[8][TC_NS] = {
-    /*             suny   sunr  blade wind  swell sub   line  crab  hop   rattle */
-    /* TETRAPOD */ { 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.6f, 0.0f},
-    /* CRAB     */ { 0.0f, 1.0f, 0.8f, 0.0f, 0.7f, 0.0f, 0.9f, 1.4f, 1.0f, 0.0f},
-    /* TURBINE  */ {-6.0f, 0.9f, 3.2f, 0.4f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f},
-    /* SEAWIND  */ { 0.0f, 1.0f, 1.8f, 1.3f, 1.5f, 0.0f, 1.1f, 0.0f, 1.0f, 0.0f},
-    /* SUNSET   */ {18.0f, 1.45f, 0.6f, 0.0f, 0.6f, 0.0f, 0.8f, 0.0f, 0.9f, 0.0f},
-    /* MUD      */ { 4.0f, 1.0f, 0.5f, 0.0f, 0.25f, 0.0f, 0.45f, 0.8f, 0.8f, 0.0f},
-    /* GRAVEL   */ { 0.0f, 1.0f, 1.0f, 0.2f, 0.8f, 0.0f, 1.0f, 0.0f, 0.7f, 1.0f},
-    /* WAVE     */ { 0.0f, 1.0f, 1.2f, 0.3f, 1.7f, 0.4f, 1.15f, 0.0f, 1.0f, 0.0f},
+    /*             suny   sunr  blade wind  swell sub   line  crab  hop   rattle mirror night spray sunx */
+    /* TETRAPOD: Wuqi breakwater in the afternoon, the tetrapods hopping */
+    /* TETRAPOD */ {-40.0f, 0.6f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 150.0f},
+    /* CRAB: Gaomei at low tide, the flats a mirror, crabs out */
+    /* CRAB     */ { 0.0f, 0.9f, 0.6f, 0.0f, 0.15f, 0.0f, 0.3f, 1.4f, 0.8f, 0.0f, 1.0f, 0.0f, 0.0f, 150.0f},
+    /* TURBINE: the wind farm turning hard */
+    /* TURBINE  */ {-28.0f, 0.7f, 3.4f, 0.5f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 80.0f},
+    /* SEAWIND: the northeast monsoon, the sea smashing over the tetrapods */
+    /* SEAWIND  */ {-10.0f, 0.8f, 2.2f, 1.6f, 1.7f, 0.2f, 1.2f, 0.0f, 1.0f, 0.3f, 0.0f, 0.0f, 1.0f, 170.0f},
+    /* SUNSET: the famous one, a huge sun on the line and the whole flat on fire */
+    /* SUNSET   */ {14.0f, 1.5f, 0.5f, 0.0f, 0.3f, 0.0f, 0.4f, 0.4f, 0.9f, 0.0f, 0.8f, 0.0f, 0.0f, 128.0f},
+    /* MUD: low tide out on the mud, flat and still */
+    /* MUD      */ { 4.0f, 1.0f, 0.4f, 0.0f, 0.1f, 0.0f, 0.25f, 1.0f, 0.7f, 0.0f, 0.5f, 0.0f, 0.0f, 100.0f},
+    /* GRAVEL: night, the turbines blinking red on top, a moon */
+    /* GRAVEL   */ {-52.0f, 0.35f, 0.8f, 0.2f, 0.8f, 0.0f, 0.7f, 0.0f, 0.7f, 1.0f, 0.3f, 1.0f, 0.0f, 60.0f},
+    /* WAVE: a storm swell coming in under everything */
+    /* WAVE     */ { 0.0f, 0.8f, 1.4f, 0.4f, 1.8f, 0.5f, 1.2f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.6f, 150.0f},
 };
 static f32 tc_st[TC_NS];
 SMALL void tw_taichung_draw(const Vis *vis)
@@ -1663,6 +1671,7 @@ SMALL void tw_taichung_draw(const Vis *vis)
     wind = (lean - 0.3f) * 1.4f + tc_st[TC_WIND];
     heat = sat(heat * tc_st[TC_SWELL]) + 0.5f * maxf(0.0f, tc_st[TC_SWELL] - 1.0f);
     sub = sat(sub + tc_st[TC_SUB]);
+    sunx = tc_st[TC_SUNX];
     suny = 104.0f + tc_st[TC_SUNY]; sunr = 30.0f * tc_st[TC_SUNR];
     if (tc_st[TC_CRAB] > 0.4f && tc_crab < 0.0f) tc_crab = 0.0f;   /* CRAB, MUD: somebody is always crossing */
     tc_idle -= dt;
@@ -1672,8 +1681,9 @@ SMALL void tw_taichung_draw(const Vis *vis)
     sw = sub * 20.0f * (0.5f + 0.5f * sin_turns(tc_swell));
 
     /* the sun going down over the strait */
-    g_glow(sunx, suny + 4.0f, 80.0f * tc_st[TC_SUNR], 0.22f + 0.25f * lev);
-    g_mode(G_PAINT); g_disc(sunx, suny, sunr, 0.5f + 0.2f * lev); g_mode(G_MAX);
+    if (tc_st[TC_NIGHT] > 0.02f) tw_stars(40, 9400U, 110.0f, t, 0.6f * tc_st[TC_NIGHT]);
+    g_glow(sunx, suny + 4.0f, 80.0f * tc_st[TC_SUNR], (0.22f + 0.25f * lev) * (1.0f - 0.6f * tc_st[TC_NIGHT]));
+    g_mode(G_PAINT); g_disc(sunx, suny, sunr, (0.5f + 0.2f * lev) * (1.0f - 0.5f * tc_st[TC_NIGHT])); g_mode(G_MAX);
     g_ring(sunx, suny, sunr, 1.2f, 0.9f);
     g_mode(G_PAINT); g_rect(0.0f, 118.0f, 240.0f, 122.0f, 0.0f); g_mode(G_MAX);
     g_line(0.0f, 118.0f, 240.0f, 118.0f, 1.0f, 0.5f);
@@ -1687,6 +1697,22 @@ SMALL void tw_taichung_draw(const Vis *vis)
             g_line(x + wind * 1.5f, hy, x + wind * 1.5f + cos_turns(an) * bl, hy + sin_turns(an) * bl, 1.3f, 0.85f);
         }
         g_disc(x + wind * 1.5f, hy, 1.6f, 0.95f);
+        if (tc_st[TC_NIGHT] > 0.02f) {   /* GRAVEL: the red lights on top, all blinking together */
+            f32 bk = sat(sin_turns(t * 0.5f) * 4.0f);
+            g_glow(x + wind * 1.5f, hy - 2.0f, 7.0f, 0.5f * bk * tc_st[TC_NIGHT]); g_disc(x + wind * 1.5f, hy - 2.0f, 1.8f, bk * tc_st[TC_NIGHT]);
+        }
+        if (tc_st[TC_MIRROR] > 0.02f) {   /* CRAB, SUNSET: the wet flat holds a second turbine upside down */
+            f32 m = tc_st[TC_MIRROR] * 0.4f, wob = 1.2f * sin_turns(t * 0.3f + fi);
+            g_line(x + wob, 118.0f, x + wind * 1.5f + wob, 118.0f + h, 1.2f, m);
+            for (j = 0; j < 3; j++) {
+                f32 an = tc_blade * (1.0f + 0.07f * fi) + (f32)j / 3.0f + fi * 0.13f;
+                g_line(x + wind * 1.5f + wob, 118.0f + h, x + wind * 1.5f + wob + cos_turns(an) * bl, 118.0f + h - sin_turns(an) * bl, 1.1f, m);
+            }
+        }
+    }
+    if (tc_st[TC_MIRROR] > 0.02f && suny + sunr > 118.0f - 2.0f * sunr) {   /* ... and the sun under the line */
+        f32 ry = 118.0f + (118.0f - suny);
+        for (j = 0; j < 10; j++) { f32 yy = ry - sunr + (f32)j * sunr * 0.2f, q = (yy - ry) / sunr, w = sunr * (q * q < 1.0f ? sqrtfx(1.0f - q * q) : 0.0f); if (yy > 119.0f) g_line(sunx - w, yy, sunx + w, yy, 2.4f, 0.4f * tc_st[TC_MIRROR]); }
     }
     /* the swell: FOLD lines of it, leaning with the wind, one big one from under with SUB */
     for (i = 0; i < nf; i++) {
@@ -1717,6 +1743,11 @@ SMALL void tw_taichung_draw(const Vis *vis)
         }
         tc_tetrapod(x, by + tc_y[i] - tc_st[TC_RATTLE] * 1.6f * absf(sin_turns(t * 2.3f + (f32)i * 0.61f)), 1.0f, tc_rot[i], 0.6f + 0.4f * sat(-tc_y[i] * 0.1f));
     }
+    if (tc_st[TC_SPRAY] > 0.02f)   /* SEAWIND: the sea comes over the tetrapods in white */
+        for (i = 0; i < 26; i++) {
+            f32 h = twh(9500U + (uint32_t)i), u = fractf(t * (0.45f + 0.3f * h) + h * 3.0f), x = 8.0f + 224.0f * h + 20.0f * u * (wind + 0.3f);
+            g_disc(x, 200.0f - 60.0f * u * (1.0f - u) * 4.0f * (0.4f + 0.6f * twh(9600U + (uint32_t)i)), 1.0f + 1.6f * (1.0f - u), tc_st[TC_SPRAY] * 0.8f * (1.0f - u));
+        }
     if (tc_crab >= 0.0f) {                      /* a fiddler crab has business on the other side */
         f32 x = 250.0f - 270.0f * tc_crab, y = 196.0f - sw * 0.25f, st = sin_turns(t * 2.5f);
         tc_crab += dt * 0.07f * maxf(1.0f, tc_st[TC_CRAB]);
