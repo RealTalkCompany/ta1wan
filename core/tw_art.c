@@ -596,44 +596,61 @@ static f32 yl_g[12], yl_gv[12], yl_rip[12], yl_idle, yl_ex, yl_head, yl_headv, y
 static uint32_t yl_ser[NVOICE];
 static int yl_egret;
 
-static SMALL void yl_scallion(f32 x, f32 yb, f32 h, f32 sway, int nl, f32 bite, f32 a)
+static SMALL void yl_scallion(f32 x, f32 yb, f32 h, f32 sway, int nl, f32 bite, f32 a, f32 ang)
 {
-    f32 sx = x + sway * 0.25f, sy = yb - h * 0.36f, p[6];
+    f32 c = cos_turns(ang), sn = sin_turns(ang), p[6], L[6];
     int l;
-    g_line(x, yb, sx, sy, 3.4f, a * 0.95f);                                            /* the white of it */
-    g_line(x - 2.0f, yb + 0.5f, x - 4.5f, yb + 3.0f, 0.8f, a * 0.4f);
-    g_line(x + 2.0f, yb + 0.5f, x + 4.5f, yb + 3.0f, 0.8f, a * 0.4f);
+#define YX(lx, ly) (x + (lx) * c - (ly) * sn)
+#define YY(lx, ly) (yb + (lx) * sn + (ly) * c)
+    L[0] = sway * 0.25f; L[1] = -h * 0.36f;
+    g_line(x, yb, YX(L[0], L[1]), YY(L[0], L[1]), 3.4f, a * 0.95f);                         /* the white of it */
+    g_line(YX(-2.0f, 0.5f), YY(-2.0f, 0.5f), YX(-4.5f, 3.0f), YY(-4.5f, 3.0f), 0.8f, a * 0.4f);
+    g_line(YX(2.0f, 0.5f), YY(2.0f, 0.5f), YX(4.5f, 3.0f), YY(4.5f, 3.0f), 0.8f, a * 0.4f);
     for (l = 0; l < nl; l++) {
         f32 sp = ((f32)l - (f32)(nl - 1) * 0.5f) * (0.2f + 0.1f * bite), droop = absf(sp) * h * (0.3f - 0.18f * bite);
-        p[0] = sx; p[1] = sy;
-        p[2] = sx + sp * h * 0.3f + sway * 0.5f; p[3] = sy - h * 0.36f;
-        p[4] = sx + sp * h * 0.62f + sway; p[5] = sy - h * 0.64f + droop;
+        L[2] = L[0] + sp * h * 0.3f + sway * 0.5f; L[3] = L[1] - h * 0.36f;
+        L[4] = L[0] + sp * h * 0.62f + sway; L[5] = L[1] - h * 0.64f + droop;
+        p[0] = YX(L[0], L[1]); p[1] = YY(L[0], L[1]); p[2] = YX(L[2], L[3]); p[3] = YY(L[2], L[3]); p[4] = YX(L[4], L[5]); p[5] = YY(L[4], L[5]);
         g_poly(p, 3, 0, 1.5f + 0.9f * bite, a * (0.75f + 0.25f * (f32)(l & 1)));
     }
+#undef YX
+#undef YY
 }
 
 /* YILAN's eight sounds re-make the same field: rain, wind, the cloud on Turtle Island, how the twelve scallions stand, the egret, the water */
-enum { YL_RAIN, YL_WIND, YL_CAP, YL_TALL, YL_GRADE, YL_ARCH, YL_FAN, YL_BREATH, YL_EGRET, YL_DRONE, YL_SUN, YL_MIRROR, YL_WHALE, YL_TUFT, YL_NS };
+enum { YL_RAIN, YL_WIND, YL_CAP, YL_TALL, YL_GRADE, YL_ARCH, YL_FAN, YL_BREATH, YL_EGRET, YL_DRONE, YL_SUN, YL_MIRROR, YL_WHALE, YL_TUFT, YL_BUND, YL_TBIG, YL_FLOCK, YL_RING, YL_WS, YL_NS };
 static const f32 YLS[8][YL_NS] = {
     /*             rain  wind  cap   tall  grade arch  fan   breath egret drone sun   mirror whale tuft */
     /* LUTE: the sun comes up out of the sea right behind Turtle Island */
-    /* LUTE     */ {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
+    /* LUTE     */ {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0,0,0,0, 1.0f},
     /* HARP: the twelve stand short to tall, like strings */
-    /* HARP     */ {0.0f, 0.0f, 0.0f, 0.95f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* PSALTERY: a light rain and they fan out */
-    /* PSALTERY */ {0.3f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* GURDY: spring, the paddies flooded, the island again upside down in the water */
-    /* GURDY    */ {0.0f, 0.0f, 0.2f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.6f, 0.0f, 1.0f, 0.0f, 0.0f},
-    /* REBEC: Yilan rain, and the egret out in it */
-    /* REBEC    */ {0.6f, 0.0f, 0.0f, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* SHAWM: the turtle wears its whole hat of cloud, the wind over the plain */
-    /* SHAWM    */ {0.1f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* BAGPIPE: whales off the island, the field breathing */
-    /* BAGPIPE  */ {0.0f, 0.0f, 0.3f, 1.05f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.2f, 0.0f, 0.0f, 1.0f, 1.0f},
+    /* HARP     */ {0.0f, 0.0f, 0.0f, 0.95f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0,0,0,0, 1.0f},
+    /* PSALTERY: pulled and tied in one market bundle */
+    /* PSALTERY */ {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.6f, 1,0,0,0, 1.0f},
+    /* GURDY: Turtle Island swims right up close, the scallions growing on its shell */
+    /* GURDY    */ {0.0f, 0.0f, 0.6f, 0.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0,1,0,0, 1.0f},
+    /* REBEC: a line of egrets flying over the field */
+    /* REBEC    */ {0.2f, 0.0f, 0.0f, 0.75f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0,0,1,0, 1.0f},
+    /* SHAWM: the twelve spread round Turtle Island like the rays of a sun */
+    /* SHAWM    */ {0.0f, 0.3f, 0.3f, 0.85f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0,0,0,1, 1.0f},
+    /* BAGPIPE: a big whale off the island, the field breathing */
+    /* BAGPIPE  */ {0.0f, 0.0f, 0.3f, 0.7f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.2f, 0.0f, 0.0f, 1.0f, 1.0f, 0,0,0,0, 3.2f},
     /* ORGAN: pipes, tall in the middle */
-    /* ORGAN    */ {0.0f, 0.0f, 0.0f, 1.25f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* ORGAN    */ {0.0f, 0.0f, 0.0f, 1.25f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0,0,0,0, 1.0f},
 };
 static f32 yl_st[YL_NS];
+static SMALL void yl_flyegret(f32 x, f32 y, f32 s, f32 flap, f32 a)
+{
+    f32 wy = -9.0f * flap * s;
+    g_mode(G_PAINT); g_ellipse(x, y, 7.0f * s, 2.6f * s, 0.0f, 0.85f * a); g_mode(G_MAX);
+    g_line(x + 6.0f * s, y - 0.5f * s, x + 9.0f * s, y - 2.5f * s, 1.6f * s, a);          /* the neck folded back */
+    g_disc(x + 10.0f * s, y - 2.8f * s, 1.5f * s, a);
+    g_line(x + 10.5f * s, y - 2.6f * s, x + 16.0f * s, y - 1.6f * s, 0.9f, a);           /* the beak */
+    g_line(x - 6.0f * s, y + 0.5f * s, x - 15.0f * s, y + 1.5f * s, 0.8f, 0.8f * a);     /* legs trailing */
+    g_line(x + 1.0f * s, y - 1.0f * s, x - 4.0f * s, y - 7.0f * s + wy * 0.5f, 1.4f * s, a);
+    g_line(x - 4.0f * s, y - 7.0f * s + wy * 0.5f, x - 10.0f * s, y - 13.0f * s + wy, 1.1f * s, a);
+    g_line(x + 1.0f * s, y, x - 3.0f * s, y + 5.0f * s - wy * 0.4f, 1.2f * s, 0.6f * a);
+}
 SMALL void tw_yilan_draw(const Vis *vis)
 {
     static const f32 HEAD[] = {112, 99, 117, 93, 124, 91, 130, 94, 133, 99};
@@ -643,8 +660,15 @@ SMALL void tw_yilan_draw(const Vis *vis)
     f32 dt = vis->dt, t = vis->t, drone = vis->k[0], course = vis->k[1], bite = vis->k[2], age = vis->k[3];
     f32 lev = sat(vis->level * 3.0f), wind;
     int i, j, nl = 3 + (int)(bite * 2.99f), nr;
+    f32 TB, H2[10], S2[14], ex, ey, kk, OUT;
 
     tw_style(yl_st, YLS[vis->algo & 7], YL_NS, vis);
+    TB = yl_st[YL_TBIG]; OUT = 1.0f - sat(TB);          /* GURDY: Turtle Island comes right up to the front */
+#define TBX(x) lerpf((x), 134.0f + ((x) - 152.0f) * 2.9f, TB)
+#define TBY(y) lerpf((y), 206.0f + ((y) - 99.0f) * 2.9f, TB)
+    for (i = 0; i < 5; i++) { H2[i * 2] = TBX(HEAD[i * 2]); H2[i * 2 + 1] = TBY(HEAD[i * 2 + 1]); }
+    for (i = 0; i < 7; i++) { S2[i * 2] = TBX(SHELL[i * 2]); S2[i * 2 + 1] = TBY(SHELL[i * 2 + 1]); }
+    ex = TBX(121.0f); ey = TBY(95.0f); kk = 1.0f + 1.9f * TB;
     wind = sin_turns(t * 0.09f) * 2.0f + sin_turns(t * 0.23f) * 1.2f + age * 3.0f + yl_st[YL_WIND] * (3.0f + 2.0f * sin_turns(t * 0.31f));
     nr = 5 + (int)(sat(age + yl_st[YL_RAIN]) * 60.0f);
     drone = sat(drone + yl_st[YL_DRONE]);
@@ -689,32 +713,47 @@ SMALL void tw_yilan_draw(const Vis *vis)
         g_mode(G_PAINT); g_disc(163.0f, 74.0f, 13.0f, 0.7f * su); g_mode(G_MAX);
         for (i = 0; i < 4; i++) g_line(150.0f - (f32)i * 6.0f, 102.0f + (f32)i * 1.6f, 176.0f + (f32)i * 6.0f, 102.0f + (f32)i * 1.6f, 1.2f, 0.4f * su);
     }
-    g_poly(ML, 5, 0, 1.0f, 0.25f);
-    g_poly(MR, 4, 0, 1.0f, 0.25f);
-    g_line(0.0f, 99.0f, 240.0f, 99.0f, 1.0f, 0.3f);
-    g_mode(G_PAINT); g_fill(HEAD, 5, 0.07f); g_fill(SHELL, 7, 0.07f); g_mode(G_MAX);
-    g_poly(HEAD, 5, 0, 1.3f, 0.7f);
-    g_poly(SHELL, 7, 0, 1.3f, 0.7f);
-    g_disc(121.0f, 95.0f, 0.8f, 0.9f);
+    if (yl_st[YL_FLOCK] > 0.02f)   /* REBEC: a line of egrets going over, wings out of step */
+        for (i = 0; i < 9; i++) {
+            f32 k = (f32)(i - 4), u = fractf(t * 0.04f), x = -30.0f + 340.0f * u - absf(k) * 26.0f, y = 40.0f + absf(k) * 13.0f + k * 1.5f + 2.0f * sin_turns(t * 0.3f + (f32)i);
+            yl_flyegret(x, y, 1.6f - 0.07f * absf(k), sin_turns(t * 1.1f + (f32)i * 0.17f), 0.9f * yl_st[YL_FLOCK]);
+        }
+    g_poly(ML, 5, 0, 1.0f, 0.25f * OUT);
+    g_poly(MR, 4, 0, 1.0f, 0.25f * OUT);
+    g_line(0.0f, 99.0f, 240.0f, 99.0f, 1.0f, 0.3f * OUT);
+    if (TB > 0.02f) { g_line(0.0f, 206.0f, 240.0f, 206.0f, 1.0f, 0.4f * TB); for (i = 0; i < 4; i++) g_line(10.0f + 60.0f * (f32)i + 20.0f * sin_turns(t * 0.03f + (f32)i), 212.0f + 6.0f * (f32)i, 50.0f + 60.0f * (f32)i + 20.0f * sin_turns(t * 0.03f + (f32)i), 212.0f + 6.0f * (f32)i, 0.9f, 0.2f * TB); }
+    g_mode(G_PAINT); g_fill(H2, 5, 0.07f); g_fill(S2, 7, 0.07f); g_mode(G_MAX);
+    g_poly(H2, 5, 0, 1.3f + 0.6f * TB, 0.7f);
+    g_poly(S2, 7, 0, 1.3f + 0.6f * TB, 0.7f);
+    g_disc(ex, ey, 0.8f * kk, 0.9f);
+    if (TB > 0.3f) for (i = 0; i < 5; i++) { f32 x0 = TBX(146.0f + (f32)i * 9.0f); g_arc(x0, TBY(99.0f) - 2.0f, 9.0f * TB, 0.55f, 0.95f, 1.0f, 0.3f * TB); }   /* close up: the plates of the shell */
     for (i = 0; i < 3 + (int)(yl_st[YL_CAP] * 3.0f + 0.5f); i++)   /* the turtle wears its cap of cloud (SHAWM: a whole hat of it) */
-        g_ellipse(150.0f + (f32)(i % 4) * 10.0f + 3.0f * sin_turns(t * 0.03f + (f32)i * 0.3f) + (f32)(i / 4) * 5.0f, 73.0f + (f32)(i & 1) * 2.5f - (f32)(i / 3) * 5.0f * yl_st[YL_CAP], (12.0f - (f32)(i % 3)) * (1.0f + 0.4f * yl_st[YL_CAP]), 3.2f + 1.5f * yl_st[YL_CAP], 1.0f, 0.22f + 0.2f * lev);
+        g_ellipse(TBX(150.0f + (f32)(i % 4) * 10.0f + 3.0f * sin_turns(t * 0.03f + (f32)i * 0.3f) + (f32)(i / 4) * 5.0f), TBY(73.0f + (f32)(i & 1) * 2.5f - (f32)(i / 3) * 5.0f * yl_st[YL_CAP]) - 20.0f * TB, (12.0f - (f32)(i % 3)) * (1.0f + 0.4f * yl_st[YL_CAP]) * kk, (3.2f + 1.5f * yl_st[YL_CAP]) * kk, 1.0f, 0.22f + 0.2f * lev);
     for (i = 0; i < 4; i++) {
         f32 y = 102.0f + (f32)i * 1.6f, x = 20.0f + 60.0f * (f32)i + 30.0f * sin_turns(t * 0.02f + (f32)i * 0.4f);
-        g_line(x, y, x + 22.0f, y, 0.9f, 0.18f);
+        g_line(x, y, x + 22.0f, y, 0.9f, 0.18f * OUT);
     }
-    g_line(0.0f, 108.0f, 240.0f, 108.0f, 1.0f, 0.4f);
+    g_line(0.0f, 108.0f, 240.0f, 108.0f, 1.0f, 0.4f * OUT);
     if (yl_st[YL_WHALE] > 0.02f) {   /* BAGPIPE: a whale off the island, blow and then tail */
-        f32 u = fractf(t * 0.12f), wx = 52.0f + 30.0f * sin_turns(t * 0.013f), a = yl_st[YL_WHALE];
-        if (u < 0.3f) { f32 q = u / 0.3f; g_line(wx, 101.0f, wx - 3.0f, 101.0f - 14.0f * q, 1.0f, a * 0.7f * (1.0f - q)); g_line(wx, 101.0f, wx + 3.0f, 101.0f - 14.0f * q, 1.0f, a * 0.7f * (1.0f - q)); }
+        f32 u = fractf(t * 0.12f), ws = yl_st[YL_WS], wx = lerpf(52.0f + 30.0f * sin_turns(t * 0.013f), -12.0f + 10.0f * sin_turns(t * 0.02f), sat(ws - 1.0f)), a = yl_st[YL_WHALE], lw = 0.6f + 0.4f * ws;
+        if (ws > 1.5f) {   /* BAGPIPE: its long back rolls along the top of the sea, a little fin */
+            f32 bk = 3.0f * sin_turns(t * 0.12f), hp[34], wa = a * sat(ws - 1.5f), cx = wx + 22.0f * ws;
+            for (j = 0; j < 17; j++) { f32 q = (f32)j / 16.0f * 2.0f - 1.0f; hp[j * 2] = cx + q * 17.0f * ws; hp[j * 2 + 1] = 106.0f - (6.0f * ws + bk) * sqrtfx(maxf(0.0f, 1.0f - q * q)); }
+            g_mode(G_PAINT); g_fill(hp, 17, 0.1f); g_mode(G_MAX);
+            g_poly(hp, 17, 0, 1.4f * lw, wa);
+            g_line(cx + 4.0f * ws, 106.0f - 5.6f * ws - bk, cx + 8.0f * ws, 106.0f - 9.0f * ws - bk, 1.4f * lw, wa); g_line(cx + 8.0f * ws, 106.0f - 9.0f * ws - bk, cx + 9.0f * ws, 106.0f - 4.6f * ws - bk, 1.4f * lw, wa);
+            g_line(cx - 18.0f * ws, 106.5f, cx + 18.0f * ws, 106.5f, 1.0f, 0.5f * wa);
+        }
+        if (u < 0.3f) { f32 q = u / 0.3f; g_line(wx, 101.0f, wx - 3.0f * ws, 101.0f - 14.0f * q * ws, lw, a * 0.7f * (1.0f - q)); g_line(wx, 101.0f, wx + 3.0f * ws, 101.0f - 14.0f * q * ws, lw, a * 0.7f * (1.0f - q)); }
         else if (u > 0.55f && u < 0.85f) {
-            f32 q = (u - 0.55f) / 0.3f, h = 9.0f * sin_turns(q * 0.5f);
-            g_line(wx + 10.0f, 103.0f, wx + 10.0f, 103.0f - h, 1.6f, a);
-            g_line(wx + 10.0f, 103.0f - h, wx + 4.0f, 100.0f - h - 2.0f, 1.4f, a); g_line(wx + 10.0f, 103.0f - h, wx + 16.0f, 100.0f - h - 2.0f, 1.4f, a);
+            f32 q = (u - 0.55f) / 0.3f, h = 9.0f * ws * sin_turns(q * 0.5f), tx = wx + 10.0f * ws * (ws > 1.5f ? 2.6f : 1.0f);
+            g_line(tx, 103.0f, tx, 103.0f - h, 1.6f * lw, a);
+            g_line(tx, 103.0f - h, tx - 6.0f * ws, 100.0f - h - 2.0f * ws, 1.4f * lw, a); g_line(tx, 103.0f - h, tx + 6.0f * ws, 100.0f - h - 2.0f * ws, 1.4f * lw, a);
         }
     }
 
     /* the field: rows running away to the sea, tufts along them */
-    for (j = -6; j <= 6; j++) g_line(120.0f + (f32)j * 4.0f, 108.0f, 120.0f + (f32)j * 46.0f, 240.0f, 1.0f, 0.13f);
+    for (j = -6; j <= 6; j++) g_line(120.0f + (f32)j * 4.0f, 108.0f, 120.0f + (f32)j * 46.0f, 240.0f, 1.0f, 0.13f * OUT);
     if (yl_st[YL_MIRROR] > 0.02f) {   /* GURDY: the flooded field holds the island upside down */
         f32 rf[14], m = yl_st[YL_MIRROR];
         for (i = 0; i < 7; i++) { rf[i * 2] = SHELL[i * 2] + 1.2f * sin_turns(t * 0.2f + (f32)i * 0.3f); rf[i * 2 + 1] = 207.0f - SHELL[i * 2 + 1]; }
@@ -724,8 +763,8 @@ SMALL void tw_yilan_draw(const Vis *vis)
         for (i = 0; i < 6; i++) { f32 y = 114.0f + (f32)i * 5.0f; g_line(20.0f + 30.0f * sin_turns(t * 0.03f + (f32)i), y, 60.0f + 30.0f * sin_turns(t * 0.03f + (f32)i), y, 0.9f, 0.15f * m); }
     }
     for (i = 0; i < 3; i++) {
-        f32 d = 0.16f + 0.2f * (f32)i, y = 108.0f + 132.0f * d, hh = (4.0f + 20.0f * d) * yl_st[YL_TUFT];
-        if (yl_st[YL_TUFT] < 0.05f) continue;
+        f32 d = 0.16f + 0.2f * (f32)i, y = 108.0f + 132.0f * d, hh = (4.0f + 20.0f * d) * yl_st[YL_TUFT] * OUT;
+        if (hh < 1.0f) continue;
         for (j = -5; j <= 5; j++) {
             f32 x = 120.0f + ((f32)j + 0.5f) * (4.0f + 42.0f * d), sw = wind * d * 1.2f + 0.8f * sin_turns(t * 0.21f + (f32)j * 0.13f + (f32)i * 0.3f);
             g_line(x, y, x + sw - hh * 0.3f, y - hh, 1.0f, 0.18f + 0.3f * d);
@@ -736,7 +775,7 @@ SMALL void tw_yilan_draw(const Vis *vis)
     /* the egret */
     spring_z(&yl_head, &yl_headv, 0.0f, 4.0f, 0.8f, dt);
     yl_peck = maxf(0.0f, yl_peck - dt * 1.3f);
-    if (yl_egret) {
+    if (yl_egret && TB < 0.5f && yl_st[YL_FLOCK] < 0.5f) {
         f32 al = sat(yl_head), pk = sin_turns(sat(1.0f - yl_peck) * 0.5f) * (yl_peck > 0.0f ? 1.0f : 0.0f) * (1.0f - al);
         f32 x, y = 176.0f, hx, hy, st;
         int moving = al < 0.15f && yl_peck <= 0.0f;
@@ -779,13 +818,32 @@ SMALL void tw_yilan_draw(const Vis *vis)
            + yl_st[YL_FAN] * ((f32)i - 5.5f) * 2.6f                                       /* PSALTERY: they fan out */
            + yl_st[YL_BREATH] * 7.0f * sin_turns(t * 0.22f) * (0.6f + 0.4f * sin_turns(t * 0.05f + (f32)i * 0.02f));   /* BAGPIPE: the field breathes */
         a = sat(0.45f + 0.6f * g);
-        if (course > 0.03f) yl_scallion(x + 6.0f, 238.0f, h * 0.84f, sw * 1.2f, nl, bite, a * course * 0.8f);
-        yl_scallion(x, 238.0f, h, sw, nl, bite, a);
+        {   /* the twelve are the pieces: a row, a tied bundle, the turtle's hair, a sun of them */
+            f32 wb = yl_st[YL_BUND], wt = TB, wr = yl_st[YL_RING], w0 = maxf(0.0f, 1.0f - wb - wt - wr), X, Y, HH, AN, k = (f32)i / 11.0f;
+            f32 sx0 = 140.0f + 48.0f * k, sy0 = tw_ridge(SHELL, 7, sx0) + 2.0f, ra = (f32)i / 12.0f;
+            if (ra > 0.5f) ra -= 1.0f;
+            X = x * w0 + (120.0f + ((f32)i - 5.5f) * 1.8f) * wb + (134.0f + (sx0 - 152.0f) * 2.9f) * wt + (152.0f + sin_turns(ra) * 34.0f) * wr;
+            Y = 238.0f * w0 + 238.0f * wb + (206.0f + (sy0 - 99.0f) * 2.9f) * wt + (90.0f - cos_turns(ra) * 34.0f) * wr;
+            HH = h * (w0 + 1.45f * wb + 0.75f * wt + 0.55f * wr);
+            AN = ((f32)i - 5.5f) * 0.016f * wb + (k - 0.5f) * 0.16f * wt + ra * wr;
+            sw *= w0 + 0.3f * wb + 0.5f * wt + 0.4f * wr;
+            if (course > 0.03f) yl_scallion(X + 6.0f * cos_turns(AN), Y + 6.0f * sin_turns(AN), HH * 0.84f, sw * 1.2f, nl, bite, a * course * 0.8f, AN);
+            yl_scallion(X, Y, HH, sw, nl, bite, a, AN);
+            x = X;
+        }
         if (yl_rip[i] < 1.0f) {
-            g_ellipse(x, 237.0f, 3.0f + 14.0f * yl_rip[i], 1.0f + 3.5f * yl_rip[i], 1.0f, 0.6f * (1.0f - yl_rip[i]));
+            g_ellipse(x, 237.0f, 3.0f + 14.0f * yl_rip[i], 1.0f + 3.5f * yl_rip[i], 1.0f, 0.6f * (1.0f - yl_rip[i]) * (1.0f - TB - yl_st[YL_RING]));
             yl_rip[i] += dt * 1.4f;
         }
     }
+    if (yl_st[YL_BUND] > 0.02f) {               /* PSALTERY: the band round the bundle */
+        f32 a = yl_st[YL_BUND];
+        g_mode(G_PAINT); g_rect(106.0f, 208.0f, 28.0f, 7.0f, 0.12f); g_mode(G_MAX);
+        g_line(106.0f, 208.0f, 134.0f, 208.0f, 1.2f, 0.9f * a); g_line(106.0f, 215.0f, 134.0f, 215.0f, 1.2f, 0.9f * a);
+        g_line(134.0f, 211.5f, 142.0f, 206.0f, 1.0f, 0.8f * a); g_line(134.0f, 211.5f, 141.0f, 217.0f, 1.0f, 0.8f * a);
+    }
+#undef TBX
+#undef TBY
 }
 
 /* =========================================================================================================
