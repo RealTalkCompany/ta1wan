@@ -1077,7 +1077,7 @@ SMALL void tw_alishan_draw(const Vis *vis)
  *   K1 GLOW   sunlight comes down through the water    K2 HALO   rings around the turtle
  *   K3 DRIFT  chop on top, weed and coral sway         K4 SURGE  the whole sea heaves
  * ========================================================================================================= */
-#define LQB 22
+#define LQB 40
 typedef struct { f32 x, y, r, ph; int8_t live; } LqB;
 static LqB lqb[LQB];
 static f32 lq_x, lq_dir, lq_y, lq_yv, lq_str, lq_strv, lq_sw, lq_idle, lq_breath, lq_halo[3];
@@ -1235,12 +1235,29 @@ static SMALL void lq_lead(int algo, f32 a, const Vis *vis, f32 hit)
     g_dim(1.0f);
 }
 
+/* LIUQIU's eight sounds re-make the same reef: how high and rough the sea, how much light, the coral, the fish, the turtle */
+enum { LQ_WL, LQ_CHOP, LQ_LIGHT, LQ_CORAL, LQ_FISH, LQ_FSPD, LQ_SWAY, LQ_TY, LQ_TSPD, LQ_BUB, LQ_SUN, LQ_SCHOOL, LQ_NS };
+static const f32 LQS[8][LQ_NS] = {
+    /*            wl     chop  light coral fish fspd sway  ty     tspd bub   sun   school */
+    /* LAGOON  */ {  0.0f, 0.3f, 1.6f, 1.0f, 2.0f, 0.8f, 0.6f,   0.0f, 1.0f, 0.0f, 1.2f, 0.0f},
+    /* CORAL   */ {  0.0f, 1.0f, 1.0f, 1.8f, 5.0f, 1.0f, 1.0f,  22.0f, 0.7f, 0.0f, 1.0f, 0.0f},
+    /* CURRENT */ {  0.0f, 1.5f, 0.8f, 1.0f, 8.0f, 2.6f, 3.5f,   0.0f, 1.6f, 0.0f, 1.0f, 1.0f},
+    /* TURTLE  */ {  0.0f, 1.0f, 1.2f, 1.0f, 0.0f, 1.0f, 1.0f, -32.0f, 1.9f, 0.0f, 1.0f, 0.0f},
+    /* SURF    */ { -6.0f, 3.5f, 0.7f, 1.0f, 1.0f, 1.3f, 2.2f,   6.0f, 1.0f, 0.5f, 0.9f, 0.0f},
+    /* SPRAY   */ {  4.0f, 2.5f, 1.3f, 1.0f, 2.0f, 1.0f, 1.4f,   0.0f, 1.0f, 0.3f, 1.6f, 0.0f},
+    /* BUBBLE  */ {  0.0f, 0.8f, 0.9f, 1.0f, 1.0f, 0.8f, 0.8f,   0.0f, 1.0f, 2.2f, 1.0f, 0.0f},
+    /* TRENCH  */ {-50.0f, 0.6f, 0.15f, 0.6f, 1.0f, 0.6f, 0.5f, 24.0f, 0.6f, 0.15f, 0.3f, 0.0f},
+};
+static f32 lq_st[LQ_NS], lq_bt, lq_fc;
 SMALL void tw_liuqiu_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, glow = vis->k[0], halo = vis->k[1], drift = vis->k[2], surge = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), wl = 74.0f + surge * 15.0f * sin_turns(t * 0.075f), chop = 1.0f + 7.0f * drift, cx, cy, d, fl, xy[34];
+    f32 lev = sat(vis->level * 3.0f), wl, chop, cx, cy, d, fl, xy[34];
     int i, j, held = 0;
 
+    tw_style(lq_st, LQS[vis->algo & 7], LQ_NS, vis);
+    wl = 74.0f + lq_st[LQ_WL] + surge * 15.0f * sin_turns(t * 0.075f);
+    chop = (1.0f + 7.0f * drift) * lq_st[LQ_CHOP];
     if (vis->fresh) {
         for (i = 0; i < LQB; i++) lqb[i].live = 0;
         for (i = 0; i < 3; i++) lq_halo[i] = 9.0f;
@@ -1263,21 +1280,23 @@ SMALL void tw_liuqiu_draw(const Vis *vis)
     lq_idle -= dt;
     if (lq_idle <= 0.0f) { lq_idle = 7.0f + 4.0f * rng_f(vis->rng); lq_breath = 3.4f; }       /* quiet: she goes up for air */
     lq_breath = maxf(0.0f, lq_breath - dt);
-    spring(&lq_y, &lq_yv, lq_breath > 0.6f ? wl + 13.0f : 150.0f + 6.0f * sin_turns(t * 0.06f), 1.7f, dt);
+    spring(&lq_y, &lq_yv, lq_breath > 0.6f ? wl + 13.0f : 150.0f + lq_st[LQ_TY] + 6.0f * sin_turns(t * 0.06f), 1.7f, dt);
     spring_z(&lq_str, &lq_strv, 0.0f, 6.0f, 0.4f, dt);
-    lq_x += lq_dir * (5.0f + 12.0f * lev + 8.0f * absf(lq_str)) * dt;
+    lq_x += lq_dir * (5.0f + 12.0f * lev + 8.0f * absf(lq_str)) * lq_st[LQ_TSPD] * dt;
     if (lq_x > 172.0f) lq_dir = -1.0f;
     if (lq_x < 66.0f) lq_dir = 1.0f;
-    lq_sw += dt * (0.22f + 0.5f * lev);
+    lq_sw += dt * (0.22f + 0.5f * lev) * (0.6f + 0.4f * lq_st[LQ_TSPD]);
+    lq_bt += dt * lq_st[LQ_BUB] * 7.0f;
+    while (lq_bt >= 1.0f) { lq_bt -= 1.0f; lq_bub(14.0f + 212.0f * rng_f(vis->rng), 228.0f, 1.0f + 2.5f * rng_f(vis->rng), vis->rng); }   /* the sand breathes */
 
     /* above the water: the sun, Vase Rock, the shore */
-    g_glow(52.0f, 40.0f - 12.0f * glow, 30.0f + 20.0f * glow, 0.2f + 0.4f * glow);
-    g_disc(52.0f, 40.0f - 12.0f * glow, 7.0f + 4.0f * glow, 0.85f);
+    g_glow(52.0f, 40.0f - 12.0f * glow, (30.0f + 20.0f * glow) * (0.7f + 0.3f * lq_st[LQ_SUN]), minf(1.0f, (0.2f + 0.4f * glow) * lq_st[LQ_SUN]));
+    g_disc(52.0f, 40.0f - 12.0f * glow, 7.0f + 4.0f * glow, minf(1.0f, 0.85f * lq_st[LQ_SUN]));
     {
         static const f32 VR[] = {168, 80, 171, 62, 164, 50, 162, 38, 170, 30, 186, 27, 200, 31, 205, 40, 200, 52, 192, 62, 194, 80};
         static const f32 SH[] = {206, 80, 216, 66, 230, 60, 242, 58};
         g_mode(G_PAINT); g_rect(170.0f, 50.0f, 23.0f, 30.0f, 0.05f); g_rect(163.0f, 30.0f, 41.0f, 22.0f, 0.05f); g_mode(G_MAX);
-        g_poly(VR, 11, 0, 1.4f, 0.8f);
+        g_poly(VR, 11, 0, 1.4f, 0.8f * minf(1.0f, 0.4f + 0.6f * lq_st[LQ_SUN]));
         for (i = 0; i < 6; i++) {            /* it has a head of grass and scrub */
             f32 x = 167.0f + (f32)i * 6.5f, sw = 1.5f * sin_turns(t * 0.15f + (f32)i * 0.2f);
             g_line(x, 29.0f, x + sw - 2.0f, 22.0f, 1.0f, 0.7f); g_line(x, 29.0f, x + sw + 2.0f, 21.0f, 1.0f, 0.7f);
@@ -1293,14 +1312,14 @@ SMALL void tw_liuqiu_draw(const Vis *vis)
     }
     g_poly(xy, 17, 0, 1.6f, 0.8f);
     for (i = 0; i < 6; i++) {                    /* the light coming down */
-        f32 x = 18.0f + (f32)i * 40.0f + 8.0f * sin_turns(t * 0.04f + (f32)i * 0.3f), a = (0.05f + 0.3f * glow) * (0.6f + 0.4f * sin_turns(t * 0.11f + (f32)i * 0.37f));
+        f32 x = 18.0f + (f32)i * 40.0f + 8.0f * sin_turns(t * 0.04f + (f32)i * 0.3f), a = (0.05f + 0.3f * glow) * lq_st[LQ_LIGHT] * (0.6f + 0.4f * sin_turns(t * 0.11f + (f32)i * 0.37f));
         g_beam(x, wl + 2.0f, x - 26.0f, wl + 60.0f + 100.0f * glow, 5.0f, 22.0f, a, 0.0f, 0.0f);
     }
     /* the bottom: sand, coral that sways, weed */
     for (j = 0; j < 17; j++) { xy[j * 2] = (f32)j * 15.0f; xy[j * 2 + 1] = 230.0f + 3.0f * sin_turns((f32)j * 0.13f) + 2.0f * sin_turns((f32)j * 0.31f); }
     g_poly(xy, 17, 0, 1.2f, 0.45f);
     for (i = 0; i < 6; i++) {
-        f32 x = 16.0f + (f32)i * 42.0f + 10.0f * twh(5200U + (uint32_t)i), sw = (1.0f + 5.0f * drift) * sin_turns(t * 0.13f + (f32)i * 0.23f), h = 16.0f + 16.0f * twh(5300U + (uint32_t)i);
+        f32 x = 16.0f + (f32)i * 42.0f + 10.0f * twh(5200U + (uint32_t)i), sw = (1.0f + 5.0f * drift) * lq_st[LQ_SWAY] * sin_turns(t * (0.13f + 0.05f * lq_st[LQ_SWAY]) + (f32)i * 0.23f), h = (16.0f + 16.0f * twh(5300U + (uint32_t)i)) * lq_st[LQ_CORAL];
         if (i & 1) {                             /* branching coral */
             g_line(x, 230.0f, x + sw * 0.3f, 230.0f - h * 0.5f, 2.0f, 0.6f);
             g_line(x + sw * 0.3f, 230.0f - h * 0.5f, x - 7.0f + sw, 230.0f - h, 1.6f, 0.6f);
@@ -1318,10 +1337,14 @@ SMALL void tw_liuqiu_draw(const Vis *vis)
         }
     }
     /* small fish: more of them the more notes are down */
-    for (i = 0; i < 3 + held * 2 && i < 12; i++) {
-        f32 h = twh(5400U + (uint32_t)i), ph = t * (0.035f + 0.02f * h) + h * 5.0f, x = 120.0f + 105.0f * sin_turns(ph), y = 112.0f + 80.0f * h + 8.0f * sin_turns(ph * 2.3f), dd = cos_turns(ph) > 0.0f ? 1.0f : -1.0f;
-        g_line(x - dd * 3.5f, y, x + dd * 3.5f, y, 2.4f, 0.7f);
-        g_line(x - dd * 3.5f, y, x - dd * 6.5f, y - 2.5f, 1.0f, 0.7f); g_line(x - dd * 3.5f, y, x - dd * 6.5f, y + 2.5f, 1.0f, 0.7f);
+    lq_fc += dt * lq_st[LQ_FSPD];
+    for (i = 0; i < 16; i++) {
+        f32 h = twh(5400U + (uint32_t)i), ph = lq_fc * (0.035f + 0.02f * h * (1.0f - lq_st[LQ_SCHOOL])) + h * 5.0f * (1.0f - 0.9f * lq_st[LQ_SCHOOL]) + (f32)i * 0.012f * lq_st[LQ_SCHOOL];
+        f32 x = 120.0f + 105.0f * sin_turns(ph), y = lerpf(112.0f + 80.0f * h, 124.0f + 26.0f * h, lq_st[LQ_SCHOOL]) + 8.0f * sin_turns(ph * 2.3f), dd = cos_turns(ph) > 0.0f ? 1.0f : -1.0f;
+        f32 on = sat(3.0f + (f32)held * 2.0f + lq_st[LQ_FISH] - (f32)i);   /* fish come and go one by one */
+        if (on <= 0.01f) continue;
+        g_line(x - dd * 3.5f, y, x + dd * 3.5f, y, 2.4f, 0.7f * on);
+        g_line(x - dd * 3.5f, y, x - dd * 6.5f, y - 2.5f, 1.0f, 0.7f * on); g_line(x - dd * 3.5f, y, x - dd * 6.5f, y + 2.5f, 1.0f, 0.7f * on);
     }
     /* the turtle */
     cx = lq_x; cy = lq_y; d = lq_dir; fl = sin_turns(lq_sw) * 0.7f + lq_str;
@@ -1363,11 +1386,6 @@ SMALL void tw_liuqiu_draw(const Vis *vis)
         b->y -= dt * (16.0f + 6.0f * b->r);
         if (b->y < wl + 2.0f) { b->live = 0; continue; }
         g_ring(b->x + 2.5f * sin_turns(t * 0.7f + b->ph), b->y, b->r, 1.0f, 0.8f);
-    }
-    {                                            /* what this sound brings: the last one goes as the new one comes */
-        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &lq_h);
-        if (lead_mt < 1.0f) lq_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
-        lq_lead(vis->algo, lead_mt, vis, lead_hit);
     }
 }
 
