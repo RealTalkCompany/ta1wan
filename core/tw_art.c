@@ -714,23 +714,31 @@ static uint32_t hc_ser[NVOICE];
 static int hc_ri, hc_bx, hc_by;
 
 /* HSINCHU's eight kits re-make the same wafer: chip size, how big it is, the sheen, the scan, an etch ring, defects, the tester, the wind */
-enum { HS_CELL, HS_RAD, HS_SHEEN, HS_SCAN, HS_ETCH, HS_DEFECT, HS_PROBE, HS_WIND, HS_NS };
+enum { HS_CELL, HS_RAD, HS_SHEEN, HS_SCAN, HS_ETCH, HS_DEFECT, HS_PROBE, HS_WIND, HS_TILT, HS_NIGHT, HS_NS };
 static const f32 HSS[8][HS_NS] = {
-    /*           cell  rad    sheen scan  etch  defect probe wind */
-    /* CHIP   */ {8.0f, 1.0f,  0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* CLEAN  */ {0.0f, 1.0f,  2.5f, 0.0f, 0.0f, 0.0f, 0.0f, -0.6f},
-    /* WAFER  */ {-4.0f, 1.13f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* LASER  */ {0.0f, 1.0f,  0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* ETCH   */ {0.0f, 1.0f,  0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
-    /* DEFECT */ {0.0f, 1.0f,  0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
-    /* PROBE  */ {4.0f, 0.95f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},
-    /* WIND   */ {0.0f, 0.92f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 3.0f},
+    /*           cell  rad    sheen scan  etch  defect probe wind  tilt  night */
+    /* CHIP: big dies, held up to look at */
+    /* CHIP   */ {8.0f, 1.0f,  0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* CLEAN: in the clean room it lies flat in the tool, light sliding over it */
+    /* CLEAN  */ {0.0f, 1.0f,  2.5f, 0.0f, 0.0f, 0.0f, 0.0f, -0.6f, 0.65f, 0.0f},
+    /* WAFER: tiny dies, thousands of them */
+    /* WAFER  */ {-4.0f, 1.13f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* LASER: tipped back under the scanner */
+    /* LASER  */ {0.0f, 1.0f,  0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.4f, 0.0f},
+    /* ETCH: rings going out from the middle */
+    /* ETCH   */ {0.0f, 1.0f,  0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* DEFECT: bad dies flicker up */
+    /* DEFECT */ {0.0f, 1.0f,  0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.2f, 0.0f},
+    /* PROBE: the night shift, the fab lit end to end, the tester never stops */
+    /* PROBE  */ {4.0f, 0.95f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
+    /* WIND: Hsinchu's wind through everything */
+    /* WIND   */ {0.0f, 0.92f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, 0.0f},
 };
 static f32 hs_st[HS_NS], hs_wt;
 SMALL void tw_hsinchu_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, tune = vis->k[0], decay = vis->k[1], bounce = vis->k[2], bits = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), cx = 120.0f, cy = 122.0f, R, c, fall = 1.0f / (0.12f + 1.3f * decay), sy;
+    f32 lev = sat(vis->level * 3.0f), cx = 120.0f, cy = 122.0f, kt, R, c, fall = 1.0f / (0.12f + 1.3f * decay), sy;
     int i, ix, iy, n;
 
     if (vis->fresh) {
@@ -784,8 +792,14 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
     for (i = 0; i < 20; i++) g_line(20.0f + (f32)i * 10.6f, 218.0f, 20.0f + (f32)i * 10.6f, 232.0f, 1.0f, 0.1f + 0.3f * hc_gl[i % 12]);
     g_line(30.0f, 214.0f, 30.0f, 206.0f, 1.0f, 0.4f); g_line(30.0f, 206.0f, 70.0f, 206.0f, 1.0f, 0.4f); g_line(70.0f, 206.0f, 70.0f, 214.0f, 1.0f, 0.4f);
 
-    /* the wafer */
-    g_mode(G_PAINT); g_disc(cx, cy, R + 3.0f, 0.0f); g_disc(cx, cy, R, 0.035f); g_mode(G_MAX);
+    if (hs_st[HS_NIGHT] > 0.02f) {   /* PROBE: the fab runs all night */
+        tw_stars(30, 760U, 200.0f, t, 0.5f * hs_st[HS_NIGHT]);
+        for (i = 0; i < 20; i++) { g_mode(G_PAINT); g_rect(17.0f + (f32)i * 10.6f, 219.0f, 6.0f, 12.0f, hs_st[HS_NIGHT] * (0.35f + 0.25f * sin_turns(t * 0.2f + (f32)i * 0.37f))); g_mode(G_MAX); }
+        g_glow(120.0f, 224.0f, 110.0f, 0.12f * hs_st[HS_NIGHT]);
+    }
+    /* the wafer; CLEAN, LASER: it tips back and lies flat, seen at an angle */
+    kt = 1.0f - 0.62f * hs_st[HS_TILT]; cy += 30.0f * hs_st[HS_TILT];
+    g_mode(G_PAINT); g_ellipse(cx, cy, R + 3.0f, (R + 3.0f) * kt, 0.0f, 0.0f); g_ellipse(cx, cy, R, R * kt, 0.0f, 0.035f); g_mode(G_MAX);
     n = (int)(R / c) + 1;
     for (iy = -n; iy <= n; iy++)
         for (ix = -n; ix <= n; ix++) {
@@ -805,19 +819,19 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
             if (hs_st[HS_DEFECT] > 0.02f && twh((uint32_t)(ix + 40) * 31U + (uint32_t)(iy + 40) * 17U + (uint32_t)(t * 1.5f) * 977U) < 0.13f * hs_st[HS_DEFECT])
                 a = maxf(a, 0.9f * (0.5f + 0.5f * sin_turns(t * 4.0f)));   /* DEFECT: bad dies light up and go */
             if (hc_bt > 0.0f && ix == hc_bx && iy == hc_by) a = maxf(a, hc_bt * (0.5f + 0.5f * sin_turns(t * 3.0f)));
-            x = cx + (f32)ix * c - s * 0.5f; y = cy + (f32)iy * c - s * 0.5f + hc_hop[d] * (0.4f + 0.6f * g);
-            g_mode(G_PAINT); g_rect(x, y, s, s, sat(a)); g_mode(G_MAX);
+            x = cx + (f32)ix * c - s * 0.5f; y = cy + ((f32)iy * c - s * 0.5f) * kt + hc_hop[d] * (0.4f + 0.6f * g);
+            g_mode(G_PAINT); g_rect(x, y, s, s * kt, sat(a)); g_mode(G_MAX);
             if (g > 0.05f && s >= 9.0f) {        /* a lit chip shows what is on it */
-                g_mode(G_PAINT); g_rect(x + s * 0.25f, y + s * 0.25f, s * 0.5f, s * 0.5f, sat(a) * 0.35f); g_mode(G_MAX);
+                g_mode(G_PAINT); g_rect(x + s * 0.25f, y + s * 0.25f * kt, s * 0.5f, s * 0.5f * kt, sat(a) * 0.35f); g_mode(G_MAX);
             }
         }
-    g_ring(cx, cy, R, 1.5f, 0.6f + 0.4f * sat(absf(hc_kick) * 0.3f));
-    g_mode(G_PAINT); g_disc(cx, cy + R + 1.0f, 3.2f, 0.0f); g_mode(G_MAX);                /* the notch */
-    g_arc(cx, cy + R + 1.0f, 3.2f, 0.5f, 1.0f, 1.2f, 0.7f);
+    g_ellipse(cx, cy, R, R * kt, 1.5f, 0.6f + 0.4f * sat(absf(hc_kick) * 0.3f));
+    g_mode(G_PAINT); g_disc(cx, cy + R * kt + 1.0f, 3.2f, 0.0f); g_mode(G_MAX);                /* the notch */
+    g_arc(cx, cy + R * kt + 1.0f, 3.2f, 0.5f, 1.0f, 1.2f, 0.7f);
     /* the scan line going down it; the snare is a flash of the whole line */
-    sy = cy - R + 2.0f * R * hc_scan;
+    sy = cy - R * kt + 2.0f * R * kt * hc_scan;
     {
-        f32 dy2 = sy - cy, hw = sqrtfx(maxf(0.0f, R * R - dy2 * dy2));
+        f32 dy2 = (sy - cy) / kt, hw = sqrtfx(maxf(0.0f, R * R - dy2 * dy2));
         g_line(cx - hw, sy, cx + hw, sy, 1.0f + 1.0f * hs_st[HS_SCAN], minf(1.0f, 0.25f + 0.7f * hc_flash + 0.6f * hs_st[HS_SCAN]));
         g_glow(cx, sy, hw * 0.9f, 0.25f * hc_flash + 0.2f * hs_st[HS_SCAN]);
     }
@@ -827,9 +841,9 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
             hc_ring[i] += dt / (0.5f + 1.4f * decay);
         }
     /* the arm that holds it: nods with every hit */
-    g_line(cx, cy - R - 2.0f, cx, 20.0f + hc_arm * 2.0f, 2.0f, 0.4f);
+    g_line(cx, cy - R * kt - 2.0f, cx, 20.0f + hc_arm * 2.0f, 2.0f, 0.4f);
     g_line(cx - 16.0f, 20.0f + hc_arm * 2.0f, cx + 16.0f, 20.0f + hc_arm * 2.0f, 2.0f, 0.5f);
-    g_arc(cx, cy, R + 6.0f, 0.62f, 0.88f, 1.5f, 0.45f);
+    if (kt > 0.9f) g_arc(cx, cy, R + 6.0f, 0.62f, 0.88f, 1.5f, 0.45f * (kt - 0.9f) * 10.0f);
 }
 
 /* =========================================================================================================
