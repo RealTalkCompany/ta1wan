@@ -8,7 +8,7 @@ This file is written by `tools/samples/build.py` from `tools/samples/sources.py`
 `core/smp_data.c`. To change a recording, change the sources and run it again. (PLUNK's hits are
 at the end, and `tools/samples/drums.py` cuts those.)
 
-In the firmware BARD's and TWANG's come to 117,944 bytes: 48 cuts, 8-bit mu-law at 22.05 kHz.
+In the firmware BARD's and TWANG's come to 81,520 bytes: 32 cuts, 8-bit mu-law at 22.05 kHz.
 
 ## Libraries
 
@@ -25,98 +25,82 @@ to the recording's decay. A held bank keeps a note's start and a short stretch t
 
 ### 恆春 MOON: the moon lute, plain
 
-`SMP_HC_MOON`, plucked, 11,025 bytes.
+`SMP_HC_MOON`, plucked, 6,615 bytes.
 
 | Note | Recording | Library |
 |---|---|---|
 | 52.1 | [hc01_moonlute_E3.wav](取樣素材/恆春/其他音高/hc01_moonlute_E3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 57.1 | [hc01_moonlute_A3.wav](取樣素材/恆春/hc01_moonlute_A3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 64.0 | [hc01_moonlute_E4.wav](取樣素材/恆春/其他音高/hc01_moonlute_E4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 69.0 | [hc01_moonlute_A4.wav](取樣素材/恆春/其他音高/hc01_moonlute_A4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 76.0 | [hc01_moonlute_E5.wav](取樣素材/恆春/其他音高/hc01_moonlute_E5.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 
 ### 恆春 SOFT: the moon lute, played softly
 
-`SMP_HC_SOFT`, plucked, 11,025 bytes.
+`SMP_HC_SOFT`, plucked, 6,615 bytes.
 
 | Note | Recording | Library |
 |---|---|---|
 | 57.0 | [hc02_moonlute_soft_A3.wav](取樣素材/恆春/hc02_moonlute_soft_A3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 62.0 | [hc02_moonlute_soft_D4.wav](取樣素材/恆春/其他音高/hc02_moonlute_soft_D4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 64.0 | [hc02_moonlute_soft_E3.wav](取樣素材/恆春/其他音高/hc02_moonlute_soft_E3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 69.0 | [hc02_moonlute_soft_A4.wav](取樣素材/恆春/其他音高/hc02_moonlute_soft_A4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 74.0 | [hc02_moonlute_soft_D5.wav](取樣素材/恆春/其他音高/hc02_moonlute_soft_D5.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 
 ### 恆春 DOUBLE: two strings plucked at once
 
-`SMP_HC_DOUBLE`, plucked, 11,025 bytes.
+`SMP_HC_DOUBLE`, plucked, 6,615 bytes.
 
 | Note | Recording | Library |
 |---|---|---|
 | 50.1 | [hc03_double_D3.wav](取樣素材/恆春/其他音高/hc03_double_D3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 57.1 | [hc03_double_A3.wav](取樣素材/恆春/hc03_double_A3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 62.1 | [hc03_double_D4.wav](取樣素材/恆春/其他音高/hc03_double_D4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 69.1 | [hc03_double_A4.wav](取樣素材/恆春/其他音高/hc03_double_A4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 74.0 | [hc03_double_D5.wav](取樣素材/恆春/其他音高/hc03_double_D5.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 
 ### 恆春 BUZZ: a string that buzzes
 
-`SMP_HC_BUZZ`, plucked, 12,125 bytes.
+`SMP_HC_BUZZ`, plucked, 7,275 bytes.
 
 | Note | Recording | Library |
 |---|---|---|
 | 52.1 | [hc04_buzz_E3.wav](取樣素材/恆春/其他音高/hc04_buzz_E3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 57.1 | [hc04_buzz_A3.wav](取樣素材/恆春/hc04_buzz_A3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 64.0 | [hc04_buzz_E4.wav](取樣素材/恆春/其他音高/hc04_buzz_E4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 69.1 | [hc04_buzz_A4.wav](取樣素材/恆春/其他音高/hc04_buzz_A4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 76.0 | [hc04_buzz_E5.wav](取樣素材/恆春/其他音高/hc04_buzz_E5.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 
 ### 恆春 BRIGHT: high and hard
 
-`SMP_HC_BRIGHT`, plucked, 7,936 bytes.
+`SMP_HC_BRIGHT`, plucked, 5,952 bytes.
 
 | Note | Recording | Library |
 |---|---|---|
 | 69.1 | [hc05_bright_A4.wav](取樣素材/恆春/hc05_bright_A4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 74.0 | [hc05_bright_D5.wav](取樣素材/恆春/其他音高/hc05_bright_D5.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 76.0 | [hc05_bright_E5.wav](取樣素材/恆春/其他音高/hc05_bright_E5.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 81.0 | [hc05_bright_A5.wav](取樣素材/恆春/其他音高/hc05_bright_A5.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 
 ### 恆春 ZHENG: a zither
 
-`SMP_HC_ZHENG`, plucked, 11,025 bytes.
+`SMP_HC_ZHENG`, plucked, 6,615 bytes.
 
 | Note | Recording | Library |
 |---|---|---|
 | 52.1 | [hc06_zheng_E3.wav](取樣素材/恆春/其他音高/hc06_zheng_E3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 57.1 | [hc06_zheng_A3.wav](取樣素材/恆春/hc06_zheng_A3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 64.1 | [hc06_zheng_E4.wav](取樣素材/恆春/其他音高/hc06_zheng_E4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 69.0 | [hc06_zheng_A4.wav](取樣素材/恆春/其他音高/hc06_zheng_A4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 76.1 | [hc06_zheng_E5.wav](取樣素材/恆春/其他音高/hc06_zheng_E5.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 
 ### 恆春 BASS: the low strings
 
-`SMP_HC_BASS`, plucked, 13,230 bytes.
+`SMP_HC_BASS`, plucked, 7,938 bytes.
 
 | Note | Recording | Library |
 |---|---|---|
 | 33.1 | [hc07_bass_A1.wav](取樣素材/恆春/其他音高/hc07_bass_A1.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 40.1 | [hc07_bass_E2.wav](取樣素材/恆春/其他音高/hc07_bass_E2.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 45.1 | [hc07_bass_A2.wav](取樣素材/恆春/hc07_bass_A2.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 52.1 | [hc07_bass_E3.wav](取樣素材/恆春/其他音高/hc07_bass_E3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 57.0 | [hc07_bass_A3.wav](取樣素材/恆春/其他音高/hc07_bass_A3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 
 ### 恆春 SONG: the moon lute for Su-siong-khi
 
-`SMP_HC_SONG`, plucked, 13,230 bytes.
+`SMP_HC_SONG`, plucked, 6,615 bytes.
 
 | Note | Recording | Library |
 |---|---|---|
 | 50.1 | [hc08_sixiangqi_D3.wav](取樣素材/恆春/其他音高/hc08_sixiangqi_D3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 52.1 | [hc08_sixiangqi_E3.wav](取樣素材/恆春/其他音高/hc08_sixiangqi_E3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 57.1 | [hc08_sixiangqi_A3.wav](取樣素材/恆春/hc08_sixiangqi_A3.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 62.1 | [hc08_sixiangqi_D4.wav](取樣素材/恆春/其他音高/hc08_sixiangqi_D4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
-| 64.0 | [hc08_sixiangqi_E4.wav](取樣素材/恆春/其他音高/hc08_sixiangqi_E4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 | 69.0 | [hc08_sixiangqi_A4.wav](取樣素材/恆春/其他音高/hc08_sixiangqi_A4.wav) | REAL TALK COMPANY: Hengchun moon-lute plucks (our own; raw material VCSL Strumstick etc., shaped in Ableton Live, project FM1_恆春撥弦_v1) |
 
 ### 宜蘭 YUEQIN: the opera band's moon lute

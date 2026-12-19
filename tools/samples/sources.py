@@ -177,14 +177,14 @@ def yl(stem, note, held):
 
 # (台灣之聲) 恆春 TWANG and 宜蘭 BARD: every bank is our own, cut from what was made on the Mac.
 BANKS = [
-    ("HC_MOON", "pluck", "恆春 MOON: the moon lute, plain", dict(ms=100), hc("hc01_moonlute", ["A3", "E3", "E4", "A4", "E5"])),
-    ("HC_SOFT", "pluck", "恆春 SOFT: the moon lute, played softly", dict(ms=100), hc("hc02_moonlute_soft", ["A3", "E3", "D4", "A4", "D5"])),
-    ("HC_DOUBLE", "pluck", "恆春 DOUBLE: two strings plucked at once", dict(ms=100), hc("hc03_double", ["A3", "D3", "D4", "A4", "D5"])),
-    ("HC_BUZZ", "pluck", "恆春 BUZZ: a string that buzzes", dict(ms=110), hc("hc04_buzz", ["A3", "E3", "E4", "A4", "E5"])),
-    ("HC_BRIGHT", "pluck", "恆春 BRIGHT: high and hard", dict(ms=90), hc("hc05_bright", ["A4", "D5", "E5", "A5"])),
-    ("HC_ZHENG", "pluck", "恆春 ZHENG: a zither", dict(ms=100), hc("hc06_zheng", ["A3", "E3", "E4", "A4", "E5"])),
-    ("HC_BASS", "pluck", "恆春 BASS: the low strings", dict(ms=120), hc("hc07_bass", ["A2", "A1", "E2", "E3", "A3"])),
-    ("HC_SONG", "pluck", "恆春 SONG: the moon lute for Su-siong-khi", dict(ms=100), hc("hc08_sixiangqi", ["A3", "D3", "E3", "D4", "E4", "A4"])),
+    ("HC_MOON", "pluck", "恆春 MOON: the moon lute, plain", dict(ms=100), hc("hc01_moonlute", ["A3", "E3", "A4"])),
+    ("HC_SOFT", "pluck", "恆春 SOFT: the moon lute, played softly", dict(ms=100), hc("hc02_moonlute_soft", ["A3", "E3", "A4"])),
+    ("HC_DOUBLE", "pluck", "恆春 DOUBLE: two strings plucked at once", dict(ms=100), hc("hc03_double", ["A3", "D3", "A4"])),
+    ("HC_BUZZ", "pluck", "恆春 BUZZ: a string that buzzes", dict(ms=110), hc("hc04_buzz", ["A3", "E3", "A4"])),
+    ("HC_BRIGHT", "pluck", "恆春 BRIGHT: high and hard", dict(ms=90), hc("hc05_bright", ["A4", "E5", "A5"])),
+    ("HC_ZHENG", "pluck", "恆春 ZHENG: a zither", dict(ms=100), hc("hc06_zheng", ["A3", "E3", "A4"])),
+    ("HC_BASS", "pluck", "恆春 BASS: the low strings", dict(ms=120), hc("hc07_bass", ["A2", "A1", "A3"])),
+    ("HC_SONG", "pluck", "恆春 SONG: the moon lute for Su-siong-khi", dict(ms=100), hc("hc08_sixiangqi", ["A3", "D3", "A4"])),
     ("YL_YUEQIN", "pluck", "宜蘭 YUEQIN: the opera band's moon lute", dict(ms=100), yl("yl01_yueqin", "A3", False)),
     ("YL_YANGQIN", "pluck", "宜蘭 YANGQIN: the hammered dulcimer", dict(ms=100), yl("yl02_yangqin", "A4", False)),
     ("YL_SANXIAN", "pluck", "宜蘭 SANXIAN: the three-string lute", dict(ms=110), yl("yl08_sanxian", "D3", False)),
@@ -260,8 +260,7 @@ def _mz_kits():
         for i, f in enumerate(files[:12]):
             name, what, opt, _ = base[i]
             opt = dict(opt)
-            if tag == "NIGHT":
-                opt["ms"] = int(opt["ms"] * 1.3)
+            opt["ms"] = int(opt["ms"] * 0.7)       # (to fit the FM-1's app slot: the start is what tells them apart)
             out.append((f"M{tag}{i + 1:02d}", f"temple kit {tag.lower()}: " + f[len(f"mazu_K0{k + 2}_{folder}_") + 3:-4].replace("_", " "),
                         opt, ("mazu", d + f)))
     return out
