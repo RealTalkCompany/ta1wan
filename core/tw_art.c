@@ -1293,17 +1293,25 @@ static SMALL void jf_lantern(f32 x, f32 y, f32 s, f32 ang, f32 lit)
 }
 
 /* JIUFEN's eight sounds re-make the same stair: the windows, the weather, how the lanterns hang and glow, the cat */
-enum { JF_WIN, JF_FLICK, JF_RAIN, JF_FOG, JF_LSW, JF_LGLOW, JF_CHASE, JF_STARS, JF_CAT, JF_MTN, JF_NS };
+enum { JF_WIN, JF_FLICK, JF_RAIN, JF_FOG, JF_LSW, JF_LGLOW, JF_CHASE, JF_STARS, JF_CAT, JF_MTN, JF_REFL, JF_DUSK, JF_CATS, JF_NS };
 static const f32 JFS[8][JF_NS] = {
-    /*             win   flick rain  fog   lsw   lglow chase stars cat   mtn */
-    /* TEAHOUSE */ {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
-    /* RADIO    */ {1.3f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
-    /* RAIN     */ {0.9f, 0.0f, 0.9f, 0.15f, 0.1f, 0.05f, 0.0f, 0.0f, 0.0f, 0.6f},
-    /* GRAMO    */ {1.0f, 0.0f, 0.0f, 0.0f, 0.7f, 0.1f, 0.0f, 1.0f, 0.0f, 1.0f},
-    /* LANTERN  */ {0.6f, 0.0f, 0.0f, 0.0f, 0.1f, 0.65f, 0.0f, 0.8f, 0.0f, 1.0f},
-    /* FOG      */ {0.8f, 0.0f, 0.2f, 0.7f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.4f},
-    /* MUSICBOX */ {0.7f, 0.0f, 0.0f, 0.0f, 0.15f, 0.0f, 1.0f, 1.6f, 0.0f, 1.0f},
-    /* OLDTOWN  */ {0.35f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 2.2f, 1.0f, 1.8f},
+    /*             win   flick rain  fog   lsw   lglow chase stars cat   mtn   refl  dusk  cats */
+    /* TEAHOUSE: a clear night, the tea houses lit, the cat on the step */
+    /* TEAHOUSE */ {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* RADIO: windows flicker like an old set warming up */
+    /* RADIO    */ {1.3f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* RAIN: the rain town, the wet stair shining with every lantern */
+    /* RAIN     */ {0.9f, 0.0f, 1.0f, 0.15f, 0.1f, 0.3f, 0.0f, 0.0f, 0.0f, 0.6f, 1.0f, 0.0f, 0.0f},
+    /* GRAMO: a gust from the sea, every lantern swinging */
+    /* GRAMO    */ {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.15f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* LANTERN: festival night, every lantern burning */
+    /* LANTERN  */ {0.6f, 0.0f, 0.0f, 0.0f, 0.1f, 0.85f, 0.0f, 0.8f, 0.0f, 1.0f, 0.35f, 0.0f, 0.0f},
+    /* FOG: the mountain fog comes down the stair */
+    /* FOG      */ {0.8f, 0.0f, 0.2f, 0.75f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.4f, 0.0f, 0.0f, 0.0f},
+    /* MUSICBOX: the lanterns light in turn up the stair, like a music box drum */
+    /* MUSICBOX */ {0.7f, 0.0f, 0.0f, 0.0f, 0.15f, 0.0f, 1.0f, 1.6f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* OLDTOWN: dusk over the sea at the top of the stair, and the cats of the old mining town come out */
+    /* OLDTOWN  */ {0.35f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.4f, 1.0f, 0.5f, 0.0f, 1.0f, 1.0f},
 };
 static f32 jf_st[JF_NS];
 SMALL void tw_jiufen_draw(const Vis *vis)
@@ -1345,6 +1353,13 @@ SMALL void tw_jiufen_draw(const Vis *vis)
 
     /* Keelung mountain over the roofs, a few stars */
     tw_stars(12 + (int)(10.0f * jf_st[JF_STARS]), 7001U, 50.0f, t, minf(1.0f, 0.4f * (1.0f - jf_fog) * jf_st[JF_STARS]));
+    if (jf_st[JF_DUSK] > 0.02f) {   /* OLDTOWN: at the top of the stair the sun goes down into the sea */
+        f32 dk = jf_st[JF_DUSK];
+        g_glow(120.0f, 58.0f, 60.0f, 0.35f * dk);
+        g_mode(G_PAINT); g_disc(120.0f, 56.0f, 12.0f, 0.75f * dk); g_mode(G_MAX);
+        g_line(40.0f, 62.0f, 200.0f, 62.0f, 1.0f, 0.6f * dk);
+        for (i = 0; i < 5; i++) g_line(120.0f - 10.0f + (f32)i * 1.5f, 65.0f + (f32)i * 3.0f, 120.0f + 10.0f - (f32)i * 1.5f, 65.0f + (f32)i * 3.0f, 1.0f, 0.5f * dk * (1.0f - 0.15f * (f32)i));
+    }
     g_arc(150.0f, 96.0f, 70.0f, 0.56f, 0.94f, 1.2f, 0.3f * jf_st[JF_MTN]);
     /* the tea houses, storey on storey, either side */
     for (i = 0; i < 4; i++) {
@@ -1375,6 +1390,15 @@ SMALL void tw_jiufen_draw(const Vis *vis)
         f32 u = (f32)i / 14.0f, y = 62.0f + 178.0f * u * (0.35f + 0.65f * u);
         g_line(JF_EX(y, -1.0f), y, JF_EX(y, 1.0f), y, 1.0f, 0.16f + 0.3f * u);
     }
+    if (jf_st[JF_CATS] > 0.02f) {   /* OLDTOWN: more cats, each on its own step, a tail going now and then */
+        static const f32 CP[] = {104.0f, 120.0f, 1.0f, 136.0f, 150.0f, -1.0f, 92.0f, 176.0f, 1.0f, 150.0f, 222.0f, -1.0f, 112.0f, 96.0f, -1.0f};
+        for (i = 0; i < 5; i++) {
+            f32 x = CP[i * 3], y = CP[i * 3 + 1], d = CP[i * 3 + 2], sc = 0.55f + 0.45f * (y - 96.0f) / 126.0f, a = jf_st[JF_CATS] * 0.85f, sw = 2.5f * sin_turns(t * 0.15f + (f32)i * 0.37f);
+            g_mode(G_PAINT); g_ellipse(x, y - 6.0f * sc, 6.0f * sc, 6.0f * sc, 0.0f, a); g_disc(x + d * 3.5f * sc, y - 13.5f * sc, 3.8f * sc, a); g_mode(G_MAX);
+            g_line(x + d * 0.3f * sc, y - 15.5f * sc, x + d * 1.3f * sc, y - 19.5f * sc, 1.1f, a); g_line(x + d * 6.7f * sc, y - 15.5f * sc, x + d * 5.7f * sc, y - 19.5f * sc, 1.1f, a);
+            g_line(x - d * 5.5f * sc, y - 4.0f * sc, x - d * 10.0f * sc, y - 9.0f * sc + sw, 1.3f, a);
+        }
+    }
     /* the cat that owns the stair */
     {
         f32 y = 199.0f, mv = jf_cto - jf_cx, d = mv > 0.0f ? 1.0f : -1.0f, x;
@@ -1395,6 +1419,10 @@ SMALL void tw_jiufen_draw(const Vis *vis)
         f32 dim = 1.0f - 0.8f * sat(jf_fog * 1.5f - u);
         spring_z(&jf_sw[i], &jf_swv[i], 0.0f, 5.0f + 2.0f * (1.0f - u), 0.12f, dt);
         jf_l[i] = maxf(0.0f, jf_l[i] - dt * 1.1f);
+        if (jf_st[JF_REFL] > 0.02f) {   /* RAIN: each lantern shines again on the wet stone below it */
+            f32 lx = JF_EX(y + 14.0f * s, side) - side * 10.0f * s, ly = y + 30.0f * s + 8.0f, b = jf_st[JF_REFL] * (0.35f + 0.6f * jf_l[i] + 0.3f * jf_st[JF_LGLOW]) * dim;
+            g_line(lx - 4.0f * s, ly, lx + 4.0f * s, ly, 2.0f * s, b); g_line(lx - 2.0f * s, ly + 5.0f * s, lx + 2.0f * s, ly + 5.0f * s, 1.5f * s, b * 0.7f); g_glow(lx, ly + 2.0f, 9.0f * s, b * 0.4f);
+        }
         jf_lantern(JF_EX(y + 14.0f * s, side) + side * 13.0f * s, y - 4.0f, s, jf_sw[i] * 0.4f + all + wow * 0.5f * sin_turns(t * (0.37f + 0.11f * (f32)i) + (f32)i * 0.41f), minf(1.0f, 0.16f + 0.84f * jf_l[i] + jf_st[JF_LGLOW] * (0.75f + 0.25f * sin_turns(t * 0.4f + (f32)i * 0.3f)) + jf_st[JF_CHASE] * 0.8f * sat(1.0f - absf(fractf(t * 0.25f) * 12.0f - (f32)(11 - i)) * 0.9f)) * dim);
     }
     /* drizzle, and the fog off the mountain */
