@@ -1,8 +1,8 @@
 # h1's build settings for fm1-base's tools/build.py (../build.sh runs it; the keys are explained at its top)
-name = "h1"                    # names the build's files: app/build/h1.fwsc, h1-X.Y.Z.fwsc
-id_prefix = "FM-1_481"         # h1's own package identity: dev builds FM-1_48100, releases FM-1_481XXYYZZ
-usb_manufacturer = "h1"
-usb_product = "h1 FM-1"
+name = "ta1wan"                # names the build files: app/build/ta1wan.fwsc, ta1wan-X.Y.Z.fwsc
+id_prefix = "FM-1_886"         # TA1WAN identity (+886 = Taiwan): dev FM-1_88600, releases FM-1_886XXYYZZ
+usb_manufacturer = "TA1WAN"
+usb_product = "TA1WAN FM-1"
 # the core is the DSP and the drawing: separate units at -O2
 o2 = ["../core/*.c"]
 o2_cflags = ["-DH1_DEVICE=1"]
