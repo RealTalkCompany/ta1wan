@@ -550,28 +550,33 @@ static void mz_bearer(f32 x, f32 sh, f32 ph, f32 a)
     g_poly(hat, 3, 1, 1.3f, a);                                                    /* the bamboo hat */
 }
 
-/* MAZU's eight kits re-make the same procession: how big and near the chair, the pace, the lanterns, incense, the crowd, crackers */
-enum { MZ_SC, MZ_OY, MZ_WALK, MZ_LANT, MZ_CHASE, MZ_SMOKE, MZ_CROWD, MZ_CRACK, MZ_WIND, MZ_WOW, MZ_DAWN, MZ_KNEEL, MZ_ROPE, MZ_NS };
+/* MAZU's eight kits play with the procession's own pieces: the chair and her face, the four bearers, the lanterns,
+ * the incense, the flags, the people along the road, the crackers. Her face fills the frame; the chair races off
+ * with the whole town running after it; the lanterns make a tunnel; the road fills with pilgrims; the street
+ * lies down for her to pass over; the chair smears like a worn tape. */
+enum { MZ_SC, MZ_OY, MZ_WALK, MZ_LANT, MZ_CHASE, MZ_SMOKE, MZ_CROWD, MZ_CRACK, MZ_WIND, MZ_WOW, MZ_DAWN, MZ_KNEEL, MZ_ROPE,
+       MZ_RUN, MZ_GHOST, MZ_LINE, MZ_TUNNEL, MZ_CRAWL, MZ_FLAG, MZ_NS };
 static const f32 MZS[8][MZ_NS] = {
-    /*            sc    oy     walk  lant  chase smoke crowd crack wind  wow   dawn  kneel rope */
+    /*            sc    oy      walk  lant  chase smoke crowd crack wind  wow   dawn  kneel rope  run   ghost line  tunnel crawl flag */
     /* TEMPLE: midnight, she sets out from the temple, lanterns and incense */
-    /* TEMPLE */ {1.0f,  0.0f, 1.0f, 0.4f, 0.0f, 1.2f, 0.6f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* HANDS: the pink supercar, the bearers running, nobody can keep up */
-    /* HANDS  */ {0.9f,  4.0f, 2.6f, 0.0f, 0.0f, 0.5f, 0.0f, 0.2f, 0.5f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* HALL: close in, the incense thick, her face */
-    /* HALL   */ {1.25f, -6.0f, 0.4f, 0.3f, 0.0f, 2.2f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* SHOP: through the old street, every lantern lit */
-    /* SHOP   */ {0.95f, 0.0f, 0.6f, 0.9f, 0.0f, 0.8f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* CHIME: the lanterns light one after another as she passes under them */
-    /* CHIME  */ {1.0f,  0.0f, 0.9f, 0.0f, 1.0f, 0.7f, 0.0f, 0.0f, 0.55f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* TAPE: she rocks, slow, like a stretched tape */
-    /* TAPE   */ {1.0f,  0.0f, 0.7f, 0.15f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
-    /* TINY: dawn on the coast road, far off, the sea behind */
-    /* TINY   */ {0.6f, 26.0f, 1.3f, 0.0f, 0.0f, 0.4f, 0.2f, 0.1f, 0.3f, 0.0f, 1.0f, 0.0f, 0.0f},
-    /* DICE: the street lies down in a line for her to pass over, and the crackers go */
-    /* DICE   */ {1.0f,  0.0f, 0.6f, 0.2f, 0.0f, 0.9f, 0.0f, 1.4f, 0.1f, 0.0f, 0.0f, 1.0f, 1.0f},
+    /* TEMPLE */ {1.0f,  0.0f,  1.0f, 0.4f, 0.0f, 1.2f, 0.6f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* HANDS: the pink supercar: the chair tears off across the screen and the whole town runs after it */
+    /* HANDS  */ {0.55f, 50.0f, 3.0f, 0.0f, 0.0f, 0.3f, 0.0f, 0.2f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* HALL: right up close: her face fills the frame, the bead curtain swaying before it */
+    /* HALL   */ {3.1f, -12.0f, 0.3f, 0.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* SHOP: down the old street under a tunnel of lanterns going off into the distance */
+    /* SHOP   */ {0.6f, 40.0f, 0.6f, 0.9f, 0.0f, 0.4f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+    /* CHIME: the flags and lanterns go ahead in one long line out of the distance, she comes last */
+    /* CHIME  */ {0.5f, 56.0f, 0.9f, 0.0f, 1.0f, 0.3f, 0.0f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* TAPE: she rocks slow and smears into ghosts of herself, like a stretched tape */
+    /* TAPE   */ {1.0f,  0.0f,  0.7f, 0.15f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* TINY: dawn on the coast road, the chair far off and the road behind it full of pilgrims */
+    /* TINY   */ {0.4f, 32.0f, 1.3f, 0.0f, 0.0f, 0.2f, 0.0f, 0.0f, 0.3f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* DICE: 鑽轎腳: the street lies down in rows and she is carried over them, crackers going */
+    /* DICE   */ {0.8f, -22.0f, 0.5f, 0.2f, 0.0f, 0.6f, 0.0f, 1.4f, 0.1f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},
 };
-static f32 mz_st[MZ_NS];
+static f32 mz_h(uint32_t n) { n ^= n >> 16; n *= 0x7feb352dU; n ^= n >> 15; n *= 0x846ca68bU; n ^= n >> 16; return (f32)(n & 0xffffff) * (1.0f / 16777216.0f); }
+static f32 mz_st[MZ_NS], mz_rx, mz_rdir = 1.0f, mz_chline;
 static SMALL void mazu_draw(const Vis *vis)
 {
     static const f32 RIDGE[] = {-62, -64, -47, -51, -30, -47, 30, -47, 47, -51, 62, -64};
@@ -669,16 +674,89 @@ static SMALL void mazu_draw(const Vis *vis)
         g_poly(sm, 12, 0, 1.0f + 0.8f * mz_st[MZ_SMOKE], minf(0.6f, 0.22f * mz_st[MZ_SMOKE]));
     }
     /* the two flags that go ahead of her */
-    for (j = -1; j <= 1; j += 2) {
+    if (mz_st[MZ_FLAG] > 0.02f) for (j = -1; j <= 1; j += 2) {
         f32 fx = 120.0f + (f32)j * 112.0f, fl = lean * 1.2f + 2.5f * sin_turns(t * 0.4f + (f32)j * 0.2f);
-        g_line(fx, 214.0f, fx, 64.0f, 1.4f, 0.7f);
+        g_line(fx, 214.0f, fx, 64.0f, 1.4f, 0.7f * mz_st[MZ_FLAG]);
         xy[0] = fx; xy[1] = 66.0f; xy[2] = fx - (f32)j * 30.0f + fl; xy[3] = 78.0f + fl * 0.4f; xy[4] = fx; xy[5] = 92.0f;
-        g_poly(xy, 3, 1, 1.3f, 0.85f);
+        g_poly(xy, 3, 1, 1.3f, 0.85f * mz_st[MZ_FLAG]);
         g_line(fx - (f32)j * 5.0f, 74.0f, fx - (f32)j * 18.0f + fl * 0.6f, 78.5f, 1.0f, 0.5f);
         g_line(fx - (f32)j * 5.0f, 83.0f, fx - (f32)j * 14.0f + fl * 0.5f, 80.0f, 1.0f, 0.5f);
     }
 
+    if (mz_st[MZ_TUNNEL] > 0.02f) {     /* SHOP: a tunnel of lanterns down the street into the distance */
+        f32 tq = mz_st[MZ_TUNNEL], vx = 120.0f, vy = 96.0f;
+        for (j = 0; j < 2; j++) g_line(vx, vy, j ? 250.0f : -10.0f, 216.0f, 1.0f, 0.3f * tq);
+        for (i = 6; i >= 0; i--) {
+            f32 d = fractf(((f32)i + mz_chline) / 7.0f), z = d * d, y = vy - 8.0f - 80.0f * z, s = 0.25f + 1.4f * z, lv;
+            int k;
+            g_line(vx - (10.0f + 130.0f * z), y - 8.0f * s, vx + (10.0f + 130.0f * z), y - 8.0f * s, 0.9f, 0.25f * tq * sat(d * 4.0f));
+            for (k = -2; k <= 2; k++) {
+                f32 x = vx + (f32)k * (6.0f + 58.0f * z), sw = 0.8f * sin_turns(t * 0.3f + (f32)(i + k) * 0.4f) * s;
+                lv = sat(maxf(mz_lan[(i * 5 + k + 10) % 6], mz_st[MZ_LANT] * (0.7f + 0.3f * sin_turns(t * 0.37f + (f32)(i + k) * 0.3f)))) * tq * sat(d * 4.0f) * sat((1.0f - d) * 6.0f);
+                g_glow(x + sw, y, 14.0f * s, 0.3f * lv);
+                g_mode(G_PAINT); g_ellipse(x + sw, y, 5.5f * s, 6.5f * s, 0.0f, 0.1f + 0.7f * lv); g_mode(G_MAX);
+                g_ellipse(x + sw, y, 5.5f * s, 6.5f * s, 1.0f, 0.9f * lv + 0.1f);
+            }
+        }
+        mz_chline += dt * (0.12f + 0.25f * lit);
+    }
+    if (mz_st[MZ_CHASE] > 0.02f) {      /* CHIME: the procession in one line, flags and lanterns first, out of the distance */
+        f32 cq = mz_st[MZ_CHASE];
+        for (i = 9; i >= 0; i--) {
+            f32 u = fractf(((f32)i + mz_chline) / 10.0f), z = u * u, x = 214.0f - 190.0f * u, y = 92.0f + 92.0f * u, s = 0.3f + 1.1f * z, a = cq * sat(u * 5.0f) * sat((1.0f - u) * 5.0f), sw_ = sin_turns(t * 1.2f + (f32)i * 0.37f);
+            g_ring(x, y - 31.0f * s, 3.8f * s, 1.0f, a); g_line(x, y - 27.0f * s, x, y - 13.0f * s, 1.6f, a);
+            g_line(x, y - 13.0f * s, x + sw_ * 4.0f * s, y, 1.4f, a); g_line(x, y - 13.0f * s, x - sw_ * 4.0f * s, y, 1.4f, a);
+            if (i & 1) {                         /* a flag */
+                f32 fl = 2.0f * sin_turns(t * 0.5f + (f32)i);
+                g_line(x + 3.0f * s, y - 20.0f * s, x + 3.0f * s, y - 64.0f * s, 1.2f, a);
+                xy[0] = x + 3.0f * s; xy[1] = y - 63.0f * s; xy[2] = x + (24.0f + fl) * s; xy[3] = y - 56.0f * s; xy[4] = x + 3.0f * s; xy[5] = y - 48.0f * s;
+                g_poly(xy, 3, 1, 1.1f, a);
+            } else {                             /* a lantern on a pole */
+                f32 lv = 0.3f + 0.7f * sat(1.0f - absf(fractf(t * 0.3f) * 10.0f - (f32)i) * 0.8f);
+                g_line(x + 3.0f * s, y - 20.0f * s, x + 3.0f * s, y - 48.0f * s, 1.2f, a); g_line(x + 3.0f * s, y - 48.0f * s, x + 12.0f * s, y - 48.0f * s, 1.2f, a);
+                g_glow(x + 12.0f * s, y - 40.0f * s, 12.0f * s, 0.4f * lv * a);
+                g_mode(G_PAINT); g_ellipse(x + 12.0f * s, y - 40.0f * s, 4.5f * s, 5.5f * s, 0.0f, (0.1f + 0.7f * lv) * a); g_mode(G_MAX); g_ellipse(x + 12.0f * s, y - 40.0f * s, 4.5f * s, 5.5f * s, 1.0f, a);
+            }
+        }
+        mz_chline += dt * 0.06f * (1.0f + lit);
+        g_line(214.0f, 92.0f, 0.0f, 210.0f, 1.0f, 0.25f * cq);
+    }
+    if (mz_st[MZ_LINE] > 0.02f) {       /* TINY: the coast road full of pilgrims walking behind her */
+        f32 lq = mz_st[MZ_LINE];
+        for (i = 0; i < 30; i++) {
+            f32 u = fractf((f32)i / 30.0f + t * 0.006f), x = 140.0f - 150.0f * u + 6.0f * mz_h(12000U + (uint32_t)i), y = 196.0f + 18.0f * mz_h(12010U + (uint32_t)i) - 4.0f * u, s = 0.55f + 0.25f * mz_h(12020U + (uint32_t)i), sw_ = sin_turns(t * 1.1f + (f32)i * 0.37f);
+            f32 a = lq * 0.85f * sat(u * 10.0f);
+            g_disc(x, y - 18.0f * s, 2.3f * s, a); g_line(x, y - 15.0f * s, x, y - 7.0f * s, 1.4f, a);
+            g_line(x, y - 7.0f * s, x + sw_ * 3.0f * s, y, 1.2f, a); g_line(x, y - 7.0f * s, x - sw_ * 3.0f * s, y, 1.2f, a);
+            if (i % 4 == 0) { g_line(x + 2.0f * s, y - 14.0f * s, x + 3.0f * s, y - 30.0f * s, 1.0f, a); g_disc(x + 3.0f * s, y - 31.0f * s, 1.6f * s, a); }   /* the incense sticks they carry */
+        }
+    }
+    /* HANDS: the chair races off one way, then the other; the whole town runs after it */
+    if (mz_st[MZ_RUN] > 0.02f) {
+        mz_rx += mz_rdir * dt * (40.0f + 40.0f * lit) * mz_st[MZ_RUN];
+        if (mz_rx > 70.0f) mz_rdir = -1.0f;
+        if (mz_rx < -70.0f) mz_rdir = 1.0f;
+    } else mz_rx *= 1.0f - minf(1.0f, dt * 2.0f);
+    ox = 120.0f + mz_rx * mz_st[MZ_RUN];
+    if (mz_st[MZ_RUN] > 0.02f) {
+        f32 rq = mz_st[MZ_RUN];
+        for (i = 0; i < 14; i++) {           /* the runners behind */
+            f32 x = ox - mz_rdir * (44.0f + (f32)i * 13.0f + 4.0f * sin_turns(t * 0.5f + (f32)i)), y = 214.0f - 4.0f * mz_h(12100U + (uint32_t)i), sw_ = sin_turns(t * 2.4f + (f32)i * 0.31f), s = 0.8f;
+            if (x < -10.0f || x > 250.0f) continue;
+            g_ring(x, y - 29.0f * s, 3.5f * s, 1.1f, rq * 0.85f); g_line(x, y - 26.0f * s, x - mz_rdir * 3.0f, y - 12.0f * s, 1.6f, rq * 0.85f);
+            g_line(x - mz_rdir * 3.0f, y - 12.0f * s, x - mz_rdir * 3.0f + sw_ * 7.0f, y, 1.4f, rq * 0.85f); g_line(x - mz_rdir * 3.0f, y - 12.0f * s, x - mz_rdir * 3.0f - sw_ * 7.0f, y, 1.4f, rq * 0.85f);
+            g_line(x, y - 22.0f * s, x + mz_rdir * 6.0f, y - 18.0f * s + 3.0f * sw_, 1.2f, rq * 0.85f);
+        }
+        for (i = 0; i < 8; i++) {            /* and the dust and speed of it */
+            f32 y = 150.0f + (f32)i * 8.0f, x = ox - mz_rdir * (40.0f + 20.0f * mz_h(12200U + (uint32_t)i));
+            g_line(x, y, x - mz_rdir * (30.0f + 30.0f * mz_h(12210U + (uint32_t)i)), y, 1.2f, 0.4f * rq);
+        }
+    }
     /* the chair. Everything from here to the poles hangs off the bearers' shoulders. */
+  { int gk, ngh = mz_st[MZ_GHOST] > 0.02f ? 3 : 0; f32 ox0 = ox;
+   for (gk = ngh; gk >= 0; gk--) {
+    ox = ox0 + (f32)gk * 16.0f * mz_st[MZ_GHOST] * sin_turns(t * 0.33f - 0.06f * (f32)gk);
+    g_dim(gk ? 0.22f + 0.12f * (f32)(3 - gk) : 1.0f);
     oy = 124.0f + mz_st[MZ_OY] + mz_bob * 0.16f + (1.2f + 1.2f * maxf(0.0f, mz_st[MZ_WALK] - 1.0f)) * sin_turns(mz_walk);
     g_glow(ox, oy, 74.0f, 0.1f + 0.16f * lit + 0.3f * mz_halo);
     if (mz_halo > 0.02f)
@@ -731,11 +809,22 @@ static SMALL void mazu_draw(const Vis *vis)
         static const f32 BX[4] = {-104.0f, -74.0f, 74.0f, 104.0f};
         mz_bearer(TX(BX[i], 38.0f), TY(BX[i], 38.0f) + 1.0f, mz_walk * 0.5f + (f32)i * 0.27f, 0.95f);
     }
+   }
+   g_dim(1.0f); ox = ox0; }
 #undef TX
 #undef TY
 #undef TPOLY
     /* the street, and those along it who go down on their knees as she comes over them */
     g_line(0.0f, 216.0f, 240.0f, 216.0f, 1.0f, 0.3f);
+    if (mz_st[MZ_CRAWL] > 0.02f)          /* DICE: 鑽轎腳: two rows of people on their knees right under her path */
+        for (j = 0; j < 2; j++)
+            for (i = 0; i < 9; i++) {
+                f32 cq = mz_st[MZ_CRAWL], x = 12.0f + (f32)i * 27.0f + (f32)j * 13.0f, y = 186.0f + (f32)j * 22.0f, s = 1.3f + 0.2f * (f32)j, bw = 0.5f + 0.5f * sin_turns(t * 0.25f - (f32)i * 0.09f);
+                g_mode(G_PAINT); g_ellipse(x, y - 6.0f * s, 9.0f * s, 6.0f * s, 0.0f, 0.15f * cq); g_mode(G_MAX);
+                g_arc(x, y, 9.0f * s, 0.5f, 1.0f, 1.4f, 0.75f * cq);
+                g_ring(x + 10.0f * s, y - 2.0f * s + 2.0f * bw, 3.0f * s, 1.2f, 0.75f * cq);
+                g_line(x + 7.0f * s, y - 3.0f * s, x + 13.0f * s, y + 1.0f, 1.2f, 0.6f * cq);
+            }
     for (i = 0; i < 8; i++) {
         f32 x = 18.0f + (f32)i * 29.0f, b = sat(mz_bow * (1.0f - 0.1f * (f32)(i % 3)) + mz_st[MZ_CROWD] * smooth01(sat(sin_turns(t * 0.12f - (f32)i * 0.07f) * 1.6f)) + mz_st[MZ_KNEEL]), hx = x + 9.0f - 2.0f * b, hy = 219.0f + 9.0f * b;
         g_arc(x, 233.0f, 9.0f, 0.5f, 1.0f, 1.4f, 0.6f);
