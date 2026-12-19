@@ -2065,7 +2065,7 @@ SMALL void tw_truck_draw(const Vis *vis)
  *   K1 TUNE   the tower bigger or smaller     K2 DECAY  how long a tier glows, how long the fireworks hang
  *   K3 PUNCH  how far a tier jumps, how heavy the line   K4 DIRT  grain, and the edges shake
  * ========================================================================================================= */
-#define TPF 40
+#define TPF 110
 typedef struct { f32 x, y, vx, vy, life; } TpF;
 static TpF tpf[TPF];
 static f32 tp_t[8], tp_tv[8], tp_gl[12], tp_bob, tp_bobv, tp_idle, tp_look, tp_lookv, tp_blink, tp_zap, tp_cl, tp_S, tp_ring;
@@ -2083,19 +2083,30 @@ static void tp_fire(f32 x, f32 y, f32 dir, int n, uint32_t *rng)
 }
 
 /* REAL TALK's eight kits re-make the same skyline: where our seal hangs and how big, how the tiers stack, haze, city lights, wear */
-enum { TP_SX, TP_SY, TP_SR, TP_SCALE, TP_STACK, TP_CLOUD, TP_CITY, TP_DIRT, TP_WOW, TP_STARS, TP_NS };
+enum { TP_SX, TP_SY, TP_SR, TP_SCALE, TP_STACK, TP_CLOUD, TP_CITY, TP_DIRT, TP_WOW, TP_STARS, TP_FW, TP_BLOOM, TP_CHU, TP_CHD, TP_HILL, TP_BANK, TP_BOUNCE, TP_SKY, TP_NS };
 static const f32 TPS[8][TP_NS] = {
-    /*            sx      sy     sr    scale stack cloud city  dirt  wow   stars */
-    /* BOOMBAP */ {192.0f, 56.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* DUSTY   */ {186.0f, 62.0f, 0.9f, 1.0f, 1.0f, 0.0f, 0.0f, 0.45f, 0.0f, 0.5f},
-    /* DIGGA   */ {104.0f, 98.0f, 2.3f, 1.0f, 1.0f, 0.0f, 0.2f, 0.0f, 0.0f, 1.3f},
-    /* HAZE    */ {196.0f, 74.0f, 0.85f, 1.08f, 1.0f, 4.0f, 0.0f, 0.05f, 0.0f, 0.3f},
-    /* VINYL   */ {178.0f, 70.0f, 1.45f, 0.96f, 1.0f, 0.0f, 0.4f, 0.2f, 0.0f, 0.8f},
-    /* TAPE    */ {190.0f, 58.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.15f, 1.0f, 0.8f},
-    /* CRATE   */ {204.0f, 44.0f, 0.7f, 0.95f, 0.9f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
-    /* BAP     */ {192.0f, 52.0f, 0.9f, 0.86f, 1.38f, 0.0f, 0.3f, 0.0f, 0.0f, 1.2f},
+    /*            sx      sy      sr    scale stack cloud city  dirt  wow   stars fw    bloom chu   chd   hill  bank  bounce sky */
+    /* BOOMBAP */ {192.0f,  56.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},   /* a night in Xinyi */
+    /* DUSTY   */ { 56.0f, 176.0f, 1.9f, 1.0f, 1.0f, 0.0f, 0.3f, 0.4f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},   /* sunset: our seal goes down behind the hills */
+    /* DIGGA   */ {104.0f,  98.0f, 2.3f, 1.0f, 1.0f, 0.0f, 0.2f, 0.0f, 0.0f, 1.3f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},   /* the seal rises right behind it */
+    /* HAZE    */ {196.0f,  74.0f, 0.85f, 1.05f, 1.0f, 2.0f, 0.1f, 0.05f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f},   /* plum rain: cloud sits on its middle */
+    /* VINYL   */ {204.0f,  40.0f, 0.7f, 0.96f, 1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.6f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},   /* New Year's Eve: tier after tier fires */
+    /* TAPE    */ {190.0f,  58.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.15f, 1.0f, 0.8f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f},  /* the whole print wows, the lights run down */
+    /* CRATE   */ {206.0f,  42.0f, 0.65f, 0.84f, 0.95f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.25f, 0.0f, 0.0f, 1.9f, 0.0f, 0.0f, 0.0f}, /* from Elephant Mountain: the hill in front, the city below */
+    /* BAP     */ {192.0f,  52.0f, 0.9f, 0.86f, 1.38f, 0.0f, 0.3f, 0.0f, 0.0f, 1.2f, 0.25f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f},  /* the tiers pull apart and nod on the beat */
 };
-static f32 tp_st[TP_NS];
+static f32 tp_st[TP_NS], tp_fwt, tp_blt, tp_bt;
+static int tp_fwk;
+static void tp_bloom(f32 x, f32 y, int n, uint32_t *rng)   /* a shell bursting in the sky: everything goes out round */
+{
+    int k;
+    for (k = 0; k < n; k++) {
+        TpF *f = &tpf[tp_fi];
+        f32 a = (f32)k / (f32)n + 0.03f * rng_f(rng), v = 46.0f + 14.0f * rng_f(rng);
+        tp_fi = (tp_fi + 1) % TPF;
+        f->x = x; f->y = y; f->vx = cos_turns(a) * v; f->vy = sin_turns(a) * v - 8.0f; f->life = 0.9f + 0.3f * rng_f(rng);
+    }
+}
 SMALL void tw_realtalk_draw(const Vis *vis)
 {
     static const int8_t TIER[12] = {-1, 0, 1, 2, 3, 4, 5, 6, 7, -1, -1, -1};     /* which tier a drum is: rim .. shaker */
@@ -2116,6 +2127,17 @@ SMALL void tw_realtalk_draw(const Vis *vis)
     ex = tp_st[TP_SX]; ey = tp_st[TP_SY];
     dirt = sat(dirt + tp_st[TP_DIRT]);
     cx = 100.0f + tp_st[TP_WOW] * 5.0f * sin_turns(t * 0.37f);   /* TAPE: the whole print wows */
+    tp_fwt += dt * tp_st[TP_FW] * 7.0f;
+    while (tp_fwt >= 1.0f) {                     /* New Year's Eve: the tiers fire one after another, bottom to top, then the top goes */
+        int q = tp_fwk % 10;
+        tp_fwt -= 1.0f; tp_fwk++;
+        if (q < 8) { f32 yy = G - (34.0f + (f32)q * 14.0f * tp_st[TP_STACK] + 7.0f) * S; tp_fire(cx - 15.0f * S, yy, -1.0f, 3, vis->rng); tp_fire(cx + 15.0f * S, yy, 1.0f, 3, vis->rng); }
+        else if (q == 8) tp_bloom(cx, G - (34.0f + 112.0f * tp_st[TP_STACK] + 46.0f) * S, 18, vis->rng);
+    }
+    tp_blt += dt * tp_st[TP_BLOOM] * 0.9f;
+    if (tp_blt >= 1.0f) { tp_blt -= 1.0f; tp_bloom(24.0f + 192.0f * rng_f(vis->rng), 26.0f + 70.0f * rng_f(vis->rng), 14, vis->rng); }
+    tp_bt += dt * tp_st[TP_BOUNCE] * 1.5f;
+    if (tp_bt >= 1.0f) { tp_bt -= 1.0f; tp_tv[tp_fwk & 7] += 70.0f; tp_fwk++; }   /* BAP: one tier nods on every beat */
     for (i = 0; i < NVOICE; i++)
         if (vis->v[i].serial != tp_ser[i]) {
             tp_ser[i] = vis->v[i].serial;
@@ -2155,7 +2177,12 @@ SMALL void tw_realtalk_draw(const Vis *vis)
     }
     tw_stars(14, 12001U, 120.0f, t, minf(1.0f, 0.4f * tp_st[TP_STARS]));
     /* the hills behind, the city along the bottom */
-    g_arc(30.0f, 250.0f, 90.0f, 0.55f, 0.95f, 1.0f, 0.25f); g_arc(200.0f, 262.0f, 84.0f, 0.55f, 0.95f, 1.0f, 0.25f);
+    {   /* the hills; CRATE stands on Elephant Mountain, so one of them is right in front */
+        f32 hl = tp_st[TP_HILL];
+        g_arc(30.0f - 20.0f * (hl - 1.0f), 250.0f + 30.0f * (hl - 1.0f), 90.0f * hl, 0.55f, 0.95f, 1.0f + 0.4f * (hl - 1.0f), 0.25f + 0.3f * (hl - 1.0f));
+        g_arc(200.0f, 262.0f, 84.0f, 0.55f, 0.95f, 1.0f, 0.25f);
+        if (hl > 1.05f) { g_mode(G_PAINT); g_disc(30.0f - 20.0f * (hl - 1.0f), 250.0f + 30.0f * (hl - 1.0f), 90.0f * hl - 1.5f, 0.03f * (hl - 1.0f)); g_mode(G_MAX); }
+    }
     for (i = 0; i < 14; i++) {
         f32 x = 2.0f + (f32)i * 17.2f, h = 8.0f + 26.0f * twh(12100U + (uint32_t)i), w = 12.0f + 4.0f * twh(12200U + (uint32_t)i);
         if (x > cx - 30.0f && x < cx + 18.0f) continue;
@@ -2183,6 +2210,8 @@ SMALL void tw_realtalk_draw(const Vis *vis)
         for (k = 0; k < 8; k++) {
             f32 yb = y - (34.0f + (f32)k * 14.0f * tp_st[TP_STACK]) * S + tp_bob * 0.08f * (f32)(k + 1), pop = maxf(-3.0f, tp_t[k]) * 0.6f, wb = (10.5f + pop * 0.5f) * S, wt = (15.0f + pop) * S, g = 0.0f, jx = j1 * rng_s(vis->rng);
             for (i = 1; i < 9; i++) if (TIER[i] == k) g = tp_gl[i];
+            g = maxf(g, tp_st[TP_CHU] * 0.6f * sat(1.0f - absf(fractf(t * 0.55f) * 10.0f - 1.0f - (f32)k)));   /* the lights run up */
+            g = maxf(g, tp_st[TP_CHD] * 0.6f * sat(1.0f - absf(fractf(t * 0.4f) * 10.0f - 1.0f - (f32)(7 - k))));   /* or down */
             p[0] = cx - wb + jx; p[1] = yb; p[2] = cx + wb + jx; p[3] = yb; p[4] = cx + wt + jx; p[5] = yb - 13.0f * S - pop * 0.3f; p[6] = cx - wt + jx; p[7] = yb - 13.0f * S - pop * 0.3f;
             g_mode(G_PAINT); g_fill(p, 4, 0.05f + 0.85f * g); g_mode(G_MAX);
             g_poly(p, 4, 1, lw, 1.0f);
@@ -2204,6 +2233,12 @@ SMALL void tw_realtalk_draw(const Vis *vis)
             }
         }
     }
+    if (tp_st[TP_BANK] > 0.02f)                    /* HAZE: plum-rain cloud lies across its middle and the top comes and goes */
+        for (i = 0; i < 7; i++) {
+            f32 x = -40.0f + fractf(tp_cl * 0.6f + (f32)i * 0.19f) * 320.0f, yy = G - (88.0f + (f32)(i % 3) * 13.0f) * S + 3.0f * sin_turns(t * 0.05f + (f32)i);
+            g_mode(G_PAINT); g_ellipse(x, yy, 34.0f, 9.0f, 0.0f, 0.05f * tp_st[TP_BANK]); g_mode(G_MAX);
+            g_arc(x - 12.0f, yy, 11.0f, 0.5f, 1.0f, 1.0f, 0.3f * tp_st[TP_BANK]); g_arc(x + 4.0f, yy - 3.0f, 14.0f, 0.5f, 1.0f, 1.0f, 0.3f * tp_st[TP_BANK]); g_arc(x + 21.0f, yy, 10.0f, 0.5f, 1.0f, 1.0f, 0.3f * tp_st[TP_BANK]);
+        }
     /* the fireworks off its sides */
     for (i = 0; i < TPF; i++) {
         TpF *f = &tpf[i];
