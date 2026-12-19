@@ -2316,10 +2316,24 @@ static SMALL void tc_lead(int algo, f32 a, const Vis *vis, f32 hit)
     g_dim(1.0f);
 }
 
+/* TAICHUNG's eight sounds re-make the same shore: the sun, the turbines, the wind, the swell, the crab, the tetrapods */
+enum { TC_SUNY, TC_SUNR, TC_BLADE, TC_WIND, TC_SWELL, TC_SUB, TC_LINE, TC_CRAB, TC_HOP, TC_RATTLE, TC_NS };
+static const f32 TCS[8][TC_NS] = {
+    /*             suny   sunr  blade wind  swell sub   line  crab  hop   rattle */
+    /* TETRAPOD */ { 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.6f, 0.0f},
+    /* CRAB     */ { 0.0f, 1.0f, 0.8f, 0.0f, 0.7f, 0.0f, 0.9f, 1.4f, 1.0f, 0.0f},
+    /* TURBINE  */ {-6.0f, 0.9f, 3.2f, 0.4f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f},
+    /* SEAWIND  */ { 0.0f, 1.0f, 1.8f, 1.3f, 1.5f, 0.0f, 1.1f, 0.0f, 1.0f, 0.0f},
+    /* SUNSET   */ {18.0f, 1.45f, 0.6f, 0.0f, 0.6f, 0.0f, 0.8f, 0.0f, 0.9f, 0.0f},
+    /* MUD      */ { 4.0f, 1.0f, 0.5f, 0.0f, 0.25f, 0.0f, 0.45f, 0.8f, 0.8f, 0.0f},
+    /* GRAVEL   */ { 0.0f, 1.0f, 1.0f, 0.2f, 0.8f, 0.0f, 1.0f, 0.0f, 0.7f, 1.0f},
+    /* WAVE     */ { 0.0f, 1.0f, 1.2f, 0.3f, 1.7f, 0.4f, 1.15f, 0.0f, 1.0f, 0.0f},
+};
+static f32 tc_st[TC_NS];
 SMALL void tw_taichung_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, fold = vis->k[0], heat = vis->k[1], lean = vis->k[2], sub = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), wind = (lean - 0.3f) * 1.4f, sw, xy[34];
+    f32 lev = sat(vis->level * 3.0f), wind, sw, xy[34], sunx = 150.0f, suny, sunr;
     int i, j, nf = 2 + (int)(fold * 7.99f);
     uint32_t heldm = 0;
 
@@ -2333,19 +2347,25 @@ SMALL void tw_taichung_draw(const Vis *vis)
         if (vis->v[i].on) heldm |= 1U << n;
         if (vis->v[i].serial != tc_ser[i]) {
             tc_ser[i] = vis->v[i].serial;
-            if (vis->v[i].on) { tc_v[n] -= 150.0f + 110.0f * tw_vel(&vis->v[i]); tc_spl[n] = 0.0f; tc_idle = 3.0f; }
+            if (vis->v[i].on) { tc_v[n] -= (150.0f + 110.0f * tw_vel(&vis->v[i])) * (0.6f + 0.4f * tc_st[TC_HOP]); tc_spl[n] = 0.0f; tc_idle = 3.0f; }
         }
     }
+    tw_style(tc_st, TCS[vis->algo & 7], TC_NS, vis);
+    wind = (lean - 0.3f) * 1.4f + tc_st[TC_WIND];
+    heat = sat(heat * tc_st[TC_SWELL]) + 0.5f * maxf(0.0f, tc_st[TC_SWELL] - 1.0f);
+    sub = sat(sub + tc_st[TC_SUB]);
+    suny = 104.0f + tc_st[TC_SUNY]; sunr = 30.0f * tc_st[TC_SUNR];
+    if (tc_st[TC_CRAB] > 0.4f && tc_crab < 0.0f) tc_crab = 0.0f;   /* CRAB, MUD: somebody is always crossing */
     tc_idle -= dt;
     if (tc_idle <= 0.0f) { tc_idle = 4.0f + 4.0f * rng_f(vis->rng); if (tc_crab < 0.0f) tc_crab = 0.0f; else tc_v[(int)(rng_f(vis->rng) * 8.99f)] -= 60.0f; }
-    tc_blade += dt * (0.08f + 0.9f * heat + 0.3f * lev);
+    tc_blade += dt * (0.08f + 0.9f * vis->k[1] + 0.3f * lev) * tc_st[TC_BLADE];
     tc_swell += dt * 0.05f;
     sw = sub * 20.0f * (0.5f + 0.5f * sin_turns(tc_swell));
 
     /* the sun going down over the strait */
-    g_glow(150.0f, 108.0f, 80.0f, 0.22f + 0.25f * lev);
-    g_mode(G_PAINT); g_disc(150.0f, 104.0f, 30.0f, 0.5f + 0.2f * lev); g_mode(G_MAX);
-    g_ring(150.0f, 104.0f, 30.0f, 1.2f, 0.9f);
+    g_glow(sunx, suny + 4.0f, 80.0f * tc_st[TC_SUNR], 0.22f + 0.25f * lev);
+    g_mode(G_PAINT); g_disc(sunx, suny, sunr, 0.5f + 0.2f * lev); g_mode(G_MAX);
+    g_ring(sunx, suny, sunr, 1.2f, 0.9f);
     g_mode(G_PAINT); g_rect(0.0f, 118.0f, 240.0f, 122.0f, 0.0f); g_mode(G_MAX);
     g_line(0.0f, 118.0f, 240.0f, 118.0f, 1.0f, 0.5f);
     /* the turbines of the coast, out along the shore */
@@ -2367,35 +2387,30 @@ SMALL void tw_taichung_draw(const Vis *vis)
             xy[j * 2] = x + wind * 3.0f * (s1 + 1.0f) * u;
             xy[j * 2 + 1] = y - amp * (s1 + 0.4f * sin_turns(ph * 2.7f + 0.3f)) - sw * u / (1.0f + q * q);
         }
-        g_poly(xy, 17, 0, 1.0f + 0.6f * u, 0.2f + 0.3f * u);
+        g_poly(xy, 17, 0, 1.0f + 0.6f * u, minf(0.8f, (0.2f + 0.3f * u) * tc_st[TC_LINE]));
     }
     for (i = 0; i < 12; i++) {                   /* the sun on the water */
-        f32 h = twh(9100U + (uint32_t)i), y = 121.0f + 50.0f * h, w = 4.0f + 16.0f * h;
-        g_line(150.0f - w + 6.0f * sin_turns(t * 0.2f + h * 5.0f), y, 150.0f + w, y, 1.2f, 0.45f * (0.4f + 0.6f * sin_turns(t * (0.4f + 0.5f * h) + h * 8.0f)));
-    }
-    {                                            /* what this sound brings: the last one goes as the new one comes */
-        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &tc_h);
-        if (lead_mt < 1.0f) tc_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
-        tc_lead(vis->algo, lead_mt, vis, lead_hit);
+        f32 h = twh(9100U + (uint32_t)i), y = 121.0f + 50.0f * h, w = (4.0f + 16.0f * h) * tc_st[TC_SUNR];
+        g_line(sunx - w + 6.0f * sin_turns(t * 0.2f + h * 5.0f), y, sunx + w, y, 1.2f, 0.45f * (0.4f + 0.6f * sin_turns(t * (0.4f + 0.5f * h) + h * 8.0f)));
     }
     /* the tetrapods: the back row lies there, the front nine are the notes */
     for (i = 0; i < 8; i++) tc_tetrapod(16.0f + (f32)i * 30.0f, 204.0f - sw * 0.25f + 3.0f * twh(9200U + (uint32_t)i), 0.78f, twh(9300U + (uint32_t)i), 0.45f);
     for (i = 0; i < TCN; i++) {
-        f32 x = 14.0f + (f32)i * 26.5f, by = 224.0f - sw * 0.35f, hover = (heldm >> i) & 1U ? -34.0f - 5.0f * sin_turns(t * 0.6f + (f32)i * 0.2f) : 0.0f;
+        f32 x = 14.0f + (f32)i * 26.5f, by = 224.0f - sw * 0.35f, hover = (heldm >> i) & 1U ? (-34.0f - 5.0f * sin_turns(t * 0.6f + (f32)i * 0.2f)) * tc_st[TC_HOP] : 0.0f;
         f32 was = tc_y[i];
         spring_z(&tc_y[i], &tc_v[i], hover, 9.0f, hover < 0.0f ? 0.45f : 0.3f, dt);
         if (tc_y[i] > 0.0f) { tc_y[i] = 0.0f; if (tc_v[i] > 30.0f && was < -4.0f) tc_spl[i] = 0.0f; tc_v[i] = -tc_v[i] * 0.35f; }
-        tc_rot[i] += dt * (tc_v[i] * 0.004f + ((heldm >> i) & 1U ? 0.12f : 0.0f));
+        tc_rot[i] += dt * (tc_v[i] * 0.004f + ((heldm >> i) & 1U ? 0.12f : 0.0f) + tc_st[TC_RATTLE] * 0.5f * sin_turns(t * 1.7f + (f32)i * 0.37f));
         if (tc_spl[i] < 1.0f) {
             f32 q = tc_spl[i];
             for (j = -2; j <= 2; j++) g_line(x + (f32)j * 5.0f, by + 8.0f, x + (f32)j * (9.0f + 14.0f * q) + wind * 10.0f * q, by + 8.0f - (22.0f - absf((f32)j) * 5.0f) * sin_turns(q * 0.5f), 1.2f, 0.8f * (1.0f - q));
             tc_spl[i] += dt * 1.8f;
         }
-        tc_tetrapod(x, by + tc_y[i], 1.0f, tc_rot[i], 0.6f + 0.4f * sat(-tc_y[i] * 0.1f));
+        tc_tetrapod(x, by + tc_y[i] - tc_st[TC_RATTLE] * 1.6f * absf(sin_turns(t * 2.3f + (f32)i * 0.61f)), 1.0f, tc_rot[i], 0.6f + 0.4f * sat(-tc_y[i] * 0.1f));
     }
     if (tc_crab >= 0.0f) {                      /* a fiddler crab has business on the other side */
         f32 x = 250.0f - 270.0f * tc_crab, y = 196.0f - sw * 0.25f, st = sin_turns(t * 2.5f);
-        tc_crab += dt * 0.07f;
+        tc_crab += dt * 0.07f * maxf(1.0f, tc_st[TC_CRAB]);
         if (tc_crab > 1.0f) tc_crab = -1.0f;
         g_mode(G_PAINT); g_ellipse(x, y, 5.0f, 3.2f, 0.0f, 0.9f); g_mode(G_MAX);
         for (j = -1; j <= 1; j += 2) { g_line(x + (f32)j * 4.0f, y + 1.0f, x + (f32)j * 8.0f, y + 4.0f + st * (f32)j, 1.0f, 0.9f); g_line(x + (f32)j * 3.0f, y + 2.0f, x + (f32)j * 6.0f, y + 6.0f - st * (f32)j, 1.0f, 0.9f); }
