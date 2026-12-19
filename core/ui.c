@@ -1153,13 +1153,13 @@ static APART void build_palette(void)
 /* ---- drawing ---------------------------------------------------------------------------- */
 /* 台灣之聲: TA1WAN at power-on. The 1 is a tower of stacked tiers (our own line drawing), built
  * tier by tier while TA and WAN fade in; then the whole word fades and the first station comes up. */
-static APART void boot_palette(f32 a, int seal)   /* a two-colour ramp: dim strokes neon green, the brightest gold; the seal all cream gold */
+static APART void boot_palette(f32 a, int seal)   /* the faintest strokes green, everything above clean white; the seal all cream gold */
 {
     int i;
     for (i = 0; i < 256; i++) {
         f32 x = (f32)i * (1.0f / 255.0f), v = lerpf(x, sqrtfx(x), 0.3f) * a;
-        f32 m = seal ? 1.0f : smooth01((x - 0.72f) / 0.2f);
-        f32 r = lerpf(70.0f, seal ? 236.0f : 255.0f, m) * v, g = lerpf(255.0f, seal ? 214.0f : 200.0f, m) * v, b = lerpf(110.0f, seal ? 160.0f : 60.0f, m) * v;
+        f32 m = seal ? 1.0f : smooth01((x - 0.24f) / 0.14f);
+        f32 r = lerpf(60.0f, seal ? 236.0f : 238.0f, m) * v, g = lerpf(255.0f, seal ? 214.0f : 242.0f, m) * v, b = lerpf(120.0f, seal ? 160.0f : 236.0f, m) * v;
         pal[i] = (uint16_t)(((uint32_t)(r * (31.0f / 255.0f) + 0.5f) << 11) | ((uint32_t)(g * (63.0f / 255.0f) + 0.5f) << 5)
                             | (uint32_t)(b * (31.0f / 255.0f) + 0.5f));
     }
@@ -1167,107 +1167,97 @@ static APART void boot_palette(f32 a, int seal)   /* a two-colour ramp: dim stro
     force_full = 1;
 }
 
-#define TWSQ(v) ((v) * (v))
-static APART void draw_title(f32 t)
+/* REAL TALK COMPANY's seal and the DESIGN BY line are pictures (tools/boot_art.py), not redrawn: 2-bit
+ * runs down the columns. Only what lies within rad of (cx, cy) is drawn, so the seal can open like an iris. */
+extern const uint16_t boot_seal_w, boot_seal_h, boot_credit_w, boot_credit_h;
+extern const uint8_t boot_seal_rle[], boot_credit_rle[];
+static APART void boot_blit(const uint8_t *d, int w, int h, f32 x0, f32 y0, f32 a, f32 cx, f32 cy, f32 rad)
 {
-    f32 s = 50.0f, sw, wa, ww, tw, gap, k, lt = 0.7f;
-    f32 x, y, cx, top, bot, grow, th, cs;
-    int i, nt = 8;
-    k = 210.0f / (s * (3.48f + 0.6f + 0.82f));  /* the word fits the screen: five letters, their gaps, the tower */
-    s *= k < 1.0f ? k : 1.0f;
-    sw = s * 0.11f;
-    wa = s * (1.28f + 0.2f); ww = s * (2.2f + 0.4f); tw = s * 0.5f; gap = s * 0.16f;
-    x = 120.0f - (wa + gap + tw + gap + ww) * 0.5f; y = 108.0f - s * 0.5f;
-    cx = x + wa + gap + tw * 0.5f; top = y - s * 0.32f; bot = y + s;
-    grow = smooth01((t - 0.05f) / 0.7f);
-    th = (bot - top - s * 0.42f) / (f32)(nt + 1);
-    boot_palette(smooth01(t / 0.35f) * (1.0f - smooth01((t - 1.45f) / 0.35f)), 0);
-    {   /* the letters are written: each one traced by a pen of gold light, a little after the one before */
-        static const int8_t L[5][14] = {   /* x,y in tenths of the letter's box; -1 lifts the pen */
-            {0,0, 10,0, -1,-1, 5,0, 5,10, -2,-2},                     /* T */
-            {0,10, 5,0, 10,10, -1,-1, 2,6, 8,6, -2,-2},               /* A */
-            {0,0, 2,10, 5,3, 8,10, 10,0, -2,-2},                      /* W */
-            {0,10, 5,0, 10,10, -1,-1, 2,6, 8,6, -2,-2},               /* A */
-            {0,10, 0,0, 10,10, 10,0, -2,-2},                          /* N */
-        };
-        static const f32 LW[5] = {0.62f, 0.66f, 0.92f, 0.66f, 0.62f};
-        f32 lx[5], lg = s * 0.2f;
-        int li;
-        lx[0] = x; lx[1] = lx[0] + LW[0] * s + lg;
-        lx[2] = x + wa + gap + tw + gap; lx[3] = lx[2] + LW[2] * s + lg; lx[4] = lx[3] + LW[3] * s + lg;
-        for (li = 0; li < 5; li++) {
-            const int8_t *q = L[li];
-            f32 w = LW[li] * s, len = 0.0f, done, px = 0, py = 0;
-            int j;
-            for (j = 0; q[j + 2] != -2; j += 2)                    /* the letter's length, pen lifts left out */
-                if (q[j] >= 0 && q[j + 2] >= 0) len += sqrtfx(TWSQ((f32)(q[j + 2] - q[j]) * w) + TWSQ((f32)(q[j + 3] - q[j + 1]) * s)) * 0.1f;
-            done = smooth01((t - 0.05f - 0.09f * (f32)li) / 0.6f) * len;
-            for (j = 0; q[j + 2] != -2 && done > 0.0f; j += 2) {
-                f32 x0, y0, x1, y1, d;
-                if (q[j] < 0 || q[j + 2] < 0) continue;
-                x0 = lx[li] + (f32)q[j] * 0.1f * w; y0 = y + (f32)q[j + 1] * 0.1f * s;
-                x1 = lx[li] + (f32)q[j + 2] * 0.1f * w; y1 = y + (f32)q[j + 3] * 0.1f * s;
-                d = sqrtfx(TWSQ(x1 - x0) + TWSQ(y1 - y0));
-                if (done < d) { x1 = lerpf(x0, x1, done / d); y1 = lerpf(y0, y1, done / d); }
-                g_line(x0, y0, x1, y1, sw, lt);         /* the letters stay below the gold, so they read green */
-                px = x1; py = y1; done -= d;
-            }
-            if (done < -0.01f || (t - 0.05f - 0.09f * (f32)li) < 0.6f)   /* the pen, while it writes */
-                if (t > 0.05f + 0.09f * (f32)li) g_glow(px, py, sw * 2.6f, 1.0f);
+    int x, y;
+    for (x = 0; x < w; x++) {
+        f32 dx = x0 + (f32)x + 0.5f - cx, lo = -1e9f, hi = 1e9f;
+        if (rad < -1.5f && x0 + (f32)x >= cx) return;   /* rad -2: only the columns left of cx (a wipe) */
+        if (rad >= 0.0f) {
+            f32 q = rad * rad - dx * dx;
+            if (q <= 0.0f) { for (y = 0; y < h; d++) y += *d & 63; continue; }
+            q = sqrtfx(q); lo = cy - q; hi = cy + q;
         }
-    }
-    cs = s * 0.2f;
-    g_text(120.0f, bot + s * 0.42f, "DESIGN BY MR. TRUE", cs, maxf(1.6f, cs * 0.12f), lt * smooth01((t - 0.5f) / 0.3f), 1);
-    g_line(cx - tw * 0.36f, bot, cx - tw * 0.24f, bot - th, sw * 0.6f, 1.0f);    /* the tower, in gold */
-    g_line(cx + tw * 0.36f, bot, cx + tw * 0.24f, bot - th, sw * 0.6f, 1.0f);
-    g_line(cx - tw * 0.40f, bot, cx + tw * 0.40f, bot, sw * 0.6f, 1.0f);
-    for (i = 0; i < nt; i++) {                   /* eight tiers, each flaring out at its top */
-        f32 on = sat(grow * (f32)(nt + 2) - (f32)i);
-        f32 y0 = bot - th * (f32)(i + 1), y1 = y0 - th;
-        if (on <= 0.0f) break;
-        g_line(cx - tw * 0.22f, y0, cx - tw * 0.34f, y1, sw * 0.5f, on);
-        g_line(cx + tw * 0.22f, y0, cx + tw * 0.34f, y1, sw * 0.5f, on);
-        g_line(cx - tw * 0.34f, y1, cx + tw * 0.34f, y1, sw * 0.45f, on);
-    }
-    {
-        f32 on = sat(grow * (f32)(nt + 2) - (f32)nt), ys = bot - th * (f32)(nt + 1);
-        if (on > 0.0f) {
-            g_line(cx, ys, cx, ys - s * 0.42f * on, sw * 0.45f, 1.0f);          /* the spire */
-            g_glow(cx, ys - s * 0.42f, 9.0f, 0.8f * on);
+        for (y = 0; y < h; d++) {
+            int n = *d & 63, lv = *d >> 6;
+            f32 ya = y0 + (f32)y, yb = ya + (f32)n;
+            if (lv && yb > lo && ya < hi)
+                g_rect(x0 + (f32)x + 0.5f, maxf(ya, lo) + 0.5f, 1.0f, minf(yb, hi) - maxf(ya, lo), a * (f32)lv * (1.0f / 3.0f));
+            y += n;
         }
     }
 }
 
-/* REAL TALK COMPANY's seal, traced in line the way the channel's intro draws it: the ring, the disc,
- * the pyramid, then the eye opens and the name comes up */
-static APART void draw_seal(f32 t)
+static const uint8_t TW_SHAPE[60][2] = {{120,180}, {117,187}, {114,195}, {113,202}, {113,210}, {112,216}, {111,223}, {105,221}, {103,216}, {102,209}, {98,199}, {96,196}, {91,191}, {85,189}, {81,185}, {82,185}, {79,180}, {77,174}, {72,158}, {71,155}, {68,151}, {68,148}, {68,144}, {71,138}, {72,132}, {71,125}, {71,117}, {73,113}, {99,66}, {106,56}, {111,51}, {114,45}, {118,38}, {122,32}, {125,30}, {141,24}, {145,19}, {149,17}, {153,17}, {156,20}, {159,23}, {161,25}, {168,28}, {171,31}, {172,36}, {168,40}, {166,45}, {166,50}, {166,56}, {167,63}, {161,78}, {156,87}, {154,92}, {153,104}, {150,116}, {147,131}, {142,146}, {140,153}, {137,159}, {129,171}};  /* Taiwan's coast (Natural Earth, public domain), in screen pixels */
+
+extern const uint16_t boot_ta_w, boot_ta_h, boot_wan_w, boot_wan_h;
+extern const uint8_t boot_ta_rle[], boot_wan_rle[];
+static APART void draw_title(f32 t)
 {
-    f32 cx = 120.0f, cy = 112.0f, R = 74.0f, r = 40.0f, p[6], e;
-    f32 a1 = smooth01(t / 0.45f), a2 = smooth01((t - 0.15f) / 0.35f), a3 = smooth01((t - 0.3f) / 0.4f), a4 = smooth01((t - 0.6f) / 0.25f);
-    boot_palette(smooth01(t / 0.2f) * (1.0f - smooth01((t - 1.05f) / 0.35f)), 1);
-    g_arc(cx, cy, R, -0.25f, -0.25f + a1, 2.2f, 1.0f);
-    g_arc(cx, cy, R - 5.0f, -0.25f, -0.25f + a1, 1.0f, 0.5f);
-    g_arc(cx, cy, r, 0.25f, 0.25f + a2, 1.8f, 0.9f);
-    if (a1 < 0.999f) g_glow(cx + R * sin_turns(a1), cy - R * sin_turns(a1 + 0.25f), 7.0f, 1.0f);   /* the pen of light */
-    p[0] = cx; p[1] = cy - r * 1.05f; p[2] = cx + r * 0.93f; p[3] = cy + r * 0.62f; p[4] = cx - r * 0.93f; p[5] = cy + r * 0.62f;
-    if (a3 > 0.0f) {
-        g_line(p[0], p[1], lerpf(p[0], p[2], a3), lerpf(p[1], p[3], a3), 2.0f, 1.0f);
-        g_line(p[2], p[3], lerpf(p[2], p[4], a3), lerpf(p[3], p[5], a3), 2.0f, 1.0f);
-        g_line(p[4], p[5], lerpf(p[4], p[0], a3), lerpf(p[5], p[1], a3), 2.0f, 1.0f);
-        if (a3 < 0.999f) {
-            g_glow(lerpf(p[0], p[2], a3), lerpf(p[1], p[3], a3), 6.0f, 1.0f);
-            g_glow(lerpf(p[2], p[4], a3), lerpf(p[3], p[5], a3), 6.0f, 1.0f);
-            g_glow(lerpf(p[4], p[0], a3), lerpf(p[5], p[1], a3), 6.0f, 1.0f);
+    f32 s = (f32)boot_ta_h, tw = s * 0.5f, gap = 7.0f, x, y, cx, top, bot, grow, th, wipe, x2;
+    int i, nt = 8;
+    x = 120.0f - ((f32)boot_ta_w + gap + tw + gap + (f32)boot_wan_w) * 0.5f; y = 106.0f - s * 0.5f;
+    cx = x + (f32)boot_ta_w + gap + tw * 0.5f; top = y - s * 0.32f; bot = y + s;
+    x2 = x + (f32)boot_ta_w + gap + tw + gap;
+    grow = smooth01((t - 0.05f) / 0.7f);
+    th = (bot - top - s * 0.42f) / (f32)(nt + 1);
+    wipe = x - 4.0f + smooth01((t - 0.08f) / 0.7f) * (x2 + (f32)boot_wan_w + 8.0f - x);
+    boot_palette(smooth01(t / 0.35f) * (1.0f - smooth01((t - 1.45f) / 0.35f)), 0);
+    {   /* behind it all, faint and green, the island: its coast, a slow light going round it, points glimmering inside */
+        f32 xy[2 * 64], u = fractf(0.1f + t * 0.45f);
+        int j, n = (int)(sizeof TW_SHAPE / sizeof TW_SHAPE[0]);
+        for (j = 0; j < n; j++) { xy[2 * j] = (f32)TW_SHAPE[j][0]; xy[2 * j + 1] = (f32)TW_SHAPE[j][1]; }
+        g_poly(xy, n, 1, 1.2f, 0.17f);
+        j = (int)(u * (f32)n) % n;
+        g_glow(xy[2 * j], xy[2 * j + 1], 12.0f, 0.2f);
+        for (j = 0; j < 7; j++) {
+            static const uint8_t P[7][2] = {{132, 52}, {118, 78}, {110, 104}, {126, 128}, {104, 150}, {114, 172}, {122, 196}};
+            g_disc((f32)P[j][0], (f32)P[j][1], 1.0f, 0.1f + 0.1f * sin_turns(t * 0.7f + (f32)j * 0.37f));
         }
     }
-    e = a4;                                   /* the eye opens */
-    if (a4 > 0.0f) {
-        g_ellipse(cx, cy + r * 0.12f, r * 0.36f, maxf(0.6f, r * 0.2f * e), 1.4f, a4);
-        if (e > 0.3f) g_disc(cx, cy + r * 0.12f, r * 0.09f * e, a4);
-        g_glow(cx, cy, R * 0.9f, 0.12f * a4);
+    /* the words, clean and white, uncovered left to right by a line of light */
+    boot_blit(boot_ta_rle, boot_ta_w, boot_ta_h, x, y, 1.0f, wipe, 0.0f, -2.0f);
+    boot_blit(boot_wan_rle, boot_wan_w, boot_wan_h, x2, y, 1.0f, wipe, 0.0f, -2.0f);
+    if (wipe < x2 + (f32)boot_wan_w + 4.0f && t > 0.08f) {
+        g_line(wipe, y - 6.0f, wipe, bot + 6.0f, 1.2f, 0.9f);
+        g_glow(wipe, y + s * 0.5f, 16.0f, 0.5f);
     }
-    g_text(cx, cy - 61.0f, "REAL TALK", 10.0f, 1.5f, 0.9f * a4, 1);
-    g_text(cx, cy + 50.0f, "COMPANY", 10.0f, 1.5f, 0.9f * a4, 1);
+    boot_blit(boot_credit_rle, boot_credit_w, boot_credit_h, 120.0f - (f32)boot_credit_w * 0.5f, bot + 20.0f,
+              0.85f * smooth01((t - 0.55f) / 0.35f), 0.0f, 0.0f, -1.0f);
+    /* the 1: a tower of tiers built up as the words appear */
+    g_line(cx - tw * 0.36f, bot, cx - tw * 0.24f, bot - th, 2.0f, 1.0f);
+    g_line(cx + tw * 0.36f, bot, cx + tw * 0.24f, bot - th, 2.0f, 1.0f);
+    g_line(cx - tw * 0.40f, bot, cx + tw * 0.40f, bot, 2.0f, 1.0f);
+    for (i = 0; i < nt; i++) {
+        f32 on = sat(grow * (f32)(nt + 2) - (f32)i), y0 = bot - th * (f32)(i + 1), y1 = y0 - th;
+        if (on <= 0.0f) break;
+        g_line(cx - tw * 0.22f, y0, cx - tw * 0.34f, y1, 1.8f, on);
+        g_line(cx + tw * 0.22f, y0, cx + tw * 0.34f, y1, 1.8f, on);
+        g_line(cx - tw * 0.34f, y1, cx + tw * 0.34f, y1, 1.6f, on);
+    }
+    {
+        f32 on = sat(grow * (f32)(nt + 2) - (f32)nt), ys = bot - th * (f32)(nt + 1);
+        if (on > 0.0f) {
+            g_line(cx, ys, cx, ys - s * 0.42f * on, 1.6f, 1.0f);
+            g_glow(cx, ys - s * 0.42f, 8.0f, 0.7f * on);
+        }
+    }
+}
+
+/* the seal opens from its eye outward like an iris, a ring of light at the edge, then rests and fades */
+static APART void draw_seal(f32 t)
+{
+    f32 cx = 120.0f, cy = 120.0f, R = 98.0f, open = smooth01(t / 0.75f), rad = 6.0f + (R + 4.0f - 6.0f) * open;
+    boot_palette(smooth01(t / 0.15f) * (1.0f - smooth01((t - 1.05f) / 0.35f)), 1);
+    boot_blit(boot_seal_rle, boot_seal_w, boot_seal_h, cx - (f32)boot_seal_w * 0.5f, cy - (f32)boot_seal_h * 0.5f, 1.0f, cx, cy, rad);
+    if (open < 0.999f) {
+        g_ring(cx, cy, rad, 1.6f, 1.0f - 0.6f * open);
+        g_glow(cx, cy, rad * 0.6f, 0.15f * (1.0f - open));
+    }
 }
 
 static APART void draw_boot(void)

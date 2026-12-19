@@ -260,7 +260,7 @@ def _mz_kits():
         for i, f in enumerate(files[:12]):
             name, what, opt, _ = base[i]
             opt = dict(opt)
-            opt["ms"] = int(opt["ms"] * 0.7)       # (to fit the FM-1's app slot: the start is what tells them apart)
+            opt["ms"] = int(opt["ms"] * 0.66)      # (to fit the FM-1's app slot: the start is what tells them apart)
             out.append((f"M{tag}{i + 1:02d}", f"temple kit {tag.lower()}: " + f[len(f"mazu_K0{k + 2}_{folder}_") + 3:-4].replace("_", " "),
                         opt, ("mazu", d + f)))
     return out
