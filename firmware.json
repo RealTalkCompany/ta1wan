@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "id": "ta1wan",
-  "name": "handy-1 (h1)",
-  "author": "Jake Handy",
+  "name": "TA1WAN",
+  "author": "Mr. TRUE / REAL TALK COMPANY",
   "license": "MIT",
-  "tagline": "Sixteen animated instruments for the FM-1",
-  "description": "Sixteen instruments, each a full-screen animated picture you play. PRESETS changes the instrument, ALGORITHM changes its character, and the four knobs always shape the sound and the picture together. With a loop recorder, a step sequencer, an arpeggiator and a metronome.",
+  "tagline": "Sixteen places in Taiwan to play on the FM-1",
+  "description": "Sixteen places in Taiwan, each a full-screen animated picture you play: Jiufen lanterns, Alishan sunrise, the Mazu procession, the garbage-truck tune and more, eight variations each. Built on h1 by Jake Handy, with the same controls, loop recorder, step sequencer and arpeggiator.",
   "tags": ["synth", "sequencer", "experimental"],
-  "install": "https://github.com/jakehandy/h1#install",
-  "site": "https://jakehandy.com/h1",
-  "source": "https://github.com/jakehandy/h1",
-  "screenshot": "docs/img/cozy.png",
+  "install": "https://github.com/RealTalkCompany/ta1wan#install",
+  "site": "https://olddigga.realtalktaiwan.com",
+  "source": "https://github.com/RealTalkCompany/ta1wan",
+  "screenshot": "docs/img/ta1wan.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
     "features": ["usb-audio-in", "usb-midi-host", "second-core", "screen-reader"]
   },
-  "credits": "h1 is built on fm1-base by Charles Vestal and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton Instruments."
+  "credits": "TA1WAN is built on h1 by Jake Handy (https://github.com/jakehandy/h1, MIT). h1 is built on fm1-base by Charles Vestal and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton Instruments."
 }

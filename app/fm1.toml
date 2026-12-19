@@ -46,14 +46,14 @@ usb_serial = true
 lcd_panel = true
 # firmware.json, for firmware hubs (base/docs/FIRMWARE-JSON.md): the build writes it from these
 # the name people see on a listing; name above stays "h1" (file names, id, USB names)
-title = "handy-1 (h1)"
-tagline = "Sixteen animated instruments for the FM-1"
-repo = "https://github.com/jakehandy/h1"
+title = "TA1WAN"
+tagline = "Sixteen places in Taiwan to play on the FM-1"
+repo = "https://github.com/RealTalkCompany/ta1wan"
 licence = "MIT"
-credits = "h1 is built on fm1-base by Charles Vestal and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton Instruments."
-author = "Jake Handy"
-description = "Sixteen instruments, each a full-screen animated picture you play. PRESETS changes the instrument, ALGORITHM changes its character, and the four knobs always shape the sound and the picture together. With a loop recorder, a step sequencer, an arpeggiator and a metronome."
+credits = "TA1WAN is built on h1 by Jake Handy (https://github.com/jakehandy/h1, MIT). h1 is built on fm1-base by Charles Vestal and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton Instruments."
+author = "Mr. TRUE / REAL TALK COMPANY"
+description = "Sixteen places in Taiwan, each a full-screen animated picture you play: Jiufen lanterns, Alishan sunrise, the Mazu procession, the garbage-truck tune and more, eight variations each. Built on h1 by Jake Handy, with the same controls, loop recorder, step sequencer and arpeggiator."
 tags = ["synth", "sequencer", "experimental"]
-install = "https://github.com/jakehandy/h1#install"
-site = "https://jakehandy.com/h1"
-screenshot = "docs/img/cozy.png"
+install = "https://github.com/RealTalkCompany/ta1wan#install"
+site = "https://olddigga.realtalktaiwan.com"
+screenshot = "docs/img/ta1wan.png"
