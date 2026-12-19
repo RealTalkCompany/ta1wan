@@ -18,25 +18,25 @@ const InstDef *const insts[NINST] = {&inst_cozy, &inst_orbit, &inst_koi, &inst_h
                                      &inst_pip, &inst_bonk, &inst_urchin, &inst_twang, &inst_lava,
                                      &inst_knot, &inst_ink, &inst_bard, &inst_turbo, &inst_tilt, &inst_plunk};
 
-/* Each algorithm against the rest, so that turning the encoder through the instruments is not a ride on
+/* (台灣之聲: re-measured for our own sounds against h1's, 12/19) Each algorithm against the rest, so that turning the encoder through the instruments is not a ride on
  * the volume: measured on the same phrase played on every one of them (the order is insts[]'s). */
 static const f32 algo_gain[NINST][NALGO] = {           /* (0: an algorithm the instrument does not have) */
     /* COZY   */ {1.334f, 1.413f, 1.000f, 0.794f, 1.334f, 1.189f, 1.334f, 1.334f, 0.000f},
-    /* ORBIT  */ {1.122f, 0.794f, 0.794f, 0.794f, 0.794f, 0.668f, 0.668f, 0.750f, 0.000f},
-    /* KOI    */ {1.000f, 1.000f, 1.189f, 1.189f, 1.122f, 1.000f, 0.750f, 1.259f, 0.000f},
-    /* HAUNT  */ {0.794f, 0.841f, 0.750f, 1.679f, 0.668f, 1.413f, 1.000f, 1.000f, 0.000f},
+    /* ORBIT  */ {1.122f, 0.794f, 0.794f, 0.794f, 0.794f, 0.668f, 0.875f, 0.953f, 0.000f},
+    /* KOI    */ {1.793f, 2.418f, 2.551f, 1.755f, 0.664f, 1.000f, 0.750f, 0.746f, 0.000f},
+    /* HAUNT  */ {0.794f, 0.841f, 0.750f, 1.208f, 0.567f, 1.413f, 1.000f, 1.000f, 0.000f},
     /* TIDE   */ {1.000f, 1.000f, 1.334f, 1.259f, 0.891f, 1.334f, 1.259f, 0.841f, 0.000f},
     /* PIP    */ {0.841f, 1.000f, 1.000f, 1.000f, 0.841f, 1.585f, 1.000f, 1.000f, 0.000f},
-    /* BONK   */ {0.794f, 1.000f, 1.000f, 1.000f, 0.668f, 0.794f, 0.708f, 1.000f, 0.000f},
-    /* URCHIN */ {1.000f, 1.122f, 0.891f, 1.122f, 1.413f, 1.189f, 1.189f, 1.000f, 0.000f},
-    /* TWANG  */ {1.000f, 1.189f, 0.841f, 0.750f, 1.000f, 1.000f, 1.000f, 1.000f, 0.000f},
-    /* LAVA   */ {0.841f, 0.794f, 1.000f, 0.891f, 1.000f, 0.891f, 1.496f, 1.000f, 1.426f},
-    /* KNOT   */ {1.000f, 0.891f, 1.000f, 0.668f, 0.841f, 1.259f, 0.841f, 0.841f, 0.000f},
+    /* BONK   */ {1.836f, 1.590f, 0.836f, 0.592f, 0.668f, 0.794f, 0.835f, 1.390f, 0.000f},
+    /* URCHIN */ {1.000f, 1.404f, 1.238f, 0.760f, 1.413f, 0.759f, 1.189f, 1.000f, 0.000f},
+    /* TWANG  */ {1.000f, 1.189f, 1.022f, 0.750f, 1.000f, 1.000f, 0.848f, 1.252f, 0.000f},
+    /* LAVA   */ {0.841f, 0.794f, 1.000f, 0.891f, 1.000f, 0.891f, 2.018f, 1.000f, 1.426f},
+    /* KNOT   */ {1.000f, 0.891f, 0.678f, 1.664f, 0.841f, 1.259f, 0.841f, 0.841f, 0.000f},
     /* INK    */ {1.122f, 0.750f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 0.841f, 0.000f},
-    /* BARD   */ {1.000f, 1.000f, 1.000f, 1.000f, 1.189f, 1.122f, 1.334f, 1.189f, 0.000f},
+    /* BARD   */ {1.000f, 1.000f, 1.252f, 1.000f, 1.189f, 1.122f, 1.334f, 1.189f, 0.000f},
     /* TURBO  */ {1.189f, 1.000f, 1.000f, 1.189f, 1.585f, 1.000f, 1.259f, 1.000f, 0.000f},
-    /* TILT   */ {0.750f, 0.668f, 0.750f, 0.750f, 1.059f, 1.000f, 1.189f, 0.447f, 0.000f},
-    /* PLUNK  */ {1.000f, 1.189f, 1.000f, 1.122f, 1.000f, 0.891f, 1.334f, 1.122f, 0.000f},
+    /* TILT   */ {0.750f, 1.162f, 0.573f, 0.750f, 1.059f, 1.000f, 1.189f, 0.447f, 0.000f},
+    /* PLUNK  */ {1.000f, 1.009f, 1.000f, 0.910f, 1.000f, 0.891f, 1.050f, 0.938f, 0.000f},
 };
 
 static f32 SR = 44100.0f, ISR = 1.0f / 44100.0f;
