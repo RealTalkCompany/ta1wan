@@ -74,7 +74,8 @@ typedef struct InstParams {
 } InstParams;
 #define IP_CUT 0
 
-#define H1_MAGIC 0x31483148u     /* "H1H1" */
+#define H1_MAGIC 0x31565754u     /* "TWV1" (台灣之聲: its own; h1's "H1H1" state is not read, so every
+                                  * instrument starts with our inks and knobs. The loop is a blob of its own and is kept) */
 #define H1_VERSION 9u
 /* Version 9 has room for NSLOT instruments of NALGO algorithms, and says in ninst how many it was saved
  * with: the slots from there on are taken as new when it is loaded, so instruments can be added without a
