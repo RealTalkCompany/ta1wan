@@ -2099,17 +2099,25 @@ static void gt_l(f32 x0, f32 y0, f32 x1, f32 y1, f32 w, f32 a)
 /* ================================================================================================================== */
 
 /* TRUCK's eight sounds re-make the same lane: how fast the truck goes, its beacon, the shop signs, who comes out, the dog */
-enum { GT_SPEED, GT_BEACON, GT_SIGNS, GT_RUN, GT_DOG, GT_PIX, GT_WOB, GT_NS };
+enum { GT_SPEED, GT_BEACON, GT_SIGNS, GT_RUN, GT_DOG, GT_PIX, GT_WOB, GT_TX, GT_RAIN, GT_NIGHT, GT_NS };
 static const f32 GTS[8][GT_NS] = {
-    /*              speed beacon signs run   dog   pix   wob */
-    /* TRUCK     */ {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* BEEPER    */ {0.7f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* BAPU      */ {0.5f, 0.2f, 0.0f, 0.2f, 1.0f, 0.0f, 0.0f},
-    /* RINGTONE  */ {0.8f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* DOORBELL  */ {0.3f, 0.0f, 0.2f, 1.0f, 0.0f, 0.0f, 0.0f},
-    /* GAMEBOY   */ {1.0f, 0.0f, 0.3f, 0.0f, 0.0f, 4.0f, 0.3f},
-    /* SCOOTER   */ {2.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* CROSSWALK */ {0.0f, 0.4f, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f},
+    /*              speed beacon signs run   dog   pix   wob   tx      rain  night */
+    /* TRUCK: seven in the evening, here it comes down the lane */
+    /* TRUCK     */ {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,   0.0f, 0.0f, 0.3f},
+    /* BEEPER: a wet night, the beacon going round in every puddle */
+    /* BEEPER    */ {0.6f, 1.0f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f,  10.0f, 1.0f, 0.7f},
+    /* BAPU: the black dog of the lane trots alongside */
+    /* BAPU      */ {0.5f, 0.2f, 0.0f, 0.2f, 1.0f, 0.0f, 0.0f,   6.0f, 0.0f, 0.4f},
+    /* RINGTONE: late, every window upstairs lit and the shop signs flashing in turn */
+    /* RINGTONE  */ {0.8f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,   0.0f, 0.0f, 1.0f},
+    /* DOORBELL: it stops, and the whole lane comes out with their bags */
+    /* DOORBELL  */ {0.2f, 0.3f, 0.2f, 1.4f, 0.0f, 0.0f, 0.0f,  24.0f, 0.0f, 0.6f},
+    /* GAMEBOY: the tune gone 8-bit, and the lane with it */
+    /* GAMEBOY   */ {1.0f, 0.0f, 0.3f, 0.0f, 0.0f, 4.0f, 0.3f,   0.0f, 0.0f, 0.5f},
+    /* SCOOTER: late for the truck, the whole lane rushing past */
+    /* SCOOTER   */ {2.8f, 0.3f, 0.0f, 0.3f, 0.0f, 0.0f, 1.0f, -34.0f, 0.0f, 0.3f},
+    /* CROSSWALK: it waits at the corner, beacon going, people catching it up */
+    /* CROSSWALK */ {0.0f, 0.6f, 0.4f, 0.8f, 0.3f, 0.0f, 0.0f,  40.0f, 0.0f, 0.9f},
 };
 static f32 gt_st[GT_NS], gt_runt;
 SMALL void tw_truck_draw(const Vis *vis)
@@ -2155,6 +2163,12 @@ SMALL void tw_truck_draw(const Vis *vis)
     gt_q = 1.0f + (f32)(int)(crunch * 6.99f + gt_st[GT_PIX]);
     gt_y = minf(0.0f, gt_hop);
 
+    if (gt_st[GT_NIGHT] > 0.02f)   /* the windows of the floor above, lit one by one as it gets late */
+        for (i = -1; i < 6; i++) {
+            f32 x = (f32)i * 52.0f + 52.0f - fractf(gt_scroll * 0.5f / 52.0f) * 52.0f;
+            int id = (int)ifloor(gt_scroll * 0.5f / 52.0f) + i;
+            if (twh(11100U + (uint32_t)(id & 255)) < gt_st[GT_NIGHT]) { g_mode(G_PAINT); g_rect(x + 26.0f, 66.0f, 18.0f, 22.0f, 0.3f * gt_st[GT_NIGHT]); g_mode(G_MAX); g_line(x + 35.0f, 66.0f, x + 35.0f, 88.0f, 1.0f, 0.3f); }
+        }
     /* the street going by: arcade pillars, shop signs, the floor above */
     g_line(0.0f, 98.0f, 240.0f, 98.0f, 1.0f, 0.25f);
     g_line(0.0f, 112.0f, 240.0f, 112.0f, 1.0f, 0.2f);
@@ -2202,6 +2216,7 @@ SMALL void tw_truck_draw(const Vis *vis)
     }
 
     /* the truck, facing the way it is going */
+    g_origin(gt_st[GT_TX], 0.0f);
     {
         f32 hop = 14.0f * shape;
         g_mode(G_PAINT); g_rect(60.0f + gt_wob * 0.4f, 150.0f + gt_y, 80.0f, 46.0f, 0.1f); g_rect(143.0f + gt_wob * 0.5f, 160.0f + gt_y, 43.0f, 36.0f, 0.1f); g_mode(G_MAX);
@@ -2226,6 +2241,13 @@ SMALL void tw_truck_draw(const Vis *vis)
             g_ring(wx, wy, 11.0f, 2.2f, 1.0f); g_ring(wx, wy, 4.0f, 1.2f, 0.8f);
             for (j = 0; j < 4; j++) { f32 a = gt_wh + (f32)j * 0.25f; g_line(wx + cos_turns(a) * 4.0f, wy + sin_turns(a) * 4.0f, wx + cos_turns(a) * 9.5f, wy + sin_turns(a) * 9.5f, 1.0f, 0.6f); }
         }
+    }
+    g_origin(0.0f, 0.0f);
+    if (gt_st[GT_RAIN] > 0.02f) {   /* BEEPER: rain, and the beacon again in the wet road */
+        f32 bk = 0.5f + 0.5f * sin_turns(t * 5.3f);
+        for (i = 0; i < 60; i++) { f32 h = twh(11200U + (uint32_t)i), y = fractf(twh(11300U + (uint32_t)i) + t * (0.7f + 0.3f * h)) * 250.0f - 8.0f, x = h * 260.0f - y * 0.15f; g_line(x, y, x - 1.2f, y + 7.0f, 0.9f, 0.3f * gt_st[GT_RAIN]); }
+        for (i = 0; i < 6; i++) g_line(162.0f + gt_st[GT_TX] - 10.0f + (f32)i, G + 10.0f + (f32)i * 3.0f, 162.0f + gt_st[GT_TX] + 10.0f - (f32)i, G + 10.0f + (f32)i * 3.0f, 1.4f, 0.5f * gt_st[GT_RAIN] * bk * (1.0f - (f32)i / 7.0f));
+        for (i = 0; i < 4; i++) g_line(186.0f + gt_st[GT_TX] - 8.0f, G + 12.0f + (f32)i * 4.0f, 186.0f + gt_st[GT_TX] + 12.0f, G + 12.0f + (f32)i * 4.0f, 1.2f, 0.35f * gt_st[GT_RAIN] * (1.0f - (f32)i / 5.0f));
     }
     /* the tune, left behind in the air: square notes, squarer with CRUNCH */
     for (i = 0; i < GTN; i++) {
