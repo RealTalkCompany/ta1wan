@@ -2030,6 +2030,20 @@ static SMALL void kl_lead(int algo, f32 a, const Vis *vis, f32 hit)
     g_dim(1.0f);
 }
 
+/* KEELUNG's eight sounds re-make the same rainy port: rain, fog, the kite, the ferry, the tide, the cranes, the lanterns */
+enum { KL_RAIN, KL_FOG, KL_KITE, KL_SHIP, KL_SSPD, KL_TIDE, KL_BOB, KL_RIP, KL_LSZ, KL_CRANE, KL_NS };
+static const f32 KLS[8][KL_NS] = {
+    /*            rain  fog   kite  ship  sspd  tide   bob   rip   lsz   crane */
+    /* HARBOR  */ {1.0f, 0.0f, 0.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
+    /* FOGHORN */ {0.5f, 0.6f, 0.0f, 1.0f, 0.6f,   0.0f, 0.0f, 0.7f, 1.0f, 0.0f},
+    /* KITE    */ {0.3f, 0.0f, 1.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
+    /* RAIN    */ {2.8f, 0.1f, 0.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.9f, 0.9f, 0.0f},
+    /* CHANT   */ {0.4f, 0.0f, 0.0f, 0.0f, 1.0f,   4.0f, 0.0f, 0.8f, 1.45f, 0.0f},
+    /* BUOY    */ {0.8f, 0.0f, 0.0f, 0.0f, 1.0f,   0.0f, 5.0f, 1.5f, 1.0f, 0.0f},
+    /* HULL    */ {0.8f, 0.0f, 0.0f, 1.0f, 0.35f,-14.0f, 0.0f, 1.0f, 1.0f, 1.0f},
+    /* TIDE    */ {0.7f, 0.15f, 0.0f, 0.0f, 1.0f, 16.0f, 2.0f, 1.2f, 0.85f, 0.0f},
+};
+static f32 kl_st[KL_NS];
 SMALL void tw_keelung_draw(const Vis *vis)
 {
     static const f32 HILL[] = {-2, 92, 14, 78, 34, 64, 60, 58, 86, 66, 108, 82, 128, 94, 150, 100};
@@ -2056,14 +2070,17 @@ SMALL void tw_keelung_draw(const Vis *vis)
     if (kl_idle <= 0.0f) { kl_idle = 6.0f + 5.0f * rng_f(vis->rng); if (kl_ship < 0.0f) kl_ship = 0.0f; }   /* quiet: the ferry sounds and crosses */
     tw_ease(&kl_tide, depth, 2.0f, dt);
     kl_sign = maxf(0.0f, kl_sign - dt * 1.2f);
-    wl = 106.0f - 18.0f * kl_tide;
+    tw_style(kl_st, KLS[vis->algo & 7], KL_NS, vis);
+    fog = sat(fog + kl_st[KL_FOG]);
+    if (kl_st[KL_SHIP] > 0.5f && kl_ship < 0.0f) kl_ship = 0.0f;           /* FOGHORN, HULL: there is always a ship in */
+    wl = 106.0f - 18.0f * kl_tide - kl_st[KL_TIDE] + kl_st[KL_BOB] * sin_turns(t * 0.37f);
 
     /* a black kite turning over the port */
     {
-        f32 a = t * 0.07f, kx = 150.0f + 44.0f * cos_turns(a), ky = 36.0f + 12.0f * sin_turns(a), bank = sin_turns(a) * 3.0f, dd = sin_turns(a) > 0.0f ? -1.0f : 1.0f;
-        g_line(kx, ky, kx - 9.0f, ky - 3.0f + bank, 1.4f, 0.8f); g_line(kx - 9.0f, ky - 3.0f + bank, kx - 15.0f, ky + bank * 1.5f, 1.2f, 0.8f);
-        g_line(kx, ky, kx + 9.0f, ky - 3.0f - bank, 1.4f, 0.8f); g_line(kx + 9.0f, ky - 3.0f - bank, kx + 15.0f, ky - bank * 1.5f, 1.2f, 0.8f);
-        g_line(kx, ky, kx - dd * 1.0f, ky + 4.0f, 1.6f, 0.8f);
+        f32 kk = kl_st[KL_KITE], a = t * (0.07f + 0.03f * kk), kx = 150.0f - 30.0f * kk + (44.0f + 34.0f * kk) * cos_turns(a), ky = 36.0f + 22.0f * kk + (12.0f + 26.0f * kk) * sin_turns(a), bank = sin_turns(a) * (3.0f + 4.0f * kk), dd = sin_turns(a) > 0.0f ? -1.0f : 1.0f, ks = 1.0f + 0.6f * kk;
+        g_line(kx, ky, kx - 9.0f * ks, ky - 3.0f * ks + bank, 1.4f, 0.8f); g_line(kx - 9.0f * ks, ky - 3.0f * ks + bank, kx - 15.0f * ks, ky + bank * 1.5f, 1.2f, 0.8f);
+        g_line(kx, ky, kx + 9.0f * ks, ky - 3.0f * ks - bank, 1.4f, 0.8f); g_line(kx + 9.0f * ks, ky - 3.0f * ks - bank, kx + 15.0f * ks, ky - bank * 1.5f, 1.2f, 0.8f);
+        g_line(kx, ky, kx - dd * 1.0f * ks, ky + 4.0f * ks, 1.6f, 0.8f);
     }
     /* the hill with its sign, the cranes, the quay */
     tw_land(HILL, 8, 110.0f, 0.035f);
@@ -2074,7 +2091,7 @@ SMALL void tw_keelung_draw(const Vis *vis)
         g_line(x + 2.0f, 86.0f, x + 14.0f, 86.0f, 1.0f, 0.5f); g_line(x + 2.0f, 96.0f, x + 15.0f, 74.0f, 0.9f, 0.35f);
         g_line(x - 16.0f, 72.0f, x + 24.0f, 72.0f, 1.6f, 0.75f);
         g_line(x + 8.0f, 72.0f, x + 8.0f, 62.0f, 1.2f, 0.7f); g_line(x + 8.0f, 62.0f, x - 16.0f, 72.0f, 0.9f, 0.5f); g_line(x + 8.0f, 62.0f, x + 24.0f, 72.0f, 0.9f, 0.5f);
-        g_line(x - 10.0f, 72.0f, x - 10.0f, 82.0f + 3.0f * sin_turns(t * 0.05f + (f32)j * 0.4f), 0.9f, 0.5f);
+        { f32 hy = 82.0f + 3.0f * sin_turns(t * 0.05f + (f32)j * 0.4f) + kl_st[KL_CRANE] * (12.0f + 9.0f * sin_turns(t * 0.11f + (f32)j * 0.5f)); g_line(x - 10.0f, 72.0f, x - 10.0f, hy, 0.9f, 0.5f); if (kl_st[KL_CRANE] > 0.02f) { g_mode(G_PAINT); g_rect(x - 17.0f, hy, 14.0f, 7.0f, 0.2f * kl_st[KL_CRANE]); g_mode(G_MAX); g_line(x - 17.0f, hy, x - 3.0f, hy, 1.0f, 0.7f * kl_st[KL_CRANE]); g_line(x - 17.0f, hy + 7.0f, x - 3.0f, hy + 7.0f, 1.0f, 0.7f * kl_st[KL_CRANE]); g_line(x - 17.0f, hy, x - 17.0f, hy + 7.0f, 1.0f, 0.7f * kl_st[KL_CRANE]); g_line(x - 3.0f, hy, x - 3.0f, hy + 7.0f, 1.0f, 0.7f * kl_st[KL_CRANE]); } }
         g_disc(x + 8.0f, 61.0f, 1.2f, 0.5f + 0.5f * sin_turns(t * 0.5f + (f32)j * 0.5f));
     }
     for (j = 0; j < 5; j++) { g_mode(G_PAINT); g_rect(118.0f + (f32)j * 10.0f, 98.0f - (f32)((j * 7) % 3) * 4.0f, 9.0f, 8.0f + (f32)((j * 7) % 3) * 4.0f, 0.12f); g_mode(G_MAX); }
@@ -2084,11 +2101,11 @@ SMALL void tw_keelung_draw(const Vis *vis)
     g_line(0.0f, wl, 240.0f, wl, 1.0f, 0.55f);
     for (i = 0; i < 26; i++) {
         f32 h = twh(8000U + (uint32_t)i), y = wl + 4.0f + (236.0f - wl) * h * h, w = 3.0f + 12.0f * h, x = fractf(twh(8100U + (uint32_t)i) + t * 0.004f * (1.0f + h)) * 260.0f - 10.0f;
-        g_line(x - w, y, x + w, y, 1.0f, 0.22f * (0.4f + 0.6f * sin_turns(t * (0.2f + 0.3f * h) + h * 9.0f)));
+        g_line(x - w, y, x + w, y, 1.0f, minf(0.6f, 0.22f * kl_st[KL_RIP] * (0.4f + 0.6f * sin_turns(t * (0.2f + 0.3f * h) + h * 9.0f))));
     }
     if (kl_ship >= 0.0f) {                      /* the ferry */
         f32 x = -50.0f + 340.0f * kl_ship, y = wl + 9.0f, p[10];
-        kl_ship += dt * 0.045f;
+        kl_ship += dt * 0.045f * kl_st[KL_SSPD];
         if (kl_ship > 1.0f) kl_ship = -1.0f;
         p[0] = x - 22.0f; p[1] = y - 5.0f; p[2] = x + 24.0f; p[3] = y - 5.0f; p[4] = x + 18.0f; p[5] = y + 1.0f; p[6] = x - 19.0f; p[7] = y + 1.0f;
         g_mode(G_PAINT); g_fill(p, 4, 0.3f); g_rect(x - 12.0f, y - 11.0f, 24.0f, 6.0f, 0.2f); g_mode(G_MAX);
@@ -2109,7 +2126,7 @@ SMALL void tw_keelung_draw(const Vis *vis)
         if (l->age > 6.5f) { l->live = 0; continue; }
         u = l->age / 6.5f;
         y = lerpf(l->y, wl + 10.0f, ease_out(u));
-        s = lerpf(0.95f, 0.3f, ease_out(u));
+        s = lerpf(0.95f, 0.3f, ease_out(u)) * kl_st[KL_LSZ];
         x = lerpf(l->x, 120.0f + (l->x - 120.0f) * 0.45f, u) + 5.0f * s * sin_turns(t * 0.13f + l->ph);
         a = sat((1.0f - u) * 4.0f) * sat(0.5f + l->age * 4.0f + (hold ? 1.0f : 0.0f));
         sh = shiver * 2.2f * s * sin_turns(t * 6.0f + l->ph * 3.0f);
@@ -2130,9 +2147,10 @@ SMALL void tw_keelung_draw(const Vis *vis)
         }
     }
     /* rain, always; fog that takes strips of the picture away */
-    for (i = 0; i < 30; i++) {
-        f32 h = twh(8200U + (uint32_t)i), y = fractf(twh(8300U + (uint32_t)i) + t * (1.2f + 0.7f * h)) * 262.0f - 12.0f, x = h * 290.0f - y * 0.22f;
-        g_line(x, y, x - 2.6f, y + 11.0f, 0.9f, 0.16f + 0.1f * lev);
+    for (i = 0; i < 84; i++) {
+        f32 h = twh(8200U + (uint32_t)i), y = fractf(twh(8300U + (uint32_t)i) + t * (1.2f + 0.7f * h)) * 262.0f - 12.0f, x = h * 290.0f - y * 0.22f, on = sat(30.0f * kl_st[KL_RAIN] - (f32)i);
+        if (on <= 0.01f) break;
+        g_line(x, y, x - 2.6f, y + 11.0f, 0.9f, (0.16f + 0.1f * lev) * on);
     }
     for (i = 0; i < 6; i++) {
         f32 y = 40.0f + (f32)i * 34.0f + 8.0f * sin_turns(t * 0.03f + (f32)i * 0.3f), x = -80.0f + fractf(t * 0.02f * (1.0f + 0.25f * (f32)i) + (f32)i * 0.29f) * 400.0f;
@@ -2144,11 +2162,6 @@ SMALL void tw_keelung_draw(const Vis *vis)
     g_mode(G_PAINT); g_rect(15.0f, 68.0f, 62.0f, 12.0f, 0.035f); g_mode(G_MAX);
     g_text(17.0f, 70.0f, "KEELUNG", 8.0f, 1.3f, 0.6f + 0.4f * kl_sign + 0.1f * sin_turns(t * 0.21f), 0);
     g_line(22.0f, 80.0f, 22.0f, 84.0f, 1.0f, 0.5f); g_line(70.0f, 80.0f, 70.0f, 84.0f, 1.0f, 0.5f);
-    {                                            /* what this sound brings: the last one goes as the new one comes */
-        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &kl_h);
-        if (lead_mt < 1.0f) kl_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
-        kl_lead(vis->algo, lead_mt, vis, lead_hit);
-    }
 }
 
 /* =========================================================================================================
