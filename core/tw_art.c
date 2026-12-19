@@ -1504,28 +1504,31 @@ static SMALL void jf_lantern(f32 x, f32 y, f32 s, f32 ang, f32 lit)
     g_line(lx, ly + 6.6f * s, lx + ang * 4.0f * s, ly + 12.0f * s, 0.9f, 0.6f);
 }
 
-/* JIUFEN's eight sounds re-make the same stair: the windows, the weather, how the lanterns hang and glow, the cat */
-enum { JF_WIN, JF_FLICK, JF_RAIN, JF_FOG, JF_LSW, JF_LGLOW, JF_CHASE, JF_STARS, JF_CAT, JF_MTN, JF_REFL, JF_DUSK, JF_CATS, JF_NS };
+/* JIUFEN's eight sounds play with the same twelve red lanterns, the tea houses, the stair and its cats:
+ * the lanterns leave the eaves and hang in other shapes - one long garland, a turning ring, a single huge
+ * one, rows strung across the street, a line coming down the stair at you, a staircase they hop along. */
+enum { JF_WIN, JF_FLICK, JF_RAIN, JF_FOG, JF_LSW, JF_LGLOW, JF_CHASE, JF_STARS, JF_CAT, JF_MTN, JF_REFL, JF_DUSK, JF_CATS,
+       JF_GAR, JF_RING, JF_BIG, JF_ROWS, JF_COL, JF_HOP, JF_LOW, JF_BLD, JF_NS };
 static const f32 JFS[8][JF_NS] = {
-    /*             win   flick rain  fog   lsw   lglow chase stars cat   mtn   refl  dusk  cats */
-    /* TEAHOUSE: a clear night, the tea houses lit, the cat on the step */
-    /* TEAHOUSE */ {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
-    /* RADIO: windows flicker like an old set warming up */
-    /* RADIO    */ {1.3f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
-    /* RAIN: the rain town, the wet stair shining with every lantern */
-    /* RAIN     */ {0.9f, 0.0f, 1.0f, 0.15f, 0.1f, 0.3f, 0.0f, 0.0f, 0.0f, 0.6f, 1.0f, 0.0f, 0.0f},
-    /* GRAMO: a gust from the sea, every lantern swinging */
-    /* GRAMO    */ {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.15f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
-    /* LANTERN: festival night, every lantern burning */
-    /* LANTERN  */ {0.6f, 0.0f, 0.0f, 0.0f, 0.1f, 0.85f, 0.0f, 0.8f, 0.0f, 1.0f, 0.35f, 0.0f, 0.0f},
-    /* FOG: the mountain fog comes down the stair */
-    /* FOG      */ {0.8f, 0.0f, 0.2f, 0.75f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.4f, 0.0f, 0.0f, 0.0f},
-    /* MUSICBOX: the lanterns light in turn up the stair, like a music box drum */
-    /* MUSICBOX */ {0.7f, 0.0f, 0.0f, 0.0f, 0.15f, 0.0f, 1.0f, 1.6f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
-    /* OLDTOWN: dusk over the sea at the top of the stair, and the cats of the old mining town come out */
-    /* OLDTOWN  */ {0.35f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.4f, 1.0f, 0.5f, 0.0f, 1.0f, 1.0f},
+    /*             win   flick rain  fog   lsw   lglow chase stars cat   mtn   refl  dusk  cats  gar   ring  big   rows  col   hop   low   bld */
+    /* TEAHOUSE: the lanterns on the tea-house eaves up the stair, the cat on the step */
+    /* TEAHOUSE */ {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* RADIO: all twelve on one long string draped across the sky, swinging like a dial needle */
+    /* RADIO    */ {0.8f, 1.0f, 0.0f, 0.0f, 0.5f, 0.1f, 0.0f, 1.0f, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.7f},
+    /* RAIN: one lantern, huge, rain running past it; the others shrink to sparks round the top */
+    /* RAIN     */ {0.4f, 0.0f, 1.0f, 0.0f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.3f},
+    /* GRAMO: the lanterns go round in a ring like a record on the turntable, over the stair */
+    /* GRAMO    */ {0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.15f, 0.0f, 1.0f, 0.0f, 0.4f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.45f},
+    /* LANTERN: festival: they hang in three rows strung right across the street */
+    /* LANTERN  */ {0.8f, 0.0f, 0.0f, 0.0f, 0.1f, 0.85f, 0.0f, 0.8f, 0.0f, 1.0f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.9f},
+    /* FOG: one line of them down the middle of the stair, coming at you out of the mountain fog */
+    /* FOG      */ {0.6f, 0.0f, 0.2f, 0.55f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.6f},
+    /* MUSICBOX: they line up as a staircase of their own and hop it one after another, like a music box drum */
+    /* MUSICBOX */ {0.5f, 0.0f, 0.0f, 0.0f, 0.15f, 0.0f, 1.0f, 1.6f, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.4f},
+    /* OLDTOWN: they come down low in a row and the cats of the old mining town sit under every one */
+    /* OLDTOWN  */ {0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f, 0.4f, 1.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.7f},
 };
-static f32 jf_st[JF_NS];
+static f32 jf_st[JF_NS], jf_ring, jf_hop;
 SMALL void tw_jiufen_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, dust = vis->k[0], wow = vis->k[1], muffle = vis->k[2], sway = vis->k[3];
@@ -1578,6 +1581,7 @@ SMALL void tw_jiufen_draw(const Vis *vis)
         f32 fi = (f32)i, yt = 58.0f + fi * fi * 9.0f + fi * 18.0f, h = 30.0f + fi * 14.0f, side;
         for (side = -1.0f; side <= 1.0f; side += 2.0f) {
             f32 xe = JF_EX(yt + h, side) + side * 4.0f, xo = side < 0.0f ? -4.0f : 244.0f, fk = (0.7f + 0.3f * sin_turns(t * 0.23f + fi * 0.3f + side * 0.2f)) * jf_st[JF_WIN];
+            g_dim(jf_st[JF_BLD]);
             f32 w = absf(xo - xe), x0 = minf(xo, xe);
             int k, nw = 2 + i / 2;
             g_mode(G_PAINT); g_rect(x0, yt, w, h + 200.0f, 0.022f); g_mode(G_MAX);
@@ -1590,6 +1594,7 @@ SMALL void tw_jiufen_draw(const Vis *vis)
                 g_mode(G_PAINT); g_rect(minf(wx, wx + ww), yt + h * 0.16f, absf(ww), h * 0.36f, minf(1.0f, (0.12f + 0.3f * lev) * fk * (1.0f + jf_st[JF_FLICK] * (1.6f * twh((uint32_t)(t * 9.0f) * 13U + (uint32_t)(k + i * 5) * 7U + (side > 0.0f ? 3U : 0U)) - 0.6f)))); g_mode(G_MAX);
                 g_line(wx + ww * 0.5f, yt + h * 0.16f, wx + ww * 0.5f, yt + h * 0.52f, 0.8f, 0.3f);
             }
+            g_dim(1.0f);
         }
     }
     /* the stair */
@@ -1625,17 +1630,65 @@ SMALL void tw_jiufen_draw(const Vis *vis)
         { f32 tx = x - d * (walking ? 8.0f : 5.5f), sw = sin_turns(t * 0.2f) * 2.0f + jf_tail * 5.0f;
           g_line(tx, y - 4.0f, tx - d * 5.0f, y - 9.0f, 1.5f, 0.85f); g_line(tx - d * 5.0f, y - 9.0f, tx - d * 4.0f + sw, y - 16.0f, 1.5f, 0.85f); }
     }
-    /* the twelve lanterns: low notes at the bottom of the stair */
-    for (i = 11; i >= 0; i--) {
-        f32 side = (i & 1) ? 1.0f : -1.0f, u = 1.0f - (f32)(i / 2) / 5.0f, y = 72.0f + 118.0f * u * (0.35f + 0.65f * u), s = 0.5f + 0.75f * u;
-        f32 dim = 1.0f - 0.8f * sat(jf_fog * 1.5f - u);
-        spring_z(&jf_sw[i], &jf_swv[i], 0.0f, 5.0f + 2.0f * (1.0f - u), 0.12f, dt);
-        jf_l[i] = maxf(0.0f, jf_l[i] - dt * 1.1f);
-        if (jf_st[JF_REFL] > 0.02f) {   /* RAIN: each lantern shines again on the wet stone below it */
-            f32 lx = JF_EX(y + 14.0f * s, side) - side * 10.0f * s, ly = y + 30.0f * s + 8.0f, b = jf_st[JF_REFL] * (0.35f + 0.6f * jf_l[i] + 0.3f * jf_st[JF_LGLOW]) * dim;
-            g_line(lx - 4.0f * s, ly, lx + 4.0f * s, ly, 2.0f * s, b); g_line(lx - 2.0f * s, ly + 5.0f * s, lx + 2.0f * s, ly + 5.0f * s, 1.5f * s, b * 0.7f); g_glow(lx, ly + 2.0f, 9.0f * s, b * 0.4f);
+    /* the twelve lanterns: low notes at the bottom of the stair, or wherever the sound has hung them */
+    {
+        f32 wsum = jf_st[JF_GAR] + jf_st[JF_RING] + jf_st[JF_BIG] + jf_st[JF_ROWS] + jf_st[JF_COL] + jf_st[JF_HOP] + jf_st[JF_LOW], ws = minf(1.0f, wsum), wn = wsum > 0.001f ? ws / wsum : 0.0f;
+        f32 hx[12], hy[12], hs[12];
+        jf_ring += dt * (0.03f + 0.05f * lev);
+        jf_hop += dt * (0.45f + 0.6f * lev);
+        for (i = 0; i < 12; i++) {
+            f32 side = (i & 1) ? 1.0f : -1.0f, u = 1.0f - (f32)(i / 2) / 5.0f, y = 72.0f + 118.0f * u * (0.35f + 0.65f * u), sc = 0.5f + 0.75f * u;
+            f32 k = (f32)(11 - i), px = 0.0f, py = 0.0f, ps = 0.0f, w;
+            /* where it is in each shape (k = 0 the highest note's lantern .. 11 the lowest's) */
+            w = jf_st[JF_GAR] * wn;  if (w > 0.0f) { f32 x = 10.0f + k * 20.0f; px += w * x; py += w * (34.0f + 30.0f * sin_turns(fractf(x / 120.0f) * 0.5f) + 4.0f * sin_turns(t * 0.21f)); ps += w * 0.72f; }
+            w = jf_st[JF_RING] * wn; if (w > 0.0f) { f32 a = k / 12.0f + jf_ring; px += w * (120.0f + 72.0f * cos_turns(a)); py += w * (104.0f + 66.0f * sin_turns(a)); ps += w * (0.62f + 0.12f * sin_turns(a)); }
+            w = jf_st[JF_BIG] * wn;  if (w > 0.0f) { if (i == 11) { px += w * 120.0f; py += w * 44.0f; ps += w * 4.4f; } else { f32 a = 0.62f + 0.26f * (k - 1.0f) / 10.0f; px += w * (120.0f + 108.0f * cos_turns(a)); py += w * (150.0f + 132.0f * sin_turns(a)); ps += w * 0.4f; } }
+            w = jf_st[JF_ROWS] * wn; if (w > 0.0f) { int r = i >= 7 ? 0 : i >= 3 ? 1 : 2, n = r == 0 ? 5 : r == 1 ? 4 : 3, c = r == 0 ? 11 - i : r == 1 ? 6 - i : 2 - i;
+                                       px += w * (120.0f + ((f32)c - (f32)(n - 1) * 0.5f) * (46.0f + 8.0f * (f32)r)); py += w * (48.0f + (f32)r * 46.0f + (f32)(r * r) * 6.0f); ps += w * (0.7f + 0.25f * (f32)r); }
+            w = jf_st[JF_COL] * wn;  if (w > 0.0f) { f32 v = k / 11.0f; px += w * (120.0f + 3.0f * sin_turns(t * 0.2f + k * 0.2f)); py += w * (60.0f + 150.0f * v * v); ps += w * (0.32f + 1.25f * v * v); }
+            w = jf_st[JF_HOP] * wn;  if (w > 0.0f) { f32 ph = fractf(jf_hop / 12.0f) * 12.0f - k, b = (ph > 0.0f && ph < 1.0f) ? sin_turns(ph * 0.5f) : 0.0f;
+                                       px += w * (24.0f + k * 17.5f); py += w * (178.0f - k * 11.0f - 22.0f * b); ps += w * 0.62f; }
+            w = jf_st[JF_LOW] * wn;  if (w > 0.0f) { px += w * (21.0f + k * 18.0f); py += w * (140.0f + 3.0f * sin_turns(k * 0.37f)); ps += w * 0.55f; }
+            hx[i] = lerpf(JF_EX(y + 14.0f * sc, side) + side * 13.0f * sc, px / maxf(ws, 0.001f), ws);
+            hy[i] = lerpf(y - 4.0f, py / maxf(ws, 0.001f), ws);
+            hs[i] = lerpf(sc, ps / maxf(ws, 0.001f), ws);
         }
-        jf_lantern(JF_EX(y + 14.0f * s, side) + side * 13.0f * s, y - 4.0f, s, jf_sw[i] * 0.4f + all + wow * 0.5f * sin_turns(t * (0.37f + 0.11f * (f32)i) + (f32)i * 0.41f), minf(1.0f, 0.16f + 0.84f * jf_l[i] + jf_st[JF_LGLOW] * (0.75f + 0.25f * sin_turns(t * 0.4f + (f32)i * 0.3f)) + jf_st[JF_CHASE] * 0.8f * sat(1.0f - absf(fractf(t * 0.25f) * 12.0f - (f32)(11 - i)) * 0.9f)) * dim);
+        /* the strings they hang from */
+        if (jf_st[JF_GAR] > 0.02f) for (i = 11; i > 0; i--) { f32 mx = (hx[i] + hx[i - 1]) * 0.5f, my = maxf(hy[i], hy[i - 1]) + 5.0f; g_line(hx[i], hy[i], mx, my, 0.8f, 0.4f * jf_st[JF_GAR]); g_line(mx, my, hx[i - 1], hy[i - 1], 0.8f, 0.4f * jf_st[JF_GAR]); }
+        if (jf_st[JF_ROWS] > 0.02f) {
+            static const int R0[] = {11, 7, 6, 3, 2, 0};
+            int r;
+            for (r = 0; r < 3; r++) {
+                int a0 = R0[r * 2], a1 = R0[r * 2 + 1];
+                g_line(0.0f, hy[a0] - 6.0f, hx[a0], hy[a0], 0.8f, 0.4f * jf_st[JF_ROWS]);
+                for (i = a0; i > a1; i--) { f32 mx = (hx[i] + hx[i - 1]) * 0.5f; g_line(hx[i], hy[i], mx, hy[i] + 5.0f, 0.8f, 0.4f * jf_st[JF_ROWS]); g_line(mx, hy[i] + 5.0f, hx[i - 1], hy[i - 1], 0.8f, 0.4f * jf_st[JF_ROWS]); }
+                g_line(hx[a1], hy[a1], 240.0f, hy[a1] - 6.0f, 0.8f, 0.4f * jf_st[JF_ROWS]);
+            }
+        }
+        if (jf_st[JF_COL] > 0.02f) g_line(120.0f, 0.0f, 120.0f, hy[0], 0.8f, 0.3f * jf_st[JF_COL]);
+        if (jf_st[JF_RING] > 0.02f) g_ellipse(120.0f, 104.0f, 72.0f, 66.0f, 0.8f, 0.25f * jf_st[JF_RING]);
+        if (jf_st[JF_LOW] > 0.02f) {   /* OLDTOWN: a cat under each lantern, all looking up, a tail going now and then */
+            g_line(0.0f, 136.0f, 240.0f, 136.0f, 0.8f, 0.3f * jf_st[JF_LOW]);
+            for (i = 0; i < 12; i++) {
+                f32 x = 21.0f + (f32)i * 18.0f + 1.5f * sin_turns(t * 0.1f + (f32)i), yb = 206.0f + 6.0f * twh(7300U + (uint32_t)i), sc = 0.8f + 0.3f * twh(7310U + (uint32_t)i), a = jf_st[JF_LOW] * 0.85f;
+                f32 d = (i & 1) ? 1.0f : -1.0f, sw = 3.0f * sin_turns(t * (0.13f + 0.05f * twh(7320U + (uint32_t)i)) + (f32)i * 0.37f) + jf_tail * 4.0f * (f32)((i * 5) % 3 == 0);
+                g_mode(G_PAINT); g_ellipse(x, yb - 6.0f * sc, 6.0f * sc, 6.5f * sc, 0.0f, a); g_disc(x + d * 1.5f * sc, yb - 14.5f * sc, 3.8f * sc, a); g_mode(G_MAX);
+                g_line(x + d * 1.5f * sc - 3.0f * sc, yb - 16.5f * sc, x + d * 1.5f * sc - 2.2f * sc, yb - 21.0f * sc, 1.1f, a); g_line(x + d * 1.5f * sc + 3.0f * sc, yb - 16.5f * sc, x + d * 1.5f * sc + 2.2f * sc, yb - 21.0f * sc, 1.1f, a);
+                g_line(x - d * 5.5f * sc, yb - 2.0f * sc, x - d * 10.0f * sc, yb - 8.0f * sc + sw, 1.3f, a);
+                g_glow(x, yb - 14.0f * sc, 10.0f, 0.12f * a * (0.3f + jf_l[11 - i]));
+            }
+        }
+        for (i = 11; i >= 0; i--) {
+            f32 u = 1.0f - (f32)(i / 2) / 5.0f, dim = 1.0f - 0.8f * sat(jf_fog * 1.5f - lerpf(u, hs[i] / 1.6f, sat(jf_st[JF_COL]))), side = (i & 1) ? 1.0f : -1.0f;
+            spring_z(&jf_sw[i], &jf_swv[i], 0.0f, 5.0f + 2.0f * (1.0f - u), 0.12f, dt);
+            jf_l[i] = maxf(0.0f, jf_l[i] - dt * 1.1f);
+            if (jf_st[JF_REFL] > 0.02f) {   /* each lantern shines again on the wet stone below it */
+                f32 lx = hx[i] - side * 3.0f * hs[i], ly = hy[i] + 34.0f * hs[i] + 8.0f, b = jf_st[JF_REFL] * (0.35f + 0.6f * jf_l[i] + 0.3f * jf_st[JF_LGLOW]) * dim;
+                g_line(lx - 4.0f * hs[i], ly, lx + 4.0f * hs[i], ly, 2.0f * hs[i], b); g_glow(lx, ly + 2.0f, 9.0f * hs[i], b * 0.4f);
+            }
+            jf_lantern(hx[i], hy[i], hs[i], jf_sw[i] * 0.4f / (0.6f + 0.4f * hs[i]) + all * (1.0f + jf_st[JF_GAR]) + wow * 0.5f * sin_turns(t * (0.37f + 0.11f * (f32)i) + (f32)i * 0.41f),
+                       minf(1.0f, 0.16f + 0.84f * jf_l[i] + jf_st[JF_LGLOW] * (0.75f + 0.25f * sin_turns(t * 0.4f + (f32)i * 0.3f)) + jf_st[JF_CHASE] * 0.8f * sat(1.0f - absf(fractf(jf_hop / 12.0f) * 12.0f - (f32)(11 - i)) * 0.9f)) * dim);
+        }
     }
     /* drizzle, and the fog off the mountain */
     for (i = 0; i < nd; i++) {
