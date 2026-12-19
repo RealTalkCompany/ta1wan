@@ -1590,12 +1590,34 @@ SMALL void tw_taichung_draw(const Vis *vis)
 static f32 hg_amp[NVOICE], hg_idle, hg_on, hg_pk, hg_pkv, hg_damp, hg_pick;
 static uint32_t hg_ser[NVOICE];
 
+/* HENGCHUN's eight sounds re-make the same night: where the moon-lute sits and how big, the downslope wind, stars, onions, the gate */
+enum { HG_MX, HG_MY, HG_RR, HG_WIND, HG_STARS, HG_ONION, HG_GLOW, HG_GATE, HG_NS };
+static const f32 HGS[8][HG_NS] = {
+    /*           mx      my      rr     wind   stars onion glow   gate */
+    /* HARP   */ {100.0f, 108.0f, 1.0f,  0.0f,  1.0f, 0.0f, 0.0f,  0.0f},
+    /* NYLON  */ {104.0f, 104.0f, 0.9f, -0.3f,  1.4f, 0.0f, 0.2f,  0.2f},
+    /* TWELVE */ {100.0f, 108.0f, 1.0f,  0.3f,  1.0f, 1.0f, 0.0f,  0.0f},
+    /* SITAR  */ {100.0f, 110.0f, 0.95f, 1.0f,  0.6f, 0.4f, 0.0f,  0.0f},
+    /* BANJO  */ { 98.0f, 116.0f, 1.12f, 0.0f,  0.9f, 0.0f, 0.3f,  0.0f},
+    /* KOTO   */ { 92.0f, 100.0f, 0.92f,-0.2f,  1.2f, 0.0f, 0.0f,  1.0f},
+    /* BASS   */ { 96.0f, 124.0f, 1.25f, 0.2f,  0.8f, 0.0f, 0.5f,  0.3f},
+    /* BOW    */ {100.0f, 106.0f, 0.95f, 0.5f,  1.6f, 0.0f, -0.1f, 0.0f},
+};
+static f32 hg_st[HG_NS];
 SMALL void tw_hengchun_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, damp = vis->k[0], pick = vis->k[1], tone = vis->k[2], buzz = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), mx = 100.0f, my = 108.0f, R = 60.0f, ux = 0.776f, uy = -0.631f, nx = 0.631f, ny = 0.776f;
-    f32 bx = mx - ux * 34.0f, by = my - uy * 34.0f, ex = 216.0f, ey = 14.0f, L, gust = sin_turns(t * 0.07f) * 0.6f + sin_turns(t * 0.19f) * 0.4f + buzz * 0.8f;
+    f32 lev = sat(vis->level * 3.0f), mx, my, R, ux = 0.776f, uy = -0.631f, nx = 0.631f, ny = 0.776f;
+    f32 bx, by, ex = 216.0f, ey = 14.0f, L, gust, wb;
     int i, j;
+
+    tw_style(hg_st, HGS[vis->algo & 7], HG_NS, vis);
+    mx = hg_st[HG_MX]; my = hg_st[HG_MY]; R = 60.0f * hg_st[HG_RR];
+    bx = mx - ux * 34.0f * hg_st[HG_RR]; by = my - uy * 34.0f * hg_st[HG_RR];
+    ex = mx + ux * 149.5f; ey = my + uy * 149.5f;   /* the neck always runs straight out of the body, wherever it sits */
+    wb = sat(buzz + hg_st[HG_WIND]);             /* the downslope wind: SITAR blows it hard, NYLON and KOTO calm it */
+    gust = sin_turns(t * 0.07f) * 0.6f + sin_turns(t * 0.19f) * 0.4f + wb * 0.8f;
+    if (hg_st[HG_ONION] > 0.5f && hg_on < 0.0f) hg_on = 0.0f;          /* TWELVE: one onion after another goes rolling through town */
 
     if (vis->fresh) {
         for (i = 0; i < NVOICE; i++) { hg_ser[i] = vis->v[i].serial; hg_amp[i] = 0.0f; }
@@ -1613,7 +1635,7 @@ SMALL void tw_hengchun_draw(const Vis *vis)
     spring_z(&hg_pk, &hg_pkv, 0.0f, 14.0f, 0.3f, dt);
     L = sqrtfx((ex - bx) * (ex - bx) + (ey - by) * (ey - by));
 
-    tw_stars(22, 9501U, 150.0f, t, 0.45f);
+    tw_stars(22 + (int)(10.0f * hg_st[HG_STARS]), 9501U, 150.0f, t, minf(1.0f, 0.45f * hg_st[HG_STARS]));
     /* the neck, going up out of the moon: frets, the peg box, four pegs */
     g_line(mx + ux * R + nx * 4.0f, my + uy * R + ny * 4.0f, ex + nx * 4.0f, ey + ny * 4.0f, 1.3f, 0.8f);
     g_line(mx + ux * R - nx * 4.0f, my + uy * R - ny * 4.0f, ex - nx * 4.0f, ey - ny * 4.0f, 1.3f, 0.8f);
@@ -1628,7 +1650,7 @@ SMALL void tw_hengchun_draw(const Vis *vis)
     }
     g_arc(ex + ux * 3.0f, ey + uy * 3.0f, 5.0f, 0.35f, 1.05f, 1.6f, 0.85f);
     /* the moon that is its body */
-    g_glow(mx, my, R * 1.7f, 0.16f + 0.25f * lev);
+    g_glow(mx, my, R * 1.7f, maxf(0.0f, 0.16f + 0.25f * lev + 0.25f * hg_st[HG_GLOW]));
     g_mode(G_PAINT); g_disc(mx, my, R, 0.1f + 0.1f * lev); g_mode(G_MAX);
     g_ring(mx, my, R, 1.8f, 1.0f);
     g_ring(mx, my, R - 5.0f, 1.0f, 0.3f);
@@ -1664,6 +1686,7 @@ SMALL void tw_hengchun_draw(const Vis *vis)
     g_line(0.0f, 222.0f, 240.0f, 222.0f, 1.0f, 0.4f);
     {
         f32 gx = 150.0f, gy = 196.0f;
+        if (hg_st[HG_GATE] > 0.02f) { g_glow(gx + 39.0f, 214.0f, 22.0f, 0.45f * hg_st[HG_GATE]); g_glow(gx + 39.0f, gy - 12.0f, 14.0f, 0.3f * hg_st[HG_GATE]); }   /* KOTO: a lamp lit in the gate */
         g_mode(G_PAINT); g_rect(gx, gy, 78.0f, 26.0f, 0.06f); g_rect(gx + 12.0f, gy - 20.0f, 54.0f, 14.0f, 0.04f); g_mode(G_MAX);
         g_line(gx, gy, gx, 222.0f, 1.2f, 0.8f); g_line(gx + 78.0f, gy, gx + 78.0f, 222.0f, 1.2f, 0.8f);
         for (i = 0; i < 8; i++) { f32 x = gx + (f32)i * 10.0f; g_line(x, gy, x + 6.0f, gy, 1.2f, 0.85f); g_line(x, gy, x, gy - 4.0f, 1.0f, 0.85f); g_line(x + 6.0f, gy, x + 6.0f, gy - 4.0f, 1.0f, 0.85f); g_line(x, gy - 4.0f, x + 6.0f, gy - 4.0f, 1.0f, 0.85f); }
@@ -1676,16 +1699,16 @@ SMALL void tw_hengchun_draw(const Vis *vis)
         g_line(gx + 14.0f, gy - 26.0f, gx + 64.0f, gy - 26.0f, 1.6f, 0.9f); g_line(gx + 6.0f, gy - 17.0f, gx + 14.0f, gy - 26.0f, 1.0f, 0.6f); g_line(gx + 72.0f, gy - 17.0f, gx + 64.0f, gy - 26.0f, 1.0f, 0.6f);
     }
     for (i = 0; i < 16; i++) {
-        f32 x = 6.0f + (f32)i * 9.4f, h = 8.0f + 10.0f * twh(9600U + (uint32_t)i), g = (gust + 0.5f * sin_turns(t * 0.4f - (f32)i * 0.06f)) * (4.0f + 9.0f * buzz + 3.0f);
+        f32 x = 6.0f + (f32)i * 9.4f, h = 8.0f + 10.0f * twh(9600U + (uint32_t)i), g = (gust + 0.5f * sin_turns(t * 0.4f - (f32)i * 0.06f)) * (4.0f + 9.0f * wb + 3.0f);
         g_line(x, 222.0f, x - g * 0.4f, 222.0f - h * 0.6f, 1.0f, 0.5f); g_line(x - g * 0.4f, 222.0f - h * 0.6f, x - g, 222.0f - h, 1.0f, 0.5f);
     }
     for (i = 0; i < 5; i++) {
-        f32 h = twh(9700U + (uint32_t)i), x = 260.0f - fractf(h + t * (0.2f + 0.3f * h) * (0.4f + buzz)) * 320.0f, y = 170.0f + 40.0f * twh(9710U + (uint32_t)i);
-        g_line(x, y, x + 18.0f + 30.0f * buzz, y - 1.0f, 1.0f, 0.12f + 0.2f * buzz);
+        f32 h = twh(9700U + (uint32_t)i), x = 260.0f - fractf(h + t * (0.2f + 0.3f * h) * (0.4f + wb)) * 320.0f, y = 170.0f + 40.0f * twh(9710U + (uint32_t)i);
+        g_line(x, y, x + 18.0f + 30.0f * wb, y - 1.0f, 1.0f, 0.12f + 0.2f * wb);
     }
     if (hg_on >= 0.0f) {
         f32 x = 252.0f - 280.0f * hg_on, y = 216.0f - absf(sin_turns(hg_on * 5.0f)) * 5.0f, a = -hg_on * 9.0f;
-        hg_on += dt * 0.13f;
+        hg_on += dt * 0.13f * (1.0f + 0.8f * hg_st[HG_ONION] + wb);
         if (hg_on > 1.0f) hg_on = -1.0f;
         g_mode(G_PAINT); g_disc(x, y, 5.5f, 0.2f); g_mode(G_MAX);
         g_ring(x, y, 5.5f, 1.2f, 0.95f);
