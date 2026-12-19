@@ -402,7 +402,7 @@ static SMALL void twang_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_twang = {
     "HENGCHUN",
-    {240, 120, 40},
+    {250, 130, 40},
     {"DAMP", "PICK", "TONE", "BUZZ"},
     {"MOON", "SOFT", "DOUBLE", "BUZZ", "BRIGHT", "ZHENG", "BASS", "SONG"},
     {{25, 35, 45, 0}, 0, {0, 50, 100, 38}, {0, 55, 0, 0}, {14, 3, 22, 50}, {0, 3, 1, 60}, {0, 0, 0}},

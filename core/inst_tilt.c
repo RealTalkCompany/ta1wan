@@ -1272,7 +1272,7 @@ SMALL static void tilt_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_tilt = {
     "HSINCHU",
-    {165, 85, 255},
+    {195, 120, 255},
     {"TUNE", "DECAY", "BOUNCE", "BITS"},
     {"CHIP", "CLEAN", "WAFER", "LASER", "ETCH", "DEFECT", "PROBE", "WIND"},
     {{50, 50, 30, 15}, 0, {0, 50, 100, 75}, {0, 55, 0, 0}, {0, 3, 10, 50}, {0, 3, 1, 60}, {0, 0, 0}},
