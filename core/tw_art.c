@@ -3219,6 +3219,20 @@ static void tw_gi_lead_run(const Vis *vis)
     gi_lead(vis->algo, lead_mt, vis, lead_hit);
 }
 
+/* TRUCK's eight sounds re-make the same lane: how fast the truck goes, its beacon, the shop signs, who comes out, the dog */
+enum { GT_SPEED, GT_BEACON, GT_SIGNS, GT_RUN, GT_DOG, GT_PIX, GT_WOB, GT_NS };
+static const f32 GTS[8][GT_NS] = {
+    /*              speed beacon signs run   dog   pix   wob */
+    /* TRUCK     */ {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* BEEPER    */ {0.7f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* BAPU      */ {0.5f, 0.2f, 0.0f, 0.2f, 1.0f, 0.0f, 0.0f},
+    /* RINGTONE  */ {0.8f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* DOORBELL  */ {0.3f, 0.0f, 0.2f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* GAMEBOY   */ {1.0f, 0.0f, 0.3f, 0.0f, 0.0f, 4.0f, 0.3f},
+    /* SCOOTER   */ {2.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* CROSSWALK */ {0.0f, 0.4f, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f},
+};
+static f32 gt_st[GT_NS], gt_runt;
 SMALL void tw_truck_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, shape = vis->k[0], wobble = vis->k[1], zap = vis->k[2], crunch = vis->k[3];
@@ -3244,14 +3258,22 @@ SMALL void tw_truck_draw(const Vis *vis)
                 gt_idle = 3.0f;
             }
         }
+    tw_style(gt_st, GTS[vis->algo & 7], GT_NS, vis);
+    if (gt_st[GT_DOG] > 0.5f && gt_dog < 0.0f) gt_dog = 0.0f;           /* BAPU: the dog of the lane keeps up with it */
+    gt_runt += dt * gt_st[GT_RUN] * 0.55f;
+    if (gt_runt >= 1.0f) {                       /* DOORBELL, CROSSWALK: the neighbours keep coming out with their bags */
+        gt_runt -= 1.0f;
+        if (!gtr[gt_ri].live) { gtr[gt_ri].live = 1; gtr[gt_ri].x = -12.0f; gtr[gt_ri].toss = -1.0f; }
+        gt_ri = (gt_ri + 1) % GTR;
+    }
     gt_idle -= dt;
     if (gt_idle <= 0.0f) { gt_idle = 6.0f + 4.0f * rng_f(vis->rng); if (gt_dog < 0.0f) gt_dog = 0.0f; }   /* quiet: the black dog of the lane comes along behind */
     spring_z(&gt_hop, &gt_hopv, 0.0f, 15.0f, 0.3f, dt);
-    sc = 26.0f + 40.0f * lev;
+    sc = (26.0f + 40.0f * lev) * gt_st[GT_SPEED];
     gt_scroll += dt * sc;
-    gt_wh += dt * (0.5f + 1.0f * lev);
-    gt_wob = wobble * 6.0f * sin_turns(t * 0.9f);
-    gt_q = 1.0f + (f32)(int)(crunch * 6.99f);
+    gt_wh += dt * (0.5f + 1.0f * lev) * gt_st[GT_SPEED];
+    gt_wob = (wobble + gt_st[GT_WOB]) * 6.0f * sin_turns(t * 0.9f * (1.0f + 2.5f * gt_st[GT_WOB]));
+    gt_q = 1.0f + (f32)(int)(crunch * 6.99f + gt_st[GT_PIX]);
     gt_y = minf(0.0f, gt_hop);
 
     /* the street going by: arcade pillars, shop signs, the floor above */
@@ -3264,7 +3286,8 @@ SMALL void tw_truck_draw(const Vis *vis)
         g_rect(x + 5.0f, 60.0f + 8.0f * (f32)kind, 1.0f, 38.0f - 8.0f * (f32)kind, 0.2f);
         g_line(x + 5.0f, 62.0f + 8.0f * (f32)kind, x + 17.0f, 62.0f + 8.0f * (f32)kind, 1.0f, 0.35f); g_line(x + 17.0f, 62.0f + 8.0f * (f32)kind, x + 17.0f, 96.0f, 1.0f, 0.35f); g_line(x + 5.0f, 96.0f, x + 17.0f, 96.0f, 1.0f, 0.35f);
         for (j = 0; j < 3 - kind / 2; j++) { f32 yy = 68.0f + 8.0f * (f32)kind + (f32)j * 9.0f; g_line(x + 8.0f, yy, x + 14.0f, yy, 1.4f, 0.4f); g_line(x + 11.0f, yy - 2.5f, x + 11.0f, yy + 3.0f, 1.2f, 0.4f); }
-        g_line(x + 24.0f, 120.0f, x + 46.0f, 120.0f, 1.0f, 0.2f); g_line(x + 24.0f, 120.0f, x + 24.0f, G, 1.0f, 0.12f); g_line(x + 46.0f, 120.0f, x + 46.0f, G, 1.0f, 0.12f);
+        g_line(x + 24.0f, 120.0f, x + 46.0f, 120.0f, 1.0f, 0.2f);
+        if (gt_st[GT_SIGNS] > 0.02f) g_glow(x + 11.0f, 79.0f + 4.0f * (f32)kind, 13.0f, 0.45f * gt_st[GT_SIGNS] * sat(sin_turns(t * 1.1f - (f32)(id & 7) * 0.17f) * 3.0f));   /* RINGTONE: the signs light up one after another */ g_line(x + 24.0f, 120.0f, x + 24.0f, G, 1.0f, 0.12f); g_line(x + 46.0f, 120.0f, x + 46.0f, G, 1.0f, 0.12f);
     }
     g_line(0.0f, G + 6.0f, 240.0f, G + 6.0f, 1.2f, 0.5f);
     for (i = 0; i < 6; i++) { f32 x = (f32)i * 48.0f + 48.0f - fractf(gt_scroll / 48.0f) * 48.0f; g_line(x, G + 20.0f, x + 20.0f, G + 20.0f, 1.6f, 0.3f); }
@@ -3316,7 +3339,7 @@ SMALL void tw_truck_draw(const Vis *vis)
         gt_l(186.0f, 160.0f, 192.0f, 156.0f, 1.2f, 0.9f); gt_l(192.0f, 152.0f, 192.0f, 161.0f, 2.2f, 0.9f);
         gt_l(182.0f, 190.0f, 192.0f, 190.0f, 2.4f, 0.9f);
         g_glow(196.0f + gt_wob * 0.2f, 184.0f + gt_y, 16.0f, 0.5f); g_disc(186.0f + gt_wob * 0.3f, 184.0f + gt_y, 2.4f, 1.0f);
-        g_glow(162.0f + gt_wob, 138.0f + gt_y, 12.0f, 0.6f * (0.5f + 0.5f * sin_turns(t * 1.3f))); gt_l(159.0f, 142.0f, 159.0f, 137.0f, 1.2f, 1.0f); gt_l(165.0f, 142.0f, 165.0f, 137.0f, 1.2f, 1.0f); gt_l(159.0f, 137.0f, 165.0f, 137.0f, 1.2f, 1.0f);
+        g_glow(162.0f + gt_wob, 138.0f + gt_y, 12.0f + 16.0f * gt_st[GT_BEACON], minf(1.0f, (0.6f + 0.3f * gt_st[GT_BEACON]) * (0.5f + 0.5f * sin_turns(t * (1.3f + 4.0f * gt_st[GT_BEACON]))))); gt_l(159.0f, 142.0f, 159.0f, 137.0f, 1.2f, 1.0f); gt_l(165.0f, 142.0f, 165.0f, 137.0f, 1.2f, 1.0f); gt_l(159.0f, 137.0f, 165.0f, 137.0f, 1.2f, 1.0f);
         gt_l(118.0f, 150.0f, 118.0f, 142.0f, 1.4f, 1.0f); gt_l(118.0f, 142.0f, 108.0f, 134.0f - 3.0f * lev, 1.4f, 1.0f); gt_l(118.0f, 142.0f, 110.0f, 148.0f + 2.0f * lev, 1.4f, 1.0f); gt_l(108.0f, 134.0f - 3.0f * lev, 110.0f, 148.0f + 2.0f * lev, 1.2f, 1.0f);
         for (i = 0; i < 3; i++) {
             f32 wx = (i == 0 ? 78.0f : i == 1 ? 102.0f : 166.0f), wy = 198.0f + minf(0.0f, gt_hop) * 0.3f;
@@ -3337,11 +3360,6 @@ SMALL void tw_truck_draw(const Vis *vis)
         if (q > 1.0f) { x = (f32)ifloor(x / q) * q; y = (f32)ifloor(y / q) * q; }
         g_rect(x - s, y - s * 0.5f, s, s, a);
         g_line(x, y, x, y - 13.0f - s, 1.4f, a); g_line(x, y - 13.0f - s, x + 6.0f, y - 9.0f - s, 1.6f, a);
-    }
-    {                                            /* what this sound brings: the last one goes as the new one comes */
-        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &gt_h);
-        if (lead_mt < 1.0f) gt_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
-        gt_lead(vis->algo, lead_mt, vis, lead_hit);
     }
 }
 
