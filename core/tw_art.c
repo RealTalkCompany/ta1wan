@@ -1813,11 +1813,32 @@ static SMALL void jf_lead(int algo, f32 a, const Vis *vis, f32 hit)
     g_dim(1.0f);
 }
 
+/* JIUFEN's eight sounds re-make the same stair: the windows, the weather, how the lanterns hang and glow, the cat */
+enum { JF_WIN, JF_FLICK, JF_RAIN, JF_FOG, JF_LSW, JF_LGLOW, JF_CHASE, JF_STARS, JF_CAT, JF_MTN, JF_NS };
+static const f32 JFS[8][JF_NS] = {
+    /*             win   flick rain  fog   lsw   lglow chase stars cat   mtn */
+    /* TEAHOUSE */ {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
+    /* RADIO    */ {1.3f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
+    /* RAIN     */ {0.9f, 0.0f, 0.9f, 0.15f, 0.1f, 0.05f, 0.0f, 0.0f, 0.0f, 0.6f},
+    /* GRAMO    */ {1.0f, 0.0f, 0.0f, 0.0f, 0.7f, 0.1f, 0.0f, 1.0f, 0.0f, 1.0f},
+    /* LANTERN  */ {0.6f, 0.0f, 0.0f, 0.0f, 0.1f, 0.65f, 0.0f, 0.8f, 0.0f, 1.0f},
+    /* FOG      */ {0.8f, 0.0f, 0.2f, 0.7f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.4f},
+    /* MUSICBOX */ {0.7f, 0.0f, 0.0f, 0.0f, 0.15f, 0.0f, 1.0f, 1.6f, 0.0f, 1.0f},
+    /* OLDTOWN  */ {0.35f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 2.2f, 1.0f, 1.8f},
+};
+static f32 jf_st[JF_NS];
 SMALL void tw_jiufen_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, dust = vis->k[0], wow = vis->k[1], muffle = vis->k[2], sway = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), all = sway * 0.5f * sin_turns(t * 0.33f), fogy;
-    int i, nd = 4 + (int)(dust * 60.0f);
+    f32 lev, all, fogy;
+    int i, nd;
+
+    tw_style(jf_st, JFS[vis->algo & 7], JF_NS, vis);
+    lev = sat(vis->level * 3.0f);
+    all = (sway + jf_st[JF_LSW]) * 0.5f * sin_turns(t * 0.33f);
+    dust = sat(dust + jf_st[JF_RAIN]);
+    muffle = sat(muffle + jf_st[JF_FOG]);
+    nd = 4 + (int)(dust * 60.0f);
 #define JF_EX(y, side) (120.0f + (side) * (10.0f + ((y) - 62.0f) * 0.27f))     /* the edge of the stair at height y */
 
     if (vis->fresh) {
@@ -1837,20 +1858,20 @@ SMALL void tw_jiufen_draw(const Vis *vis)
     jf_idle -= dt;
     if (jf_idle <= 0.0f) {                       /* quiet: the cat crosses the step, or one lantern stirs */
         jf_idle = 2.4f + 3.0f * rng_f(vis->rng);
-        if (rng_f(vis->rng) < 0.6f) jf_cto = jf_cto > 120.0f ? 100.0f : 140.0f;
+        if (rng_f(vis->rng) < 0.6f + 0.4f * jf_st[JF_CAT]) jf_cto = jf_cto > 120.0f ? 100.0f - 50.0f * jf_st[JF_CAT] : 140.0f + 30.0f * jf_st[JF_CAT];
         else jf_swv[(int)(rng_f(vis->rng) * 11.99f)] += 1.6f;
     }
     tw_ease(&jf_fog, muffle, 2.0f, dt);
     spring_z(&jf_tail, &jf_tailv, 0.0f, 5.0f, 0.3f, dt);
 
     /* Keelung mountain over the roofs, a few stars */
-    tw_stars(12, 7001U, 50.0f, t, 0.4f * (1.0f - jf_fog));
-    g_arc(150.0f, 96.0f, 70.0f, 0.56f, 0.94f, 1.2f, 0.3f);
+    tw_stars(12 + (int)(10.0f * jf_st[JF_STARS]), 7001U, 50.0f, t, minf(1.0f, 0.4f * (1.0f - jf_fog) * jf_st[JF_STARS]));
+    g_arc(150.0f, 96.0f, 70.0f, 0.56f, 0.94f, 1.2f, 0.3f * jf_st[JF_MTN]);
     /* the tea houses, storey on storey, either side */
     for (i = 0; i < 4; i++) {
         f32 fi = (f32)i, yt = 58.0f + fi * fi * 9.0f + fi * 18.0f, h = 30.0f + fi * 14.0f, side;
         for (side = -1.0f; side <= 1.0f; side += 2.0f) {
-            f32 xe = JF_EX(yt + h, side) + side * 4.0f, xo = side < 0.0f ? -4.0f : 244.0f, fk = 0.7f + 0.3f * sin_turns(t * 0.23f + fi * 0.3f + side * 0.2f);
+            f32 xe = JF_EX(yt + h, side) + side * 4.0f, xo = side < 0.0f ? -4.0f : 244.0f, fk = (0.7f + 0.3f * sin_turns(t * 0.23f + fi * 0.3f + side * 0.2f)) * jf_st[JF_WIN];
             f32 w = absf(xo - xe), x0 = minf(xo, xe);
             int k, nw = 2 + i / 2;
             g_mode(G_PAINT); g_rect(x0, yt, w, h + 200.0f, 0.022f); g_mode(G_MAX);
@@ -1860,7 +1881,7 @@ SMALL void tw_jiufen_draw(const Vis *vis)
             g_line(xe, yt + h * 0.62f, xo, yt + h * 0.62f - 1.0f, 1.0f, 0.4f);                 /* the balcony rail */
             for (k = 0; k < nw; k++) {
                 f32 wx = xe + side * (10.0f + (f32)k * (w - 14.0f) / (f32)nw), ww = (w - 20.0f) / (f32)nw * 0.6f * side;
-                g_mode(G_PAINT); g_rect(minf(wx, wx + ww), yt + h * 0.16f, absf(ww), h * 0.36f, (0.12f + 0.3f * lev) * fk); g_mode(G_MAX);
+                g_mode(G_PAINT); g_rect(minf(wx, wx + ww), yt + h * 0.16f, absf(ww), h * 0.36f, minf(1.0f, (0.12f + 0.3f * lev) * fk * (1.0f + jf_st[JF_FLICK] * (1.6f * twh((uint32_t)(t * 9.0f) * 13U + (uint32_t)(k + i * 5) * 7U + (side > 0.0f ? 3U : 0U)) - 0.6f)))); g_mode(G_MAX);
                 g_line(wx + ww * 0.5f, yt + h * 0.16f, wx + ww * 0.5f, yt + h * 0.52f, 0.8f, 0.3f);
             }
         }
@@ -1895,12 +1916,7 @@ SMALL void tw_jiufen_draw(const Vis *vis)
         f32 dim = 1.0f - 0.8f * sat(jf_fog * 1.5f - u);
         spring_z(&jf_sw[i], &jf_swv[i], 0.0f, 5.0f + 2.0f * (1.0f - u), 0.12f, dt);
         jf_l[i] = maxf(0.0f, jf_l[i] - dt * 1.1f);
-        jf_lantern(JF_EX(y + 14.0f * s, side) + side * 13.0f * s, y - 4.0f, s, jf_sw[i] * 0.4f + all + wow * 0.5f * sin_turns(t * (0.37f + 0.11f * (f32)i) + (f32)i * 0.41f), (0.16f + 0.84f * jf_l[i]) * dim);
-    }
-    {                                            /* what this sound brings: the last one goes as the new one comes */
-        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &jf_h);
-        if (lead_mt < 1.0f) jf_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
-        jf_lead(vis->algo, lead_mt, vis, lead_hit);
+        jf_lantern(JF_EX(y + 14.0f * s, side) + side * 13.0f * s, y - 4.0f, s, jf_sw[i] * 0.4f + all + wow * 0.5f * sin_turns(t * (0.37f + 0.11f * (f32)i) + (f32)i * 0.41f), minf(1.0f, 0.16f + 0.84f * jf_l[i] + jf_st[JF_LGLOW] * (0.75f + 0.25f * sin_turns(t * 0.4f + (f32)i * 0.3f)) + jf_st[JF_CHASE] * 0.8f * sat(1.0f - absf(fractf(t * 0.25f) * 12.0f - (f32)(11 - i)) * 0.9f)) * dim);
     }
     /* drizzle, and the fog off the mountain */
     for (i = 0; i < nd; i++) {
