@@ -9,6 +9,11 @@ VCSL = "https://raw.githubusercontent.com/sgossner/VCSL/master/"
 SFZ = "https://raw.githubusercontent.com/sfzinstruments/"
 
 LIBRARIES = {
+    "mazu": dict(
+        name="REAL TALK COMPANY: temple procession kit (our own hits; raw material VCSL, shaped with effects in Ableton Live, project FM1_媽祖鑼鼓_v1)",
+        by="REAL TALK COMPANY, from Versilian Community Sample Library recordings",
+        licence="raw material CC0 1.0; see 取樣素材/來源紀錄.md",
+        url="https://github.com/sgossner/VCSL"),
     "odbb": dict(
         name="OLD DIGGA library: BOOM BAP kit (fingerdrum.io by Re: TUNES; from MuldjordKit by Lars Muldjord, DRSKit by DrumGizmo & Jes Eiler, Virtuosity Drums, VCSL)",
         by="Re: TUNES, Lars Muldjord (DrumGizmo), DrumGizmo & Jes Eiler (DRSDrums), Versilian Studios, Karoryfer Samples",
@@ -191,6 +196,7 @@ _ME = "Membranophones/Struck Membranophones/"
 
 import os
 _OD = os.environ.get("OLD_DIGGA_GENLIB", "/home/user/old-digga/assets/genlib/")
+_MZ = os.environ.get("TW_MAZU_HITS", "/home/user/mazu/")
 DRUMS = [
     ("GONG", "a gong", dict(rate=11025, ms=170, loop_ms=130, ring=2.6), perc(_ID + "Gong 1", "gong_f")),
     ("BELL", "a Nepalese hand bell", dict(rate=22050, ms=45, loop_ms=24, ring=0.9), perc(_ID + "Hand Bells, Nepalese", "HB_2")),
@@ -226,6 +232,18 @@ DRUMS = [
     ("MBIRA", "a kalimba tine", dict(rate=16000, ms=60, loop_ms=16, ring=1.0, f0=498.0), perc("Idiophones/Plucked Idiophones/Kalimba, Kenya", "Mbira6_Normal_MainSpirit_B3_k12_vl3_rr2")),
     ("CHIME", "a hand chime", dict(rate=16000, ms=50, loop_ms=18, ring=2.0, f0=880.2), perc(_ID + "Hand Chimes", "sus_A4_r01_main")),
     # (台灣之聲) REAL TALK's two sampled kits, from OLD DIGGA's own library (assets/genlib, see genlib.json for each kit's sources)
+    ("MZDRUM", "temple kit: the big drum", dict(rate=8000, ms=260), ("mazu", _MZ + "mazu_01_bigdrum.wav")),
+    ("MZBAN", "temple kit: the clapper", dict(rate=22050, ms=60), ("mazu", _MZ + "mazu_02_ban.wav")),
+    ("MZPOP1", "temple kit: firecrackers", dict(rate=16000, ms=220), ("mazu", _MZ + "mazu_03_pop1.wav")),
+    ("MZPOP2", "temple kit: more firecrackers", dict(rate=16000, ms=220), ("mazu", _MZ + "mazu_04_pop2.wav")),
+    ("MZTONGL", "temple kit: tong drum, low", dict(rate=8000, ms=220), ("mazu", _MZ + "mazu_05_tong_low.wav")),
+    ("MZTONGM", "temple kit: tong drum, middle", dict(rate=8000, ms=200), ("mazu", _MZ + "mazu_06_tong_mid.wav")),
+    ("MZCYMM", "temple kit: small cymbals, choked", dict(rate=22050, ms=120), ("mazu", _MZ + "mazu_07_cym_mute.wav")),
+    ("MZTONGH", "temple kit: tong drum, high", dict(rate=11025, ms=180), ("mazu", _MZ + "mazu_08_tong_high.wav")),
+    ("MZBELL", "temple kit: bells", dict(rate=22050, ms=160), ("mazu", _MZ + "mazu_09_bell.wav")),
+    ("MZGONGS", "temple kit: the small gong", dict(rate=16000, ms=170, loop_ms=120, ring=1.4), ("mazu", _MZ + "mazu_10_gong_small.wav")),
+    ("MZCYMO", "temple kit: cymbals, open", dict(rate=22050, ms=140, loop_ms=90, ring=1.8), ("mazu", _MZ + "mazu_11_cym_open.wav")),
+    ("MZGONGB", "temple kit: the great gong", dict(rate=11025, ms=200, loop_ms=150, ring=2.8), ("mazu", _MZ + "mazu_12_gong_big.wav")),
     ("BBKICK", "OLD DIGGA BOOM BAP: kick", dict(rate=11025, ms=260), ("odbb", _OD + "d_boombap_kick.flac")),
     ("BBRIM", "OLD DIGGA BOOM BAP: rim", dict(rate=22050, ms=60), ("odbb", _OD + "d_boombap_rim.flac")),
     ("BBSNARE", "OLD DIGGA BOOM BAP: snare", dict(rate=22050, ms=170), ("odbb", _OD + "d_boombap_snare.flac")),

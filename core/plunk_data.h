@@ -36,6 +36,18 @@ enum {
     VZ_GLOCK,      /* a glockenspiel bar */
     VZ_MBIRA,      /* a kalimba tine */
     VZ_CHIME,      /* a hand chime */
+    VZ_MZDRUM,     /* temple kit: the big drum */
+    VZ_MZBAN,      /* temple kit: the clapper */
+    VZ_MZPOP1,     /* temple kit: firecrackers */
+    VZ_MZPOP2,     /* temple kit: more firecrackers */
+    VZ_MZTONGL,    /* temple kit: tong drum, low */
+    VZ_MZTONGM,    /* temple kit: tong drum, middle */
+    VZ_MZCYMM,     /* temple kit: small cymbals, choked */
+    VZ_MZTONGH,    /* temple kit: tong drum, high */
+    VZ_MZBELL,     /* temple kit: bells */
+    VZ_MZGONGS,    /* temple kit: the small gong */
+    VZ_MZCYMO,     /* temple kit: cymbals, open */
+    VZ_MZGONGB,    /* temple kit: the great gong */
     VZ_BBKICK,     /* OLD DIGGA BOOM BAP: kick */
     VZ_BBRIM,      /* OLD DIGGA BOOM BAP: rim */
     VZ_BBSNARE,    /* OLD DIGGA BOOM BAP: snare */

@@ -30,10 +30,10 @@ typedef struct Slot {
 
 #define NKIT 5
 static const Slot KITS[NKIT][NDRUM] = {
-    {   /* WORLD: a darbuka and a frame drum under bells, bars and a gong, the bells a gamelan's five steps apart */
-        {VZ_DUM, 0, 100, 100}, {VZ_TEK, 0, 90, 100}, {VZ_FRAME, 50, 90, 70}, {VZ_ZILL, 0, 80, 100},
-        {VZ_LOG, 0, 100, 100}, {VZ_BALA, 0, 90, 100}, {VZ_SHAKER, 0, 70, 45}, {VZ_BALA, 24, 90, 100},
-        {VZ_BELL, 0, 75, 100}, {VZ_AGOGO, -12, 80, 100}, {VZ_BELL, -36, 80, 130}, {VZ_GONG, 0, 100, 100},
+    {   /* TEMPLE: the band that walks with the palanquin; our own hits (see tools/samples/sources.py "mazu") */
+        {VZ_MZDRUM, 0, 125, 100}, {VZ_MZBAN, 0, 100, 100}, {VZ_MZPOP1, 0, 90, 100}, {VZ_MZPOP2, 0, 115, 100},
+        {VZ_MZTONGL, 0, 125, 100}, {VZ_MZTONGM, 0, 150, 100}, {VZ_MZCYMM, 0, 80, 35}, {VZ_MZTONGH, 0, 115, 100},
+        {VZ_MZBELL, 0, 80, 100}, {VZ_MZGONGS, 0, 230, 100}, {VZ_MZCYMO, 0, 200, 100}, {VZ_MZGONGB, 0, 110, 100},
     },
     {   /* HANDS: congas, bongo, cajon, and what is shaken and clapped */
         {VZ_TUMBA, -15, 100, 100}, {VZ_CLAVE, 0, 85, 100}, {VZ_QUINTO, 0, 95, 100}, {VZ_CLAP, 0, 90, 100},
@@ -717,7 +717,7 @@ const InstDef inst_plunk = {
     "MAZU",
     {255, 128, 178},
     {"TUNE", "DECAY", "WIND", "STORM"},
-    {"WORLD", "HANDS", "HALL", "SHOP", "CHIME", "TAPE", "TINY", "DICE"},
+    {"TEMPLE", "HANDS", "HALL", "SHOP", "CHIME", "TAPE", "TINY", "DICE"},
     {{50, 50, 20, 15}, 0, {0, 50, 100, 80}, {0, 55, 0, 0}, {0, 3, 18, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.7f,
     plunk_block, plunk_note, plunk_render, 0, mazu_draw,
