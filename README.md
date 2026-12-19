@@ -322,6 +322,8 @@ fm1-browser-simulator, to the guide site.
 
 ## Licence
 
+台灣之聲 (Voices of Taiwan) is REAL TALK COMPANY's edition of h1: [docs/CREDITS_TAIWAN.md](docs/CREDITS_TAIWAN.md).
+
 h1 is [MIT](LICENSE). The recordings BARD, TWANG and PLUNK are built on are public domain (CC0); [docs/SAMPLES.md](docs/SAMPLES.md) credits each one.
 
 The firmware package also contains [fm1-base](https://github.com/charlesvestal/fm1-base) by
