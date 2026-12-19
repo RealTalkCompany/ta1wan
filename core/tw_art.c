@@ -2717,12 +2717,31 @@ static SMALL void kh_lead(int algo, f32 a, const Vis *vis, f32 hit)
     g_dim(1.0f);
 }
 
+/* KAOHSIUNG's eight sounds re-make the same harbour: day or night, the honeycomb lights, the tram, the ferry, the water */
+enum { KH_SUNY, KH_SUNA, KH_CELLS, KH_CHASE, KH_TRAM, KH_FERRY, KH_REFL, KH_ROWS, KH_TOWER, KH_WAVE, KH_NS };
+static const f32 KHS[8][KH_NS] = {
+    /*              suny  suna  cells chase tram  ferry refl  rows  tower wave */
+    /* PORT      */ { 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
+    /* PIER      */ {12.0f, 0.9f, 0.0f, 0.0f, 0.6f, 0.0f, 1.2f, 4.0f, 0.0f, 0.5f},
+    /* LIGHTRAIL */ { 0.0f, 1.0f, 0.0f, 0.0f, 3.2f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
+    /* FERRY     */ { 4.0f, 1.0f, 0.0f, 0.0f, 0.8f, 1.0f, 1.0f, 1.0f, 0.0f, 1.4f},
+    /* NEON      */ {62.0f, 0.0f, 0.55f, 0.0f, 1.0f, 0.0f, 1.3f, 0.0f, 1.0f, 1.0f},
+    /* KARAOKE   */ {62.0f, 0.0f, 0.12f, 1.0f, 0.7f, 0.0f, 1.2f, 0.0f, 0.4f, 0.8f},
+    /* NIGHTMKT  */ {62.0f, 0.0f, 0.3f, 0.0f, 1.6f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f},
+    /* LOVERIVER */ {20.0f, 0.6f, 0.2f, 0.0f, 0.6f, 0.0f, 2.2f, 2.0f, 0.6f, 1.6f},
+};
+static f32 kh_st[KH_NS], kh_show[12];
 SMALL void tw_kaohsiung_draw(const Vis *vis)
 {
     static const int8_t CNT[5] = {2, 3, 2, 3, 2};
     f32 dt = vis->dt, t = vis->t, chorus = vis->k[0], tape = vis->k[1], glare = vis->k[2], drive = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), Q = 158.0f, sx = 150.0f, sy = 150.0f - 30.0f * glare, sr = 15.0f + 17.0f * glare, cxs[12], cys[12];
-    int i, j, n = 0, rows = 3 + (int)(chorus * 7.99f);
+    f32 lev = sat(vis->level * 3.0f), Q = 158.0f, sx = 150.0f, sy, sr = 15.0f + 17.0f * glare, cxs[12], cys[12], suna;
+    int i, j, n = 0, rows;
+
+    tw_style(kh_st, KHS[vis->algo & 7], KH_NS, vis);
+    sy = 150.0f - 30.0f * glare + kh_st[KH_SUNY]; suna = kh_st[KH_SUNA];
+    rows = 3 + (int)(chorus * 7.99f + kh_st[KH_ROWS]);
+    if (kh_st[KH_FERRY] > 0.5f && kh_ferry < 0.0f) kh_ferry = 0.0f;   /* FERRY: there is always one crossing */
 
     if (vis->fresh) {
         for (i = 0; i < 12; i++) kh_cell[i] = 0.0f;
@@ -2736,15 +2755,18 @@ SMALL void tw_kaohsiung_draw(const Vis *vis)
         }
     kh_idle -= dt;
     if (kh_idle <= 0.0f) { kh_idle = 5.0f + 4.0f * rng_f(vis->rng); if (kh_ferry < 0.0f) kh_ferry = 0.0f; else kh_cell[(int)(rng_f(vis->rng) * 11.99f)] = 0.5f; }
-    kh_tram = fractf(kh_tram + dt * (0.05f + 0.5f * drive + 0.1f * lev));
+    kh_tram = fractf(kh_tram + dt * (0.05f + 0.5f * drive + 0.1f * lev) * kh_st[KH_TRAM]);
     kh_slipt -= dt;
     if (kh_slipt <= 0.0f) { kh_slipt = 0.08f + 0.7f * rng_f(vis->rng) * (1.2f - tape); kh_slip = tape > 0.03f ? rng_s(vis->rng) * tape * 8.0f * (rng_f(vis->rng) < 0.4f ? 1.0f : 0.15f) : 0.0f; }
     g_origin(kh_slip, 0.0f);
 
     /* the sun low over the strait */
-    g_glow(sx, sy, sr * 3.0f, 0.2f + 0.3f * glare + 0.15f * lev);
-    g_mode(G_PAINT); g_disc(sx, sy, sr, 0.45f + 0.4f * glare); g_mode(G_MAX);
-    g_ring(sx, sy, sr, 1.2f, 0.9f);
+    if (suna > 0.02f) {
+        g_glow(sx, sy, sr * 3.0f, (0.2f + 0.3f * glare + 0.15f * lev) * suna);
+        g_mode(G_PAINT); g_disc(sx, sy, sr, (0.45f + 0.4f * glare) * suna); g_mode(G_MAX);
+        g_ring(sx, sy, sr, 1.2f, 0.9f * suna);
+    }
+    if (suna < 0.98f) tw_stars(22, 9900U, Q - 30.0f, t, 0.5f * (1.0f - suna));   /* after dark */
     g_mode(G_PAINT); g_rect(-10.0f, Q, 260.0f, 90.0f, 0.0f); g_mode(G_MAX);
     /* the 85 tower */
     {
@@ -2756,7 +2778,7 @@ SMALL void tw_kaohsiung_draw(const Vis *vis)
         g_line(x - 5.0f, 98.0f, x - 5.0f, 60.0f, 1.2f, 0.85f); g_line(x + 5.0f, 98.0f, x + 5.0f, 60.0f, 1.2f, 0.85f);
         g_line(x - 5.0f, 60.0f, x, 52.0f, 1.2f, 0.85f); g_line(x + 5.0f, 60.0f, x, 52.0f, 1.2f, 0.85f); g_line(x, 52.0f, x, 38.0f, 1.0f, 0.8f);
         g_disc(x, 38.0f, 1.2f, 0.5f + 0.5f * sin_turns(t * 0.6f));
-        for (i = 0; i < 9; i++) g_line(x - 3.0f, 64.0f + (f32)i * 4.0f, x + 3.0f, 64.0f + (f32)i * 4.0f, 0.8f, 0.2f + 0.2f * sin_turns(t * 0.1f + (f32)i * 0.3f));
+        for (i = 0; i < 9; i++) g_line(x - 3.0f, 64.0f + (f32)i * 4.0f, x + 3.0f, 64.0f + (f32)i * 4.0f, 0.8f, minf(1.0f, 0.2f + 0.2f * sin_turns(t * 0.1f + (f32)i * 0.3f) + kh_st[KH_TOWER] * (0.45f + 0.15f * sin_turns(t * 0.7f + (f32)i * 0.9f))));
     }
     /* the music centre: five towers of honeycomb, twelve cells, twelve notes; and its wave of a roof */
     for (j = 0; j < 5; j++) {
@@ -2766,7 +2788,11 @@ SMALL void tw_kaohsiung_draw(const Vis *vis)
             kh_cell[n] = maxf(0.0f, kh_cell[n] - dt * 1.3f);
         }
     }
-    for (i = 0; i < 12; i++) kh_hex(cxs[i], cys[i], 10.5f, kh_cell[i]);
+    for (i = 0; i < 12; i++) {                   /* what each cell shows: its note, the city's own lights, a lyric running along */
+        f32 run = fractf(t * 0.3f) * 13.0f - 0.5f, ch = sat(1.0f - absf((f32)i - run) * 0.8f);
+        kh_show[i] = maxf(kh_cell[i], kh_st[KH_CELLS] * (0.6f + 0.4f * sin_turns(t * (0.2f + 0.05f * (f32)(i % 5)) + (f32)i * 0.71f)) + kh_st[KH_CHASE] * 0.8f * ch);
+        kh_hex(cxs[i], cys[i], 10.5f, sat(kh_show[i]));
+    }
     for (i = 0; i < 3; i++) g_arc(126.0f + (f32)i * 15.0f, Q, 9.0f - (f32)i, 0.5f, 1.0f, 1.3f, 0.8f);
     for (i = 0; i < 4; i++) { f32 x = 168.0f + (f32)i * 5.0f; g_line(x, Q, x, Q - 6.0f - 5.0f * twh(9800U + (uint32_t)i), 2.6f, 0.35f); }
     /* the quay and the light rail */
@@ -2787,18 +2813,19 @@ SMALL void tw_kaohsiung_draw(const Vis *vis)
     /* the water: CHORUS lines of it; every lit cell and the sun stand in it too */
     for (i = 0; i < rows; i++) {
         f32 u = ((f32)i + 0.5f) / (f32)rows, y = Q + 14.0f + 64.0f * u, xy[34];
-        for (j = 0; j < 17; j++) { xy[j * 2] = (f32)j * 15.5f - 4.0f; xy[j * 2 + 1] = y + (0.8f + 2.0f * u) * sin_turns((f32)j * 0.23f + t * (0.12f + 0.1f * u) + u * 3.0f); }
+        for (j = 0; j < 17; j++) { xy[j * 2] = (f32)j * 15.5f - 4.0f; xy[j * 2 + 1] = y + (0.8f + 2.0f * u) * kh_st[KH_WAVE] * sin_turns((f32)j * 0.23f + t * (0.12f + 0.1f * u) + u * 3.0f); }
         g_poly(xy, 17, 0, 1.0f, 0.14f + 0.2f * u);
     }
     for (i = 0; i < 12; i++)
-        if (kh_cell[i] > 0.03f)
-            for (j = 0; j < 6; j++) {
-                f32 y = Q + 13.0f + (f32)j * 9.0f, w = 4.0f + (f32)j * 1.2f;
-                g_line(cxs[i] - w, y, cxs[i] + w, y, 1.4f, kh_cell[i] * 0.7f * (0.5f + 0.5f * sin_turns(t * 0.9f + (f32)j * 0.3f + (f32)i)));
+        if (kh_show[i] > 0.03f)
+            for (j = 0; j < 6 + (int)(kh_st[KH_REFL] * 3.0f) - 3; j++) {
+                f32 y = Q + 13.0f + (f32)j * 9.0f * (0.7f + 0.3f * kh_st[KH_REFL]), w = 4.0f + (f32)j * 1.2f;
+                if (y > 236.0f) break;
+                g_line(cxs[i] - w, y, cxs[i] + w, y, 1.4f, minf(1.0f, kh_show[i] * 0.7f * (0.5f + 0.5f * sin_turns(t * 0.9f + (f32)j * 0.3f + (f32)i))));
             }
     for (j = 0; j < 7; j++) {
         f32 y = Q + 13.0f + (f32)j * 8.0f, w = sr * (0.5f + 0.12f * (f32)j);
-        g_line(sx - w, y, sx + w, y, 1.3f, (0.25f + 0.4f * glare) * (0.5f + 0.5f * sin_turns(t * 0.5f + (f32)j * 0.37f)));
+        g_line(sx - w, y, sx + w, y, 1.3f, (0.25f + 0.4f * glare) * suna * (0.5f + 0.5f * sin_turns(t * 0.5f + (f32)j * 0.37f)));
     }
     if (kh_ferry >= 0.0f) {                     /* the Cijin ferry */
         f32 x = 262.0f - 320.0f * kh_ferry, y = 210.0f, p[8];
@@ -2809,11 +2836,6 @@ SMALL void tw_kaohsiung_draw(const Vis *vis)
         g_poly(p, 4, 1, 1.1f, 0.9f); g_line(x - 10.0f, y - 13.0f, x + 12.0f, y - 13.0f, 1.1f, 0.9f); g_line(x - 10.0f, y - 13.0f, x - 10.0f, y - 6.0f, 1.0f, 0.9f); g_line(x + 12.0f, y - 13.0f, x + 12.0f, y - 6.0f, 1.0f, 0.9f);
         for (j = 0; j < 4; j++) g_disc(x - 6.0f + (f32)j * 5.0f, y - 9.5f, 1.0f, 1.0f);
         for (j = 1; j < 4; j++) g_line(x + 16.0f + (f32)j * 7.0f, y + (f32)j * 1.5f, x + 22.0f + (f32)j * 12.0f, y + (f32)j * 2.5f, 1.0f, 0.5f / (f32)j);
-    }
-    {                                            /* what this sound brings: the last one goes as the new one comes */
-        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &kh_h);
-        if (lead_mt < 1.0f) kh_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
-        kh_lead(vis->algo, lead_mt, vis, lead_hit);
     }
     if (tape > 0.25f) {                         /* the tear running down a worn tape */
         f32 y = fractf(t * 0.21f) * 250.0f - 5.0f;
