@@ -56,7 +56,7 @@ static void tw_stars(int n, uint32_t seed, f32 ymax, f32 t, f32 a)
  *   K3 TWIST  the wind takes them           K4 WARP   the flames gutter
  * ========================================================================================================= */
 #define PXN 18
-typedef struct { f32 x, y, age, life, sz, ph; uint32_t ser; int8_t own, live; } PxL;
+typedef struct { f32 x, y, age, life, sz, ph, key; uint32_t ser; int8_t own, live; } PxL;
 static PxL pxl[PXN];
 static uint32_t px_ser[NVOICE];
 static int px_i;
@@ -67,7 +67,7 @@ static int px_spawn(f32 x, f32 y, f32 sz, f32 life, f32 ph)
     PxL *l = &pxl[px_i];
     int at = px_i;
     px_i = (px_i + 1) % PXN;
-    l->x = x; l->y = y; l->sz = sz; l->life = life; l->age = 0.0f; l->ph = ph; l->own = -1; l->live = 1;
+    l->x = x; l->y = y; l->sz = sz; l->life = life; l->age = 0.0f; l->ph = ph; l->key = ph; l->own = -1; l->live = 1;
     return at;
 }
 static SMALL void px_lantern(f32 x, f32 y, f32 s, f32 a, f32 fl, f32 tilt)
@@ -243,15 +243,44 @@ static SMALL void px_lead(int algo, f32 a, f32 t, f32 hit, f32 lev, f32 wind)
     g_dim(1.0f);
 }
 
+
+/* (PINGXI's eight sounds are the same valley, the same lanterns, the same street: what changes is how the
+   lanterns go up and what the night is like. Nothing is added.) */
+typedef struct PxStyle {
+    f32 size, speed, wind, gather, ring, row, col, many, lit, mist, stars;
+} PxStyle;
+static const PxStyle PXS[8] = {
+    /*              size  speed wind gather ring  row   col   many  lit   mist  stars */
+    /* CHIME   */ {1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},   /* one each, up and away */
+    /* TEMPLE  */ {1.7f, 0.45f, 0.0f, 0.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0.7f, 0.0f, 0.6f},   /* big and slow, up the middle */
+    /* BOWL    */ {0.9f, 0.6f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.9f, 0.0f, 1.0f},   /* they go round in a ring over the valley */
+    /* MUYU    */ {0.8f, 0.8f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},   /* they stop in a row across the sky, each at its note */
+    /* GONG    */ {1.1f, 1.5f, 95.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.4f},  /* a wind down the valley takes them sideways */
+    /* RAIL    */ {0.85f, 1.1f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f},  /* single file, straight up off the railway */
+    /* LANTERN */ {0.7f, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.6f, 0.0f, 0.8f},   /* the festival: a handful for every note, the street all lit */
+    /* MIST    */ {1.0f, 0.55f, 6.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 1.0f, 0.2f},   /* the valley full of cloud, lanterns glowing through it */
+};
+static PxStyle px_style(const Vis *vis)
+{
+    const f32 *a = &PXS[vis->algo & 7].size, *b = &PXS[vis->algo_prev & 7].size;
+    f32 mt = smooth01(vis->algo_t), *o;
+    PxStyle r;
+    int i;
+    o = &r.size;
+    for (i = 0; i < 11; i++) o[i] = lerpf(b[i], a[i], mt);
+    return r;
+}
 SMALL void tw_pingxi_draw(const Vis *vis)
 {
     static const f32 RL[] = {-2, 92, 18, 80, 42, 90, 64, 116, 82, 148, 96, 176, 106, 196};
     static const f32 RR[] = {134, 196, 146, 172, 160, 144, 180, 110, 202, 86, 226, 74, 242, 84};
     static const f32 RF[] = {64, 128, 86, 106, 104, 114, 124, 96, 146, 110, 162, 100, 180, 124};
     f32 dt = vis->dt, t = vis->t, bloom = vis->k[0], ring = vis->k[1], twist = vis->k[2], warp = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), life = 3.0f + 9.0f * ring, wind = (twist - 0.12f) * 34.0f, glowall = 0.0f, mt = smooth01(vis->algo_t);
+    f32 lev = sat(vis->level * 3.0f), life = 3.0f + 9.0f * ring, wind = (twist - 0.12f) * 34.0f + 0.0f, glowall = 0.0f, mt = smooth01(vis->algo_t);
     int i, held = 0;
+    PxStyle st = px_style(vis);
 
+    wind += st.wind;
     if (vis->fresh) {
         for (i = 0; i < PXN; i++) pxl[i].live = 0;
         for (i = 0; i < NVOICE; i++) px_ser[i] = vis->v[i].serial;
@@ -262,8 +291,16 @@ SMALL void tw_pingxi_draw(const Vis *vis)
         if (vis->v[i].serial != px_ser[i]) {
             px_ser[i] = vis->v[i].serial;
             if (vis->v[i].on) {
-                int at = px_spawn(26.0f + 188.0f * tw_pf(vis->v[i].pitch), 204.0f, 0.75f + 0.5f * tw_vel(&vis->v[i]), life, rng_f(vis->rng));
-                pxl[at].own = (int8_t)i; pxl[at].ser = vis->v[i].serial;
+                f32 sx = 26.0f + 188.0f * tw_pf(vis->v[i].pitch);
+                int at, k, nk = 1 + (int)(st.many * 3.99f);
+                sx = lerpf(sx, 120.0f + (sx - 120.0f) * 0.25f, st.gather);
+                sx = lerpf(sx, 120.0f, st.col);
+                at = px_spawn(sx, 204.0f, (0.75f + 0.5f * tw_vel(&vis->v[i])) * st.size, life, rng_f(vis->rng));
+                pxl[at].own = (int8_t)i; pxl[at].ser = vis->v[i].serial; pxl[at].key = tw_pf(vis->v[i].pitch);
+                for (k = 1; k < nk; k++) {       /* the festival: others go up beside it */
+                    int o = px_spawn(sx + (rng_f(vis->rng) - 0.5f) * 70.0f, 206.0f + 10.0f * rng_f(vis->rng), (0.45f + 0.3f * rng_f(vis->rng)) * st.size, life, rng_f(vis->rng));
+                    pxl[o].key = tw_pf(vis->v[i].pitch);
+                }
                 px_idle = 3.0f;
                 px_hit = 1.0f;
                 px_swv += (rng_f(vis->rng) < 0.5f ? -1.0f : 1.0f) * (40.0f + 50.0f * tw_vel(&vis->v[i]));
@@ -278,12 +315,12 @@ SMALL void tw_pingxi_draw(const Vis *vis)
     px_idle -= dt;
     if (px_idle <= 0.0f) {                       /* nobody plays: somebody up the valley lets one go, or a star falls */
         px_idle = 2.2f + 3.0f * rng_f(vis->rng);
-        if (rng_f(vis->rng) < 0.65f) px_spawn(70.0f + 100.0f * rng_f(vis->rng), 128.0f + 30.0f * rng_f(vis->rng), 0.3f + 0.15f * rng_f(vis->rng), 7.0f, rng_f(vis->rng));
+        if (rng_f(vis->rng) < 0.65f) { int o = px_spawn(lerpf(70.0f + 100.0f * rng_f(vis->rng), 120.0f, st.col), 128.0f + 30.0f * rng_f(vis->rng), (0.3f + 0.15f * rng_f(vis->rng)) * st.size, 7.0f, rng_f(vis->rng)); pxl[o].key = rng_f(vis->rng); }
         else { px_star = 1.0f; px_sx = 40.0f + 150.0f * rng_f(vis->rng); px_sy = 22.0f + 30.0f * rng_f(vis->rng); }
     }
 
     /* the night, the valley */
-    tw_stars(30, 11U, 120.0f, t, 0.5f);
+    tw_stars(30, 11U, 120.0f, t, 0.5f * st.stars);
     if (px_star > 0.0f) {
         f32 u = 1.0f - px_star;
         g_line(px_sx + u * 46.0f, px_sy + u * 20.0f, px_sx + u * 46.0f - 16.0f, px_sy + u * 20.0f - 7.0f, 1.0f, 0.8f * px_star);
@@ -303,13 +340,16 @@ SMALL void tw_pingxi_draw(const Vis *vis)
         g_line(x + sw, y - 12.0f, x + sw * 2.2f + 3.0f, y - 18.0f, 1.0f, 0.2f);
     }
     g_glow(120.0f, 214.0f, 110.0f, 0.1f + 0.22f * lev);
+    if (st.mist > 0.01f)                         /* MIST: cloud lying in the valley, drifting */
+        for (i = 0; i < 7; i++) {
+            f32 h = twh(4900U + (uint32_t)i), y = 96.0f + (f32)i * 15.0f, x = fractf(t * (0.01f + 0.012f * h) + h) * 360.0f - 60.0f;
+            g_line(x - 70.0f - 40.0f * h, y, x + 70.0f + 40.0f * h, y, 12.0f + 10.0f * h, 0.11f * st.mist);
+            g_line(x - 30.0f, y + 5.0f, x + 110.0f, y + 5.0f, 6.0f, 0.05f * st.mist);
+        }
 
     /* what this sound rings, up in the sky: the last one goes out as the new one comes */
     px_hit *= exp2fx(-dt * 5.0f);
     spring_z(&px_sw, &px_swv, 0.0f, 9.0f, 0.18f, dt);
-    if (mt < 1.0f)
-        px_lead(vis->algo_prev, 1.0f - mt, t, px_hit, lev, wind);
-    px_lead(vis->algo, mt, t, px_hit, lev, wind);
 
     /* the lanterns: far ones first */
     for (i = 0; i < PXN; i++) {
@@ -322,12 +362,24 @@ SMALL void tw_pingxi_draw(const Vis *vis)
         l->age += hold ? dt * 0.25f : dt;
         hf = sat((204.0f - l->y) / 200.0f);
         up = (hold ? 9.0f : 13.0f + 16.0f * smooth01(l->age * 0.6f)) * (0.55f + 0.45f * l->sz);
+        up *= st.speed;
         l->y -= up * dt;
         l->x += wind * hf * dt * (0.5f + 0.5f * l->sz);
+        if (st.ring > 0.01f) {  /* BOWL: once up, they join the ring and go round */
+            f32 an = t * 0.07f + l->key, tx = 120.0f + cos_turns(an) * 82.0f, ty = 92.0f + sin_turns(an) * 38.0f, k = minf(1.0f, dt * (0.6f + 2.0f * sat(l->age))) * st.ring;
+            l->x += (tx - l->x) * k; l->y += (ty - l->y) * k + up * dt * st.ring;
+            l->age -= dt * 0.6f * st.ring;
+        }
+        if (st.row > 0.01f) {   /* MUYU: they stop in a row, each over its own key */
+            f32 tx = 20.0f + 200.0f * l->key, ty = 64.0f + 5.0f * sin_turns(t * 0.5f + l->key * 3.0f), k = minf(1.0f, dt * (0.8f + 2.5f * sat(l->age))) * st.row;
+            l->x += (tx - l->x) * k; l->y += (ty - l->y) * k + up * dt * st.row;
+            l->age -= dt * 0.6f * st.row;
+        }
+        if (st.col > 0.01f) l->x += (120.0f + 5.0f * sin_turns(l->y * 0.01f + l->ph) - l->x) * minf(1.0f, dt * 3.0f) * st.col;   /* RAIL: single file over the line */
         if (l->y < -24.0f || l->age > l->life || l->x < -20.0f || l->x > 260.0f) { l->live = 0; continue; }
         sway = sin_turns(t * 0.21f + l->ph) * (2.0f + 7.0f * hf);
         s = l->sz * lerpf(1.0f, 0.5f, hf) * (0.7f + 0.75f * bloom);
-        a = sat((l->life - l->age) * 0.6f) * sat(l->age * 4.0f + 0.3f) * lerpf(1.0f, 0.6f, hf);
+        a = sat((l->life - l->age) * 0.6f) * sat(l->age * 4.0f + 0.3f) * lerpf(1.0f, 0.6f, hf) * (1.0f - 0.35f * st.mist);
         fl = 0.8f + 0.2f * sin_turns(t * 2.3f + l->ph * 7.0f) - warp * 0.7f * twh((uint32_t)(t * 13.0f) * 31U + (uint32_t)i * 977U);
         fl = maxf(0.08f, fl + (hold ? 0.25f : 0.0f));
         px_lantern(l->x + sway + warp * 1.5f * rng_s(vis->rng), l->y, s, a, fl, cos_turns(t * 0.21f + l->ph) * 0.14f + wind * 0.008f);
@@ -336,7 +388,7 @@ SMALL void tw_pingxi_draw(const Vis *vis)
 
     /* the old street at the bottom, the railway through the middle of it */
     {
-        f32 lit = sat(0.25f + glowall * 0.12f + 0.4f * lev);
+        f32 lit = sat((0.25f + glowall * 0.12f + 0.4f * lev) * st.lit);
         for (i = 3; i >= 0; i--) {
             f32 fi = (f32)i, w = 20.0f + fi * 5.0f, y = 200.0f + fi * 7.0f, fk = 0.75f + 0.25f * sin_turns(t * 0.31f + fi * 0.37f);
             px_house(94.0f - fi * 27.0f - w, y, w, 12.0f + fi * 3.0f, lit * fk, 0);
@@ -350,7 +402,7 @@ SMALL void tw_pingxi_draw(const Vis *vis)
         }
         for (i = 0; i < 7; i++) {                /* the string of red lanterns over the street */
             f32 u = ((f32)i + 0.5f) / 7.0f, x = 92.0f + 56.0f * u, y = 199.0f + 7.0f * sin_turns(u * 0.5f) + 0.8f * sin_turns(t * 0.3f + u);
-            g_disc(x + wind * 0.03f, y, 1.6f, 0.5f + 0.4f * lit);
+            g_disc(x + wind * 0.03f, y, 1.6f + 0.8f * st.many, 0.5f + 0.4f * lit);
         }
     }
 }
