@@ -1452,27 +1452,27 @@ static uint32_t td_ser[NVOICE];
 static int td_ri;
 
 /* TAITUNG's eight sounds re-make the same shore: the sun, its rays, how the singers stand, step and lift their hands */
-enum { TD_SUNY, TD_SUNR, TD_RAYS, TD_NRAY, TD_SPIN, TD_STEP, TD_JUMP, TD_ARMS, TD_ARC, TD_SPACE, TD_BAL, TD_FUZZ, TD_RING, TD_MOON, TD_NBAL, TD_DIAG, TD_NS };
+enum { TD_SUNY, TD_SUNR, TD_RAYS, TD_NRAY, TD_SPIN, TD_STEP, TD_JUMP, TD_ARMS, TD_ARC, TD_SPACE, TD_BAL, TD_FUZZ, TD_RING, TD_MOON, TD_NBAL, TD_DIAG, TD_BIG, TD_NS };
 static const f32 TDS[8][TD_NS] = {
-    /*           suny   sunr  rays  nray  spin  step  jump  arms  arc   space bal   fuzz  ring  moon  nbal  diag */
+    /*           suny   sunr  rays  nray  spin  step  jump  arms  arc   space bal   fuzz  ring  moon  nbal  diag  big */
     /* HO: first light on the Pacific, everybody on the shore hand in hand */
-    /* HO     */ {  6.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* HO     */ {  6.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
     /* AH: harvest festival, they close into the dancing ring */
-    /* AH     */ {-14.0f, 1.1f, 1.3f, 2.0f, 0.6f, 0.8f, 0.3f, 0.6f, 0.0f, 1.0f, 0.8f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* AH     */ {-14.0f, 1.1f, 1.3f, 2.0f, 0.6f, 0.8f, 0.3f, 0.6f, 0.0f, 1.0f, 0.8f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
     /* HEY: the young men's jumping dance */
-    /* HEY    */ { -4.0f, 1.0f, 1.1f, 0.0f, 1.5f, 2.6f, 2.2f, 0.3f, 0.0f, 1.0f, 1.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* HUM: moon over Dulan, a hum in the dark */
-    /* HUM    */ {-52.0f, 0.55f, 0.0f, -2.0f, 0.3f, 0.4f, 0.0f, -0.4f, 0.0f, 0.92f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+    /* HEY    */ { -4.0f, 1.0f, 1.1f, 0.0f, 1.5f, 2.6f, 2.2f, 0.3f, 0.0f, 1.0f, 1.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* HUM: the sun as big as the sky, half in the sea, the singers black against it */
+    /* HUM    */ { 34.0f, 4.0f, 0.25f, -3.0f, 0.2f, 0.4f, 0.0f, -0.4f, 0.0f, 0.92f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
     /* CHOIR: they stand up the dune in a bow, singing at the sea */
-    /* CHOIR  */ {  0.0f, 1.1f, 1.2f, 2.0f, 0.5f, 0.6f, 0.0f, 0.2f, 1.6f, 1.0f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* CHOIR  */ {  0.0f, 1.1f, 1.2f, 2.0f, 0.5f, 0.6f, 0.0f, 0.2f, 1.6f, 1.0f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
     /* FLUTE: Luye balloon festival, the sky full of them */
-    /* FLUTE  */ {-20.0f, 0.8f, 0.6f, -3.0f, 0.4f, 0.7f, 0.0f, 0.0f, 0.0f, 0.86f, 1.1f, 0.0f, 0.0f, 0.0f, 5.0f, 0.0f},
+    /* FLUTE  */ {-20.0f, 0.8f, 0.6f, -3.0f, 0.4f, 0.7f, 0.0f, 0.0f, 0.0f, 0.86f, 1.1f, 0.0f, 0.0f, 0.0f, 5.0f, 0.0f, 0.0f},
     /* BAMBOO: a long line of them walking up from the sea towards the mountain */
-    /* BAMBOO */ {  0.0f, 0.9f, 1.0f, 4.0f, 1.2f, 1.4f, 0.0f, 0.0f, 0.0f, 1.0f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* SHOUT: high noon, the sun as big as it gets */
-    /* SHOUT  */ {-48.0f, 1.5f, 1.8f, 6.0f, 2.0f, 1.8f, 1.4f, 0.8f, 0.0f, 1.04f, 0.6f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* BAMBOO */ {  0.0f, 0.9f, 1.0f, 4.0f, 1.2f, 1.4f, 0.0f, 0.0f, 0.0f, 1.0f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},
+    /* SHOUT: three of them step right up to you, big, hands joined, singing out */
+    /* SHOUT  */ {-30.0f, 1.2f, 1.6f, 4.0f, 1.6f, 1.2f, 0.4f, 0.4f, 0.0f, 1.0f, 0.4f, 0.4f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
 };
-static f32 td_st[TD_NS], td_spin;
+static f32 td_st[TD_NS], td_spin, td_sc[TDN], td_al[TDN], td_silh;
 SMALL void tw_taitung_draw(const Vis *vis)
 {
     static const f32 DULAN[] = {-2, 104, 12, 90, 30, 76, 48, 82, 64, 94, 80, 104};
@@ -1578,23 +1578,39 @@ SMALL void tw_taitung_draw(const Vis *vis)
             }
         }
     }
-    for (i = 0; i < TDN; i++) {                  /* the joined hands: a wave runs along them */
-        f32 x = hx[i], y = hy[i], st = sin_turns(td_step + (f32)i * 0.5f), m = td_m[i];
-        if (i + 1 < TDN) {
-            f32 mx = (hx[i] + hx[i + 1]) * 0.5f, my = (hy[i] + hy[i + 1]) * 0.5f + 17.0f - (2.0f + 9.0f * depth) * sin_turns(t * 0.5f + (f32)i * waves / (f32)TDN) - 6.0f * (td_m[i] + td_m[i + 1]) - td_st[TD_ARMS] * 16.0f;
-            g_line(x + 5.0f, y + 9.0f, mx, my, 1.6f, 0.9f);
-            g_line(hx[i + 1] - 5.0f, hy[i + 1] + 9.0f, mx, my, 1.6f, 0.9f);
+    {   /* SHOUT: the middle three step up big; the rest step aside */
+        f32 bq = td_st[TD_BIG], sil = sat((td_st[TD_SUNR] - 2.0f) * 0.6f);
+        for (i = 0; i < TDN; i++) {
+            f32 k = (f32)(i - 4);
+            td_sc[i] = 1.0f + bq * (absf(k) <= 1.0f ? 1.55f : 0.0f);
+            td_al[i] = 1.0f - bq * (absf(k) <= 1.0f ? 0.0f : 1.0f);
+            hx[i] = lerpf(hx[i], 120.0f + k * 62.0f, bq * (absf(k) <= 1.0f ? 1.0f : 0.0f));
+            hy[i] = lerpf(hy[i], 132.0f + minf(0.0f, td_j[i]) * 1.5f - td_st[TD_JUMP] * 10.0f * maxf(0.0f, sin_turns(td_step * 2.0f + (f32)i * 0.5f)), bq * (absf(k) <= 1.0f ? 1.0f : 0.0f));
         }
-        g_mode(G_PAINT); g_disc(x, y, 5.5f, 0.12f + 0.5f * m); g_mode(G_MAX);
-        g_ring(x, y, 5.5f, 1.4f, 1.0f);
-        g_disc(x - 2.0f, y - 1.0f, 0.8f, 1.0f); g_disc(x + 2.0f, y - 1.0f, 0.8f, 1.0f);
-        if (m > 0.05f) g_ellipse(x, y + 2.4f, 1.8f, 0.6f + 2.0f * m, 1.0f, 1.0f); else g_line(x - 1.5f, y + 2.5f, x + 1.5f, y + 2.5f, 1.0f, 0.9f);
-        { f32 q[8]; q[0] = x - 5.0f; q[1] = y + 8.0f; q[2] = x + 5.0f; q[3] = y + 8.0f; q[4] = x + 6.5f; q[5] = y + 26.0f; q[6] = x - 6.5f; q[7] = y + 26.0f;
-          g_mode(G_PAINT); g_fill(q, 4, 0.22f + 0.5f * m); g_mode(G_MAX); g_poly(q, 4, 1, 1.3f, 0.95f); g_line(x - 5.8f, y + 17.0f, x + 5.8f, y + 17.0f, 1.0f, 0.6f); }
-        g_line(x, y + 5.5f, x, y + 8.0f, 2.0f, 0.95f);
-        g_line(x - 3.0f, y + 26.0f, x - 4.0f - st * 3.0f, y + 40.0f - maxf(0.0f, st) * 3.0f, 1.8f, 0.9f);
-        g_line(x + 3.0f, y + 26.0f, x + 4.0f - st * 3.0f, y + 40.0f - maxf(0.0f, -st) * 3.0f, 1.8f, 0.9f);
-        if (m > 0.2f) { g_arc(x, y - 4.0f, 9.0f + 6.0f * (1.0f - m), 0.62f, 0.88f, 1.0f, 0.7f * m); }
+        td_silh = sil;
+    }
+    for (i = 0; i < TDN; i++) {                  /* the joined hands: a wave runs along them */
+        f32 x = hx[i], y = hy[i], st = sin_turns(td_step + (f32)i * 0.5f), m = td_m[i], S = td_sc[i], A = td_al[i], fillk = 1.0f - td_silh;
+        if (A < 0.02f) continue;
+        g_dim(A);
+        if (i + 1 < TDN && td_al[i + 1] > 0.02f) {
+            f32 S2 = td_sc[i + 1], mx = (hx[i] + hx[i + 1]) * 0.5f, my = (hy[i] + hy[i + 1]) * 0.5f + (17.0f - (2.0f + 9.0f * depth) * sin_turns(t * 0.5f + (f32)i * waves / (f32)TDN) - 6.0f * (td_m[i] + td_m[i + 1]) - td_st[TD_ARMS] * 16.0f) * (S + S2) * 0.5f;
+            g_line(x + 5.0f * S, y + 9.0f * S, mx, my, 1.6f * S, 0.9f);
+            g_line(hx[i + 1] - 5.0f * S2, hy[i + 1] + 9.0f * S2, mx, my, 1.6f * S2, 0.9f);
+        }
+        g_mode(G_PAINT); g_disc(x, y, 5.5f * S, (0.12f + 0.5f * m) * fillk); g_mode(G_MAX);
+        g_ring(x, y, 5.5f * S, 1.4f * maxf(1.0f, S * 0.8f), 1.0f);
+        if (td_silh < 0.5f) {
+            g_disc(x - 2.0f * S, y - 1.0f * S, 0.8f * S, 1.0f); g_disc(x + 2.0f * S, y - 1.0f * S, 0.8f * S, 1.0f);
+            if (m > 0.05f || td_st[TD_BIG] > 0.5f) g_ellipse(x, y + 2.4f * S, 1.8f * S, (0.6f + 2.0f * maxf(m, 0.5f * td_st[TD_BIG] * (0.5f + 0.5f * sin_turns(t * 1.3f + (f32)i)))) * S, 1.0f, 1.0f); else g_line(x - 1.5f, y + 2.5f, x + 1.5f, y + 2.5f, 1.0f, 0.9f);
+        }
+        { f32 q[8]; q[0] = x - 5.0f * S; q[1] = y + 8.0f * S; q[2] = x + 5.0f * S; q[3] = y + 8.0f * S; q[4] = x + 6.5f * S; q[5] = y + 26.0f * S; q[6] = x - 6.5f * S; q[7] = y + 26.0f * S;
+          g_mode(G_PAINT); g_fill(q, 4, (0.22f + 0.5f * m) * fillk); g_mode(G_MAX); g_poly(q, 4, 1, 1.3f * maxf(1.0f, S * 0.8f), 0.95f); g_line(x - 5.8f * S, y + 17.0f * S, x + 5.8f * S, y + 17.0f * S, 1.0f * S, 0.6f); }
+        g_line(x, y + 5.5f * S, x, y + 8.0f * S, 2.0f * S, 0.95f);
+        g_line(x - 3.0f * S, y + 26.0f * S, x - (4.0f + st * 3.0f) * S, y + (40.0f - maxf(0.0f, st) * 3.0f) * S, 1.8f * S, 0.9f);
+        g_line(x + 3.0f * S, y + 26.0f * S, x + (4.0f - st * 3.0f) * S, y + (40.0f - maxf(0.0f, -st) * 3.0f) * S, 1.8f * S, 0.9f);
+        if (m > 0.2f) { g_arc(x, y - 4.0f * S, (9.0f + 6.0f * (1.0f - m)) * S, 0.62f, 0.88f, 1.0f, 0.7f * m); }
+        g_dim(1.0f);
     }
 }
 
