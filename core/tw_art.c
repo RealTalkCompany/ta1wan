@@ -758,6 +758,20 @@ static uint32_t hc_ser[NVOICE];
 static int hc_ri, hc_bx, hc_by;
 
 static void tw_hs_lead_run(const Vis *vis);
+/* HSINCHU's eight kits re-make the same wafer: chip size, how big it is, the sheen, the scan, an etch ring, defects, the tester, the wind */
+enum { HS_CELL, HS_RAD, HS_SHEEN, HS_SCAN, HS_ETCH, HS_DEFECT, HS_PROBE, HS_WIND, HS_NS };
+static const f32 HSS[8][HS_NS] = {
+    /*           cell  rad    sheen scan  etch  defect probe wind */
+    /* CHIP   */ {8.0f, 1.0f,  0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* CLEAN  */ {0.0f, 1.0f,  2.5f, 0.0f, 0.0f, 0.0f, 0.0f, -0.6f},
+    /* WAFER  */ {-4.0f, 1.13f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* LASER  */ {0.0f, 1.0f,  0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* ETCH   */ {0.0f, 1.0f,  0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* DEFECT */ {0.0f, 1.0f,  0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+    /* PROBE  */ {4.0f, 0.95f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},
+    /* WIND   */ {0.0f, 0.92f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 3.0f},
+};
+static f32 hs_st[HS_NS], hs_wt;
 SMALL void tw_hsinchu_draw(const Vis *vis)
 {
     f32 dt = vis->dt, t = vis->t, tune = vis->k[0], decay = vis->k[1], bounce = vis->k[2], bits = vis->k[3];
@@ -784,9 +798,10 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
                 if (d == 11 || d == 10) { hc_ring[hc_ri] = 0.0f; hc_ri = (hc_ri + 1) % 3; }
             }
         }
+    tw_style(hs_st, HSS[vis->algo & 7], HS_NS, vis);
     hc_idle -= dt;
-    if (hc_idle <= 0.0f) {                       /* quiet: the tester finds one chip to look at */
-        hc_idle = 1.4f + 2.4f * rng_f(vis->rng);
+    if (hc_idle <= 0.0f) {                       /* quiet: the tester finds one chip to look at (PROBE: it never stops) */
+        hc_idle = lerpf(1.4f + 2.4f * rng_f(vis->rng), 0.3f + 0.3f * rng_f(vis->rng), sat(hs_st[HS_PROBE]));
         hc_bx = (int)(rng_s(vis->rng) * 4.5f); hc_by = (int)(rng_s(vis->rng) * 4.5f); hc_bt = 1.0f;
     }
     tw_ease(&hc_R, 62.0f + 36.0f * tune, 6.0f, dt);
@@ -796,17 +811,18 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
         hc_gl[i] = maxf(0.0f, hc_gl[i] - dt * fall);
         spring_z(&hc_hop[i], &hc_hopv[i], 0.0f, 17.0f, 0.28f, dt);
     }
-    hc_scan = fractf(hc_scan + dt * (0.1f + 0.35f * lev));
-    hc_sheen = fractf(hc_sheen + dt * (0.07f + 0.2f * lev));
+    hc_scan = fractf(hc_scan + dt * (0.1f + 0.35f * lev) * (1.0f + 4.0f * hs_st[HS_SCAN]));
+    hc_sheen = fractf(hc_sheen + dt * (0.07f + 0.2f * lev) * (1.0f + 0.6f * hs_st[HS_SHEEN]));
     hc_flash = maxf(0.0f, hc_flash - dt * 5.0f);
-    hc_bt = maxf(0.0f, hc_bt - dt * 0.9f);
-    R = hc_R + hc_kick;
-    c = 9.0f + 4.0f * (f32)(int)(bits * 4.99f);
+    hc_bt = maxf(0.0f, hc_bt - dt * (0.9f + 2.0f * hs_st[HS_PROBE]));
+    R = (hc_R + hc_kick) * hs_st[HS_RAD];
+    c = maxf(5.0f, 9.0f + 4.0f * (f32)(int)(bits * 4.99f) + (f32)(int)(hs_st[HS_CELL] + (hs_st[HS_CELL] < 0.0f ? -0.5f : 0.5f)));
 
     /* the wind city: wind across the whole picture, the fab along the bottom */
-    for (i = 0; i < 9; i++) {
-        f32 h = twh(700U + (uint32_t)i), y = 22.0f + twh(720U + (uint32_t)i) * 196.0f, x = 270.0f - fractf(h + t * (0.22f + 0.25f * h)) * 330.0f, len = 12.0f + 26.0f * h;
-        g_line(x, y, x + len, y - 1.5f * sin_turns(t * 0.2f + h), 1.0f, 0.2f);
+    hs_wt += dt * (1.0f + 1.2f * hs_st[HS_WIND]);
+    for (i = 0; i < 9 + (int)(10.0f * maxf(0.0f, hs_st[HS_WIND])); i++) {
+        f32 h = twh(700U + (uint32_t)i), y = 22.0f + twh(720U + (uint32_t)i) * 196.0f, x = 270.0f - fractf(h + hs_wt * (0.22f + 0.25f * h)) * 330.0f, len = (12.0f + 26.0f * h) * (1.0f + 0.4f * hs_st[HS_WIND]);
+        g_line(x, y, x + len, y - 1.5f * sin_turns(t * 0.2f + h), 1.0f, 0.2f * sat(1.0f + 0.5f * hs_st[HS_WIND]));
     }
     g_line(0.0f, 234.0f, 240.0f, 234.0f, 1.0f, 0.35f);
     g_line(14.0f, 234.0f, 14.0f, 214.0f, 1.0f, 0.4f); g_line(14.0f, 214.0f, 226.0f, 214.0f, 1.2f, 0.5f); g_line(226.0f, 214.0f, 226.0f, 234.0f, 1.0f, 0.4f);
@@ -825,7 +841,14 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
             g = hc_gl[d];
             u = ((f32)ix + (f32)iy) * c / (4.0f * R) + 0.5f;
             sv = sat(1.0f - absf(u - (hc_sheen * 1.6f - 0.3f)) * 6.0f) * 0.2f;
+            sv *= 1.0f + hs_st[HS_SHEEN];
             a = 0.07f + sv + 0.85f * g;
+            if (hs_st[HS_ETCH] > 0.02f) {        /* ETCH: rings of it going out from the middle */
+                f32 dd = sqrtfx(ex * ex + ey * ey) / R;
+                a += hs_st[HS_ETCH] * 0.55f * sat(1.0f - absf(dd - fractf(t * 0.35f)) * 7.0f);
+            }
+            if (hs_st[HS_DEFECT] > 0.02f && twh((uint32_t)(ix + 40) * 31U + (uint32_t)(iy + 40) * 17U + (uint32_t)(t * 1.5f) * 977U) < 0.13f * hs_st[HS_DEFECT])
+                a = maxf(a, 0.9f * (0.5f + 0.5f * sin_turns(t * 4.0f)));   /* DEFECT: bad dies light up and go */
             if (hc_bt > 0.0f && ix == hc_bx && iy == hc_by) a = maxf(a, hc_bt * (0.5f + 0.5f * sin_turns(t * 3.0f)));
             x = cx + (f32)ix * c - s * 0.5f; y = cy + (f32)iy * c - s * 0.5f + hc_hop[d] * (0.4f + 0.6f * g);
             g_mode(G_PAINT); g_rect(x, y, s, s, sat(a)); g_mode(G_MAX);
@@ -840,8 +863,8 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
     sy = cy - R + 2.0f * R * hc_scan;
     {
         f32 dy2 = sy - cy, hw = sqrtfx(maxf(0.0f, R * R - dy2 * dy2));
-        g_line(cx - hw, sy, cx + hw, sy, 1.0f, 0.25f + 0.7f * hc_flash);
-        g_glow(cx, sy, hw * 0.9f, 0.25f * hc_flash);
+        g_line(cx - hw, sy, cx + hw, sy, 1.0f + 1.0f * hs_st[HS_SCAN], minf(1.0f, 0.25f + 0.7f * hc_flash + 0.6f * hs_st[HS_SCAN]));
+        g_glow(cx, sy, hw * 0.9f, 0.25f * hc_flash + 0.2f * hs_st[HS_SCAN]);
     }
     for (i = 0; i < 3; i++)
         if (hc_ring[i] < 1.0f) {
@@ -852,7 +875,6 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
     g_line(cx, cy - R - 2.0f, cx, 20.0f + hc_arm * 2.0f, 2.0f, 0.4f);
     g_line(cx - 16.0f, 20.0f + hc_arm * 2.0f, cx + 16.0f, 20.0f + hc_arm * 2.0f, 2.0f, 0.5f);
     g_arc(cx, cy, R + 6.0f, 0.62f, 0.88f, 1.5f, 0.45f);
-    tw_hs_lead_run(vis);
 }
 
 /* =========================================================================================================
