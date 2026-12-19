@@ -1144,6 +1144,47 @@ static APART void build_palette(void)
 }
 
 /* ---- drawing ---------------------------------------------------------------------------- */
+/* 台灣之聲: TA1WAN at power-on. The 1 is a tower of stacked tiers (our own line drawing), built
+ * tier by tier while TA and WAN fade in; then the whole word fades and the first station comes up. */
+static f32 boot_t = 0.0f;
+#define BOOT_LEN 1.9f
+static APART void draw_boot(void)
+{
+    f32 t = boot_t, s = 50.0f, sw, wa, ww, tw, gap, k;
+    k = 206.0f / (g_text_w("TA", s) + g_text_w("WAN", s) + s * 0.82f);       /* the word fits the screen */
+    s *= k < 1.0f ? k : 1.0f;
+    sw = s * 0.11f;
+    wa = g_text_w("TA", s); ww = g_text_w("WAN", s); tw = s * 0.5f; gap = s * 0.16f;
+    f32 x = 120.0f - (wa + gap + tw + gap + ww) * 0.5f, y = 120.0f - s * 0.5f;
+    f32 a = smooth01(t / 0.5f) * (1.0f - smooth01((t - 1.45f) / 0.45f));
+    f32 cx = x + wa + gap + tw * 0.5f, top = y - s * 0.32f, bot = y + s;
+    f32 grow = smooth01((t - 0.1f) / 0.8f);
+    int i, nt = 8;
+    f32 th = (bot - top - s * 0.42f) / (f32)(nt + 1);
+    g_dim(a);
+    g_text(x, y, "TA", s, sw, 1.0f, 0);
+    g_text(x + wa + gap + tw + gap, y, "WAN", s, sw, 1.0f, 0);
+    g_line(cx - tw * 0.36f, bot, cx - tw * 0.24f, bot - th, sw * 0.6f, 1.0f);    /* the podium */
+    g_line(cx + tw * 0.36f, bot, cx + tw * 0.24f, bot - th, sw * 0.6f, 1.0f);
+    g_line(cx - tw * 0.40f, bot, cx + tw * 0.40f, bot, sw * 0.6f, 1.0f);
+    for (i = 0; i < nt; i++) {                   /* eight tiers, each flaring out at its top */
+        f32 on = sat(grow * (f32)(nt + 2) - (f32)i);
+        f32 y0 = bot - th * (f32)(i + 1), y1 = y0 - th;
+        if (on <= 0.0f) break;
+        g_dim(a * on);
+        g_line(cx - tw * 0.22f, y0, cx - tw * 0.34f, y1, sw * 0.5f, 1.0f);
+        g_line(cx + tw * 0.22f, y0, cx + tw * 0.34f, y1, sw * 0.5f, 1.0f);
+        g_line(cx - tw * 0.34f, y1, cx + tw * 0.34f, y1, sw * 0.45f, 1.0f);
+    }
+    {
+        f32 on = sat(grow * (f32)(nt + 2) - (f32)nt), ys = bot - th * (f32)(nt + 1);
+        g_dim(a * on);
+        g_line(cx, ys, cx, ys - s * 0.42f * on, sw * 0.45f, 1.0f);              /* the spire */
+        g_glow(cx, ys - s * 0.42f, 9.0f, 0.6f * on);
+    }
+    g_dim(1.0f);
+}
+
 static void draw_name(void)
 {
     const char *name = insts[st.inst]->name;
@@ -1496,7 +1537,11 @@ void ui_frame(uint32_t now_ms)
     g_mode(G_MAX);
     g_dim(1.0f);
     g_origin(0.0f, 0.0f);
-    if (page == PG_HOME) {
+    if (page == PG_HOME && boot_t < BOOT_LEN) {  /* 台灣之聲: the power-on title, then the station */
+        boot_t += dt;
+        name_t = 0.0f;
+        draw_boot();
+    } else if (page == PG_HOME) {
         /* the art sits back while the name is up, then comes forward */
         g_dim(name_t < 0.55f ? 0.3f : 0.3f + 0.7f * smooth01((name_t - 0.55f) / 0.4f));
         if (opt[OPT_ANIM])                       /* SETUP ANIM OFF: no picture, the name and the algorithm still */

@@ -376,7 +376,7 @@ static void c_shutdown(void)
 static int c_halted(void) { return 0; }
 
 static const core_t core = {
-    ABI, "h1", "h1", H1_RELEASE, H1_SOURCE_URL, "h1", "MIT", 0, FLASH_SIZE,
+    ABI, "ta1wan", "TA1WAN", H1_RELEASE, H1_SOURCE_URL, "h1", "MIT", 0, FLASH_SIZE,
     {"FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC", "OCT-", "OCT+"},
     0, 0, &panel, &KEYMAP[0][0],
     c_options, c_boot_options, c_init, c_tick, c_frame, c_idle, c_audio, c_midi_in, c_midi_out_take, c_dump,
