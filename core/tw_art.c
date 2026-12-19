@@ -1453,17 +1453,25 @@ static uint32_t kl_ser[NVOICE];
 static int kl_i;
 
 /* KEELUNG's eight sounds re-make the same rainy port: rain, fog, the kite, the ferry, the tide, the cranes, the lanterns */
-enum { KL_RAIN, KL_FOG, KL_KITE, KL_SHIP, KL_SSPD, KL_TIDE, KL_BOB, KL_RIP, KL_LSZ, KL_CRANE, KL_NS };
+enum { KL_RAIN, KL_FOG, KL_KITE, KL_SHIP, KL_SSPD, KL_TIDE, KL_BOB, KL_RIP, KL_LSZ, KL_CRANE, KL_NKITE, KL_LINE, KL_NIGHT, KL_NS };
 static const f32 KLS[8][KL_NS] = {
-    /*            rain  fog   kite  ship  sspd  tide   bob   rip   lsz   crane */
-    /* HARBOR  */ {1.0f, 0.0f, 0.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
-    /* FOGHORN */ {0.5f, 0.6f, 0.0f, 1.0f, 0.6f,   0.0f, 0.0f, 0.7f, 1.0f, 0.0f},
-    /* KITE    */ {0.3f, 0.0f, 1.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
-    /* RAIN    */ {2.8f, 0.1f, 0.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.9f, 0.9f, 0.0f},
-    /* CHANT   */ {0.4f, 0.0f, 0.0f, 0.0f, 1.0f,   4.0f, 0.0f, 0.8f, 1.45f, 0.0f},
-    /* BUOY    */ {0.8f, 0.0f, 0.0f, 0.0f, 1.0f,   0.0f, 5.0f, 1.5f, 1.0f, 0.0f},
-    /* HULL    */ {0.8f, 0.0f, 0.0f, 1.0f, 0.35f,-14.0f, 0.0f, 1.0f, 1.0f, 1.0f},
-    /* TIDE    */ {0.7f, 0.15f, 0.0f, 0.0f, 1.0f, 16.0f, 2.0f, 1.2f, 0.85f, 0.0f},
+    /*            rain  fog   kite  ship  sspd  tide   bob   rip   lsz   crane nkite line  night */
+    /* HARBOR: the rain port, as it mostly is */
+    /* HARBOR  */ {1.0f, 0.0f, 0.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* FOGHORN: the fog comes in off the sea and a ship feels its way out */
+    /* FOGHORN */ {0.4f, 0.8f, 0.0f, 1.0f, 0.5f,   0.0f, 0.0f, 0.7f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* KITE: the harbour's black kites, a whole flight of them turning */
+    /* KITE    */ {0.15f, 0.0f, 1.0f, 0.0f, 1.0f,   0.0f, 0.0f, 1.0f, 0.9f, 0.0f, 4.0f, 0.0f, 0.0f},
+    /* RAIN: a real downpour */
+    /* RAIN    */ {3.2f, 0.15f, 0.0f, 0.0f, 1.0f,   0.0f, 0.0f, 2.0f, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* CHANT: Ghost Festival, the lanterns go out to sea in one long line */
+    /* CHANT   */ {0.2f, 0.0f, 0.0f, 0.0f, 1.0f,   4.0f, 0.0f, 0.8f, 1.45f, 0.0f, 0.0f, 1.0f, 0.6f},
+    /* BUOY: a swell under everything */
+    /* BUOY    */ {0.8f, 0.0f, 0.0f, 0.0f, 1.0f,   0.0f, 6.0f, 1.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* HULL: the container port at work, the cranes lifting */
+    /* HULL    */ {0.6f, 0.0f, 0.0f, 1.0f, 0.35f,-14.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* TIDE: a clear night for once, stars, the sign shining in the water */
+    /* TIDE    */ {0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 10.0f, 1.0f, 0.8f, 0.85f, 0.0f, 0.0f, 0.0f, 1.0f},
 };
 static f32 kl_st[KL_NS];
 SMALL void tw_keelung_draw(const Vis *vis)
@@ -1497,13 +1505,17 @@ SMALL void tw_keelung_draw(const Vis *vis)
     if (kl_st[KL_SHIP] > 0.5f && kl_ship < 0.0f) kl_ship = 0.0f;           /* FOGHORN, HULL: there is always a ship in */
     wl = 106.0f - 18.0f * kl_tide - kl_st[KL_TIDE] + kl_st[KL_BOB] * sin_turns(t * 0.37f);
 
-    /* a black kite turning over the port */
-    {
-        f32 kk = kl_st[KL_KITE], a = t * (0.07f + 0.03f * kk), kx = 150.0f - 30.0f * kk + (44.0f + 34.0f * kk) * cos_turns(a), ky = 36.0f + 22.0f * kk + (12.0f + 26.0f * kk) * sin_turns(a), bank = sin_turns(a) * (3.0f + 4.0f * kk), dd = sin_turns(a) > 0.0f ? -1.0f : 1.0f, ks = 1.0f + 0.6f * kk;
+    if (kl_st[KL_NIGHT] > 0.02f) tw_stars(40, 7300U, 96.0f, t, 0.6f * kl_st[KL_NIGHT] * (1.0f - sat(kl_st[KL_RAIN])));
+    /* a black kite turning over the port; KITE: a whole flight of them */
+    { int kn, nk = 1 + (int)(kl_st[KL_NKITE] + 0.5f);
+      for (kn = 0; kn < nk; kn++) {
+        f32 kq = sat(kl_st[KL_NKITE] + 1.0f - (f32)kn), ko = (f32)kn * 0.23f, kr = 1.0f - 0.12f * (f32)kn;
+        if (kq < 0.05f) continue;
+        f32 kk = kl_st[KL_KITE], a = t * (0.07f + 0.03f * kk) * (1.0f + 0.15f * (f32)kn) + ko, kx = 150.0f - 30.0f * kk + (44.0f + 34.0f * kk) * kr * cos_turns(a), ky = 36.0f + 22.0f * kk - 6.0f * (f32)kn + (12.0f + 26.0f * kk) * kr * sin_turns(a), bank = sin_turns(a) * (3.0f + 4.0f * kk), dd = sin_turns(a) > 0.0f ? -1.0f : 1.0f, ks = (1.0f + 0.6f * kk) * (kn ? 0.7f : 1.0f) * kq;
         g_line(kx, ky, kx - 9.0f * ks, ky - 3.0f * ks + bank, 1.4f, 0.8f); g_line(kx - 9.0f * ks, ky - 3.0f * ks + bank, kx - 15.0f * ks, ky + bank * 1.5f, 1.2f, 0.8f);
         g_line(kx, ky, kx + 9.0f * ks, ky - 3.0f * ks - bank, 1.4f, 0.8f); g_line(kx + 9.0f * ks, ky - 3.0f * ks - bank, kx + 15.0f * ks, ky - bank * 1.5f, 1.2f, 0.8f);
         g_line(kx, ky, kx - dd * 1.0f * ks, ky + 4.0f * ks, 1.6f, 0.8f);
-    }
+    } }
     /* the hill with its sign, the cranes, the quay */
     tw_land(HILL, 8, 110.0f, 0.035f);
     g_poly(HILL, 8, 0, 1.2f, 0.5f);
@@ -1550,6 +1562,7 @@ SMALL void tw_keelung_draw(const Vis *vis)
         y = lerpf(l->y, wl + 10.0f, ease_out(u));
         s = lerpf(0.95f, 0.3f, ease_out(u)) * kl_st[KL_LSZ];
         x = lerpf(l->x, 120.0f + (l->x - 120.0f) * 0.45f, u) + 5.0f * s * sin_turns(t * 0.13f + l->ph);
+        x = lerpf(x, 120.0f + 8.0f * sin_turns(u * 1.5f + 0.2f), kl_st[KL_LINE] * smooth01(sat(u * 3.0f)));   /* CHANT: into one line */
         a = sat((1.0f - u) * 4.0f) * sat(0.5f + l->age * 4.0f + (hold ? 1.0f : 0.0f));
         sh = shiver * 2.2f * s * sin_turns(t * 6.0f + l->ph * 3.0f);
         hh = 10.0f * s * (1.0f + 1.0f * dread);
@@ -1582,6 +1595,11 @@ SMALL void tw_keelung_draw(const Vis *vis)
     }
     /* the sign on the hill goes on last: neither fog, rain nor tide may hide it */
     g_mode(G_PAINT); g_rect(15.0f, 68.0f, 62.0f, 12.0f, 0.035f); g_mode(G_MAX);
+    if (kl_st[KL_NIGHT] > 0.02f)   /* TIDE: the sign again, broken up in the water */
+        for (i = 0; i < 14; i++) {
+            f32 y = wl + 4.0f + (f32)i * 2.6f, w = 30.0f * (1.0f - (f32)i / 16.0f), x = 48.0f + 5.0f * sin_turns(t * 0.3f + (f32)i * 0.21f);
+            g_line(x - w, y, x + w * (0.6f + 0.4f * twh((uint32_t)(t * 3.0f) + (uint32_t)i)), y, 1.2f, 0.35f * kl_st[KL_NIGHT] * (1.0f - (f32)i / 15.0f));
+        }
     g_text(17.0f, 70.0f, "KEELUNG", 8.0f, 1.3f, 0.6f + 0.4f * kl_sign + 0.1f * sin_turns(t * 0.21f), 0);
     g_line(22.0f, 80.0f, 22.0f, 84.0f, 1.0f, 0.5f); g_line(70.0f, 80.0f, 70.0f, 84.0f, 1.0f, 0.5f);
 }
