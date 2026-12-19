@@ -768,19 +768,28 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
 static f32 al_sun, al_spin, al_cl, al_ring[4], al_idle, al_trx, al_grav;
 static uint32_t al_ser[NVOICE];
 static int al_ri, al_train;
+static f32 al_px[20], al_py[20], al_pv[20], al_pl[20], al_pt;
 
 /* ALISHAN's eight sounds re-make the same morning: where the sun is, how high the cloud sea, the wind, the trees */
-enum { AL_LIFT, AL_SIZE, AL_SUNA, AL_RAYS, AL_STARS, AL_CY, AL_CR, AL_CS, AL_SWAY, AL_RING, AL_GIANT, AL_TRAIN, AL_NS };
+enum { AL_LIFT, AL_SIZE, AL_SUNA, AL_RAYS, AL_STARS, AL_CY, AL_CR, AL_CS, AL_SWAY, AL_RING, AL_GIANT, AL_TRAIN, AL_SX, AL_FOG, AL_PETAL, AL_BAND, AL_TREEA, AL_NS };
 static const f32 ALS[8][AL_NS] = {
-    /*           lift   size  suna  rays  stars cloudy cloudr cspd  sway  ring  giant train */
-    /* MIST   */ {-0.05f, 1.0f, 0.45f, 0.35f, 0.3f, -40.0f, 1.25f, 0.5f, 1.0f, 1.0f, 0.0f, 0.0f},
-    /* CLOUD  */ { 0.0f,  1.0f, 1.0f,  1.0f,  1.0f, -14.0f, 1.15f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f},
-    /* TRAIN  */ { 0.05f, 1.0f, 1.0f,  1.0f,  0.8f,  12.0f, 0.9f,  1.3f, 1.0f, 1.0f, 0.0f, 1.0f},
-    /* LEAF   */ { 0.0f,  1.0f, 0.9f,  0.8f,  0.8f,   4.0f, 0.85f, 2.4f, 4.0f, 1.0f, 0.0f, 0.0f},
-    /* BELL   */ {-0.35f, 0.9f, 0.9f,  0.6f,  1.6f,   2.0f, 1.0f,  0.7f, 0.6f, 1.7f, 0.0f, 0.0f},
-    /* BIRDS  */ { 0.1f,  1.0f, 1.0f,  1.1f,  0.6f,  -4.0f, 0.5f,  1.9f, 1.5f, 1.0f, 0.0f, 0.0f},
-    /* SUNRISE*/ { 0.4f,  1.4f, 1.0f,  1.9f,  0.15f,  8.0f, 1.0f,  1.0f, 1.0f, 1.2f, 0.0f, 0.0f},
-    /* GIANT  */ { 0.1f,  0.9f, 0.9f,  0.9f,  0.7f,   8.0f, 1.0f,  0.8f, 0.5f, 1.0f, 1.0f, 0.0f},
+    /*           lift   size  suna  rays  stars cloudy cloudr cspd  sway  ring  giant train  sx    fog   petal band  treea */
+    /* MIST: the fog comes up the valley and swallows the forest; the sun is a pale coin */
+    /* MIST   */ { 0.15f, 0.8f, 0.3f, 0.0f, 0.0f, -70.0f, 1.45f, 0.35f, 0.6f, 0.6f, 0.0f, 0.0f, 150.0f, 1.0f, 0.0f, 0.0f, 0.55f},
+    /* CLOUDSEA: high above a flat white sea, the far ranges are islands */
+    /* CLOUD  */ { 0.35f, 0.85f,1.0f, 0.8f, 0.3f, -24.0f, 1.0f, 0.7f, 0.8f, 1.0f, 0.0f, 0.0f, 96.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* TRAIN: the little forest train keeps coming round the ridge, smoke and all */
+    /* TRAIN  */ { 0.15f, 1.0f, 1.0f, 0.9f, 0.4f, 18.0f, 0.85f, 1.3f, 1.0f, 1.0f, 0.0f, 1.0f, 170.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* LEAF: cherry season, the wind takes the petals across */
+    /* LEAF   */ { 0.25f, 0.9f, 0.9f, 0.6f, 0.2f, 14.0f, 0.8f, 2.0f, 3.5f, 1.0f, 0.0f, 0.0f, 186.0f, 0.0f, 1.0f, 0.0f, 1.0f},
+    /* BELL: Zhushan at four in the morning, stars over Yushan, a thin line of light waiting */
+    /* BELL   */ {-0.75f, 0.9f, 0.8f, 0.2f, 2.0f, 6.0f, 1.0f, 0.5f, 0.5f, 1.8f, 0.0f, 0.0f, 126.0f, 0.0f, 0.0f, 0.6f, 0.7f},
+    /* BIRDS: sunset, the sun drops to the west and the sky goes in bands */
+    /* BIRDS  */ {-0.05f, 1.25f,1.0f, 0.5f, 0.5f, 4.0f, 0.7f, 1.4f, 1.3f, 1.0f, 0.0f, 0.0f, 204.0f, 0.0f, 0.0f, 1.0f, 1.0f},
+    /* SUNRISE: it breaks right over Yushan's peak, rays everywhere */
+    /* SUNRISE*/ { 0.05f, 1.45f,1.0f, 2.0f, 0.1f, 8.0f, 1.0f, 1.0f, 1.0f, 1.3f, 0.0f, 0.0f, 126.0f, 0.0f, 0.0f, 0.35f, 1.0f},
+    /* GIANT: the old sacred tree stands over everything */
+    /* GIANT  */ { 0.3f, 0.7f, 0.8f, 0.7f, 0.6f, 10.0f, 1.0f, 0.8f, 0.5f, 1.0f, 1.0f, 0.0f, 176.0f, 0.0f, 0.0f, 0.0f, 1.0f},
 };
 static f32 al_st[AL_NS];
 static SMALL void al_cypress(f32 x, f32 top, f32 base, f32 lean, f32 a, f32 wide)
@@ -800,7 +809,7 @@ SMALL void tw_alishan_draw(const Vis *vis)
     static const f32 FAR[] = {-2, 152, 22, 140, 48, 148, 76, 128, 98, 140, 126, 116, 150, 136, 176, 128, 206, 146, 242, 134};
     static const f32 FG[] = {-2, 232, 50, 225, 110, 229, 170, 222, 242, 228};
     f32 dt = vis->dt, t = vis->t, sweep = vis->k[0], spin = vis->k[1], shim = vis->k[2], grav = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), sx = 126.0f, sy, r;
+    f32 lev = sat(vis->level * 3.0f), sx, sy, r;
     int i, row;
 
     if (vis->fresh) {
@@ -820,8 +829,11 @@ SMALL void tw_alishan_draw(const Vis *vis)
     tw_ease(&al_grav, grav, 3.0f, dt);
     al_spin += dt * (0.015f + 0.22f * spin + 0.12f * lev);
     al_cl += dt * (0.25f + 2.2f * spin + 0.8f * lev) * al_st[AL_CS];
+    sx = al_st[AL_SX];
     sy = 150.0f - 76.0f * smooth01(sat(al_sun + al_st[AL_LIFT])) + 22.0f * minf(0.0f, al_sun + al_st[AL_LIFT]); r = (12.0f + 11.0f * al_sun + 2.0f * lev) * al_st[AL_SIZE];
 
+    if (al_st[AL_BAND] > 0.02f)   /* dusk / before-dawn: the sky lies in long bands over the ranges */
+        for (i = 0; i < 18; i++) { f32 u = (f32)i / 18.0f; g_line(0.0f, 138.0f - (f32)i * 4.5f, 240.0f, 138.0f - (f32)i * 4.5f, 4.6f, al_st[AL_BAND] * 0.32f * (1.0f - u) * (1.0f - u)); }
     tw_stars(6 + (int)(shim * 44.0f), 4001U, 118.0f, t * (1.0f + 3.0f * shim), minf(1.0f, 0.6f * (1.0f - 0.5f * al_sun) * al_st[AL_STARS]));
     /* the sun: its own rays turning, a long one for every note held, a ring for every note struck */
     for (i = 0; i < 18; i++) {
@@ -879,9 +891,29 @@ SMALL void tw_alishan_draw(const Vis *vis)
     if (al_st[AL_TRAIN] > 0.5f && !al_train) { al_train = 1; al_trx = 262.0f; }   /* TRAIN: it keeps coming round */
     {   /* the red cypresses; GIANT: the old one on the left is the sacred tree, towering */
         f32 g = al_st[AL_GIANT], sw = al_st[AL_SWAY], gust = 1.0f + 0.6f * sin_turns(t * 0.37f);
-        al_cypress(lerpf(26.0f, 40.0f, g), lerpf(58.0f, 6.0f, g), 244.0f, (2.0f * sin_turns(t * 0.06f) + (sw - 1.0f) * 1.4f * gust) * lerpf(1.0f, 0.4f, g), 0.85f, lerpf(1.0f, 1.8f, g));
-        al_cypress(216.0f, lerpf(96.0f, 120.0f, g), 244.0f, -1.5f * sin_turns(t * 0.07f + 0.3f) + (sw - 1.0f) * 1.8f * gust, 0.8f, lerpf(1.0f, 0.8f, g));
+        f32 ta = al_st[AL_TREEA] * (1.0f - 0.35f * al_st[AL_FOG] * (0.5f + 0.5f * sin_turns(t * 0.05f)));
+        al_cypress(lerpf(26.0f, 40.0f, g), lerpf(58.0f, 6.0f, g), 244.0f, (2.0f * sin_turns(t * 0.06f) + (sw - 1.0f) * 1.4f * gust) * lerpf(1.0f, 0.4f, g), 0.85f * ta, lerpf(1.0f, 1.8f, g));
+        al_cypress(216.0f, lerpf(96.0f, 120.0f, g), 244.0f, -1.5f * sin_turns(t * 0.07f + 0.3f) + (sw - 1.0f) * 1.8f * gust, 0.8f * ta, lerpf(1.0f, 0.8f, g));
     }
+    if (al_st[AL_FOG] > 0.02f)   /* MIST: banks of fog drift across in front of everything */
+        for (row = 0; row < 3; row++) {
+            f32 y = 120.0f + (f32)row * 38.0f + 6.0f * sin_turns(t * 0.03f + (f32)row * 0.4f), x = -60.0f + fractf(t * (0.012f + 0.006f * (f32)row) + (f32)row * 0.33f) * 360.0f;
+            g_glow(x, y, 70.0f, 0.16f * al_st[AL_FOG]); g_glow(x - 120.0f, y + 10.0f, 60.0f, 0.12f * al_st[AL_FOG]);
+            g_arc(x, y + 8.0f, 40.0f, 0.55f, 0.95f, 1.0f, 0.18f * al_st[AL_FOG]);
+        }
+    al_pt += dt * al_st[AL_PETAL] * (7.0f + 8.0f * lev);   /* LEAF: cherry petals off the trees, carried by the wind */
+    while (al_pt >= 1.0f) {
+        al_pt -= 1.0f;
+        for (i = 0; i < 20; i++) if (al_pl[i] <= 0.0f) { al_px[i] = rng_f(vis->rng) < 0.5f ? 30.0f : 216.0f; al_py[i] = 80.0f + 120.0f * rng_f(vis->rng); al_pv[i] = 0.0f; al_pl[i] = 1.0f; break; }
+    }
+    for (i = 0; i < 20; i++)
+        if (al_pl[i] > 0.0f) {
+            al_pv[i] += (24.0f + 30.0f * al_st[AL_SWAY] - al_pv[i]) * minf(1.0f, dt * 1.5f);
+            al_px[i] += dt * al_pv[i]; al_py[i] += dt * (9.0f + 6.0f * sin_turns(t * 0.7f + (f32)i * 0.37f));
+            al_pl[i] -= dt * 0.12f;
+            if (al_px[i] > 250.0f) al_pl[i] = 0.0f;
+            { f32 a = t * 1.3f + (f32)i * 0.29f; g_line(al_px[i] - 2.0f * cos_turns(a), al_py[i] - 2.0f * sin_turns(a), al_px[i] + 2.0f * cos_turns(a), al_py[i] + 2.0f * sin_turns(a), 2.0f, 0.8f * sat(al_pl[i] * 3.0f)); }
+        }
 }
 
 /* =========================================================================================================
