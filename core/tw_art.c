@@ -56,7 +56,7 @@ static void tw_stars(int n, uint32_t seed, f32 ymax, f32 t, f32 a)
  *   K3 TWIST  the wind takes them           K4 WARP   the flames gutter
  * ========================================================================================================= */
 #define PXN 18
-typedef struct { f32 x, y, age, life, sz, ph, key; uint32_t ser; int8_t own, live; } PxL;
+typedef struct { f32 x, y, vx, vy, age, life, sz, ph, key; uint32_t ser; int8_t own, live; } PxL;
 static PxL pxl[PXN];
 static uint32_t px_ser[NVOICE];
 static int px_i;
@@ -67,7 +67,7 @@ static int px_spawn(f32 x, f32 y, f32 sz, f32 life, f32 ph)
     PxL *l = &pxl[px_i];
     int at = px_i;
     px_i = (px_i + 1) % PXN;
-    l->x = x; l->y = y; l->sz = sz; l->life = life; l->age = 0.0f; l->ph = ph; l->key = ph; l->own = -1; l->live = 1;
+    l->x = x; l->y = y; l->vx = 0.0f; l->vy = -8.0f; l->sz = sz; l->life = life; l->age = 0.0f; l->ph = ph; l->key = ph; l->own = -1; l->live = 1;
     return at;
 }
 static SMALL void px_lantern(f32 x, f32 y, f32 s, f32 a, f32 fl, f32 tilt)
@@ -260,15 +260,14 @@ static const PxStyle PXS[8] = {
     /* LANTERN */ {0.7f, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.6f, 0.0f, 0.8f},   /* the festival: a handful for every note, the street all lit */
     /* MIST    */ {1.0f, 0.55f, 6.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 1.0f, 0.2f},   /* the valley full of cloud, lanterns glowing through it */
 };
+static PxStyle px_cur;
 static PxStyle px_style(const Vis *vis)
-{
-    const f32 *a = &PXS[vis->algo & 7].size, *b = &PXS[vis->algo_prev & 7].size;
-    f32 mt = smooth01(vis->algo_t), *o;
-    PxStyle r;
+{   /* the sky drifts into the new arrangement over ~2 s, never snaps */
+    const f32 *a = &PXS[vis->algo & 7].size;
+    f32 *o = &px_cur.size, k = 1.0f - exp2fx(-vis->dt * 1.4f);
     int i;
-    o = &r.size;
-    for (i = 0; i < 11; i++) o[i] = lerpf(b[i], a[i], mt);
-    return r;
+    for (i = 0; i < 11; i++) o[i] = vis->fresh ? a[i] : o[i] + (a[i] - o[i]) * k;
+    return px_cur;
 }
 SMALL void tw_pingxi_draw(const Vis *vis)
 {
@@ -361,28 +360,39 @@ SMALL void tw_pingxi_draw(const Vis *vis)
         if (!hold) l->own = -1;
         l->age += hold ? dt * 0.25f : dt;
         hf = sat((204.0f - l->y) / 200.0f);
-        up = (hold ? 9.0f : 13.0f + 16.0f * smooth01(l->age * 0.6f)) * (0.55f + 0.45f * l->sz);
-        up *= st.speed;
-        l->y -= up * dt;
-        l->x += wind * hf * dt * (0.5f + 0.5f * l->sz);
-        if (st.ring > 0.01f) {  /* BOWL: once up, they join the ring and go round */
-            f32 an = t * 0.07f + l->key, tx = 120.0f + cos_turns(an) * 82.0f, ty = 92.0f + sin_turns(an) * 38.0f, k = minf(1.0f, dt * (0.6f + 2.0f * sat(l->age))) * st.ring;
-            l->x += (tx - l->x) * k; l->y += (ty - l->y) * k + up * dt * st.ring;
-            l->age -= dt * 0.6f * st.ring;
+        up = (hold ? 9.0f : 13.0f + 16.0f * smooth01(l->age * 0.6f)) * (0.55f + 0.45f * l->sz) * st.speed;
+        {   /* each lantern has its own weight: it wants a velocity and eases into it, so nothing jerks */
+            f32 wx = wind * hf * (0.5f + 0.5f * l->sz), wy = -up, pull = 0.0f, stay;
+            if (st.ring > 0.01f) {   /* BOWL: once up, they join a slow ring */
+                f32 an = t * 0.05f + l->key, tx = 120.0f + cos_turns(an) * 82.0f, ty = 92.0f + sin_turns(an) * 38.0f;
+                f32 g = st.ring * smooth01(l->age * 0.9f);
+                wx = lerpf(wx, (tx - l->x) * 1.5f - sin_turns(an) * 26.0f, g);
+                wy = lerpf(wy, (ty - l->y) * 1.5f + cos_turns(an) * 11.0f, g);
+                pull += g;
+            }
+            if (st.row > 0.01f) {    /* MUYU: they come to rest in a row, each over its own key */
+                f32 tx = 20.0f + 200.0f * l->key, ty = 64.0f + 5.0f * sin_turns(t * 0.35f + l->key * 3.0f);
+                f32 g = st.row * smooth01(l->age * 0.9f);
+                wx = lerpf(wx, (tx - l->x) * 1.4f, g);
+                wy = lerpf(wy, (ty - l->y) * 1.4f, g);
+                pull += g;
+            }
+            if (st.col > 0.01f)      /* RAIL: single file up over the line */
+                wx = lerpf(wx, (120.0f + 6.0f * sin_turns(l->y * 0.008f + l->ph) - l->x) * 0.9f, st.col);
+            stay = 1.0f - exp2fx(-dt * (1.6f + 0.5f * l->sz));
+            l->vx += (wx - l->vx) * stay;
+            l->vy += (wy - l->vy) * stay;
+            l->x += l->vx * dt;
+            l->y += l->vy * dt;
+            l->age -= dt * 0.75f * minf(1.0f, pull);   /* lanterns held in a figure burn a little longer */
         }
-        if (st.row > 0.01f) {   /* MUYU: they stop in a row, each over its own key */
-            f32 tx = 20.0f + 200.0f * l->key, ty = 64.0f + 5.0f * sin_turns(t * 0.5f + l->key * 3.0f), k = minf(1.0f, dt * (0.8f + 2.5f * sat(l->age))) * st.row;
-            l->x += (tx - l->x) * k; l->y += (ty - l->y) * k + up * dt * st.row;
-            l->age -= dt * 0.6f * st.row;
-        }
-        if (st.col > 0.01f) l->x += (120.0f + 5.0f * sin_turns(l->y * 0.01f + l->ph) - l->x) * minf(1.0f, dt * 3.0f) * st.col;   /* RAIL: single file over the line */
         if (l->y < -24.0f || l->age > l->life || l->x < -20.0f || l->x > 260.0f) { l->live = 0; continue; }
         sway = sin_turns(t * 0.21f + l->ph) * (2.0f + 7.0f * hf);
         s = l->sz * lerpf(1.0f, 0.5f, hf) * (0.7f + 0.75f * bloom);
         a = sat((l->life - l->age) * 0.6f) * sat(l->age * 4.0f + 0.3f) * lerpf(1.0f, 0.6f, hf) * (1.0f - 0.35f * st.mist);
         fl = 0.8f + 0.2f * sin_turns(t * 2.3f + l->ph * 7.0f) - warp * 0.7f * twh((uint32_t)(t * 13.0f) * 31U + (uint32_t)i * 977U);
         fl = maxf(0.08f, fl + (hold ? 0.25f : 0.0f));
-        px_lantern(l->x + sway + warp * 1.5f * rng_s(vis->rng), l->y, s, a, fl, cos_turns(t * 0.21f + l->ph) * 0.14f + wind * 0.008f);
+        px_lantern(l->x + sway + warp * 1.5f * rng_s(vis->rng), l->y, s, a, fl, cos_turns(t * 0.21f + l->ph) * 0.12f + l->vx * 0.006f);
         glowall += a * fl * l->sz;
     }
 
