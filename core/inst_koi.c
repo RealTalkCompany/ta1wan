@@ -738,27 +738,27 @@ static void frog_one(f32 cx, f32 by, f32 s, const Frog *f, f32 a, f32 t, int i)
 }
 
 /* SUN MOON's eight sounds re-make the same night on the lake: where the moon is, the water level, reeds, fireflies, the frogs */
-enum { SM_MX, SM_MY, SM_MR, SM_WATER, SM_FIRE, SM_REED, SM_STARS, SM_HALO, SM_CHORUS, SM_RIPW, SM_PAG, SM_ROW, SM_SUN, SM_RAIN, SM_NS };
+enum { SM_MX, SM_MY, SM_MR, SM_WATER, SM_FIRE, SM_REED, SM_STARS, SM_HALO, SM_CHORUS, SM_RIPW, SM_PAG, SM_ROW, SM_SUN, SM_RAIN, SM_GRID, SM_ARC, SM_BIG, SM_PAGB, SM_RING, SM_PYR, SM_NS };
 static const f32 SMS[8][SM_NS] = {
-    /*            mx      my     mr    water   fire  reed  stars halo  chorus ripw pag   row   sun   rain */
-    /* BAMBOO: a still night, the nine frogs on their heap, fireflies in the reeds */
-    /* BAMBOO */ {190.0f, 46.0f, 1.0f,  0.0f,  1.6f, 1.6f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* WOOD: first light, the sun coming up over the hills and mist lying on the lake */
-    /* WOOD   */ { 176.0f, 82.0f, 1.1f, 0.05f, 0.0f, 1.2f, 0.1f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f},
-    /* FROG: they climb down and line up along the water to sing */
-    /* FROG   */ {196.0f, 40.0f, 0.8f,  0.0f,  1.0f, 0.8f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f},
-    /* DROP: a dry year, the lake drops and the whole heap stands out of it */
-    /* DROP   */ {184.0f, 52.0f, 1.0f, -0.35f, 0.6f, 0.6f, 1.0f, 0.0f, 0.0f, 1.4f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* STONE: typhoon rain, the lake rises and only the top frogs keep their heads out */
-    /* STONE  */ {200.0f, 30.0f, 0.6f,  0.55f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* BELL: the moon over the pagoda, its lamps lit */
-    /* BELL   */ { 62.0f, 44.0f, 0.95f, 0.0f, 0.8f, 1.0f, 1.0f, 2.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f},
-    /* LAKE: high water, calm, the moon long in it */
-    /* LAKE   */ {150.0f, 64.0f, 1.0f,  0.25f, 0.8f, 0.8f, 0.8f, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-    /* MOON: a huge moon behind the heap */
-    /* MOON   */ {150.0f, 70.0f, 2.2f,  0.0f,  0.5f, 1.0f, 0.4f, 1.0f, 0.0f, 1.0f, 0.3f, 0.0f, 0.0f, 0.0f},
+    /*  mx      my     mr    water   fire  reed  stars halo  chorus ripw pag   row   sun   rain   grid arc  big  pagb ring pyr */
+    /* BAMBOO: the nine frogs on their heap, fireflies in the reeds */
+    {190.0f, 46.0f, 1.0f,  0.0f,  1.6f, 1.6f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,  0,0,0,0,0,0},
+    /* WOOD: they float out on the lake in three rows, a choir on the water */
+    {190.0f, 46.0f, 1.0f,  0.0f,  0.6f, 1.0f, 1.0f, 0.0f, 0.6f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,  1,0,0,0,0,0},
+    /* FROG: they line up along the water to sing */
+    {196.0f, 40.0f, 0.8f,  0.0f,  1.0f, 0.8f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f,  0,0,0,0,0,0},
+    /* DROP: one after another they leap clean over the moon */
+    {120.0f, 84.0f, 1.3f, -0.2f,  0.6f, 0.6f, 1.0f, 0.0f, 0.0f, 1.4f, 0.0f, 0.0f, 0.0f, 0.0f,  0,1,0,0,0,0},
+    /* STONE: one frog hops up close and fills the lake */
+    {196.0f, 36.0f, 0.7f,  0.0f,  0.6f, 1.0f, 0.8f, 0.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 0.0f,  0,0,1,0,0,0},
+    /* BELL: the pagoda comes across the lake, nine eaves, a frog on each */
+    {196.0f, 40.0f, 0.75f, 0.0f,  0.8f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f,  0,0,0,1,0,0},
+    /* LAKE: they sit in a ring round the moon like the hours of a clock */
+    {120.0f, 96.0f, 1.5f,  0.05f, 0.8f, 0.8f, 0.8f, 1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f,  0,0,0,0,1,0},
+    /* MOON: a squat pyramid of them in front of a huge moon */
+    {120.0f, 104.0f, 2.6f, 0.0f,  0.5f, 1.0f, 0.4f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,  0,0,0,0,0,1},
 };
-static f32 sm_st[SM_NS];
+static f32 sm_st[SM_NS], sm_pag[3];
 static SMALL void sunmoon_draw(const Vis *vis)
 {
     static const f32 RID[] = {-2, 150, 22, 138, 44, 131, 66, 140, 92, 128, 118, 134, 150, 121, 176, 129, 204, 118, 242, 132};
@@ -848,14 +848,20 @@ static SMALL void sunmoon_draw(const Vis *vis)
     /* the hills across the water, and the pagoda on one of them */
     g_poly(RID, 10, 0, 1.2f, 0.42f);
     g_poly(RID2, 7, 0, 1.0f, 0.22f);
-    for (j = 0; j < 5; j++) {
-        f32 w = 4.2f - (f32)j * 0.6f, yy = 126.0f - (f32)j * 5.0f;
-        g_line(44.0f - w - 1.5f, yy, 44.0f + w + 1.5f, yy, 1.0f, 0.6f);
-        g_line(44.0f - w, yy, 44.0f - w + 0.4f, yy - 5.0f, 1.0f, 0.45f);
-        g_line(44.0f + w, yy, 44.0f + w - 0.4f, yy - 5.0f, 1.0f, 0.45f);
+    {   /* BELL: the pagoda grows and walks out onto the water */
+        f32 P = sm_st[SM_PAGB], ps = 1.0f + 2.2f * P, px = 44.0f + 76.0f * P, pb = 126.0f + (wy - 128.0f) * P;
+        int n = P > 0.5f ? 9 : 5;
+        for (j = 0; j < n; j++) {
+            f32 w = (4.2f - 2.4f * (f32)j / (f32)(n - 1)) * ps, yy = pb - (f32)j * 5.0f * ps;
+            g_line(px - w - 1.5f * ps, yy, px + w + 1.5f * ps, yy, 1.0f + 0.3f * P, 0.6f);
+            g_line(px - w, yy, px - w + 0.4f * ps, yy - 5.0f * ps, 1.0f, 0.45f);
+            g_line(px + w, yy, px + w - 0.4f * ps, yy - 5.0f * ps, 1.0f, 0.45f);
+            if (P > 0.3f) { g_line(px - w - 1.5f * ps, yy, px - w - 3.0f * ps, yy - 2.0f * ps, 1.0f, 0.5f * P); g_line(px + w + 1.5f * ps, yy, px + w + 3.0f * ps, yy - 2.0f * ps, 1.0f, 0.5f * P); }
+        }
+        g_line(px, pb - (f32)n * 5.0f * ps, px, pb - (f32)n * 5.0f * ps - 6.0f * ps, 1.0f, 0.6f);
+        sm_pag[0] = px; sm_pag[1] = pb; sm_pag[2] = ps;
     }
-    g_line(44.0f, 101.0f, 44.0f, 95.0f, 1.0f, 0.6f);
-    if (sm_st[SM_PAG] > 0.02f) { g_glow(44.0f, 114.0f, 18.0f, 0.35f * sm_st[SM_PAG]); for (j = 0; j < 5; j++) g_disc(44.0f, 123.5f - (f32)j * 5.0f, 1.0f, 0.9f * sm_st[SM_PAG] * (0.6f + 0.4f * sin_turns(t * 0.5f + (f32)j * 0.2f))); }
+    if (sm_st[SM_PAG] > 0.02f) { g_glow(sm_pag[0], sm_pag[1] - 12.0f * sm_pag[2], 18.0f + 6.0f * sm_pag[2], 0.18f * sm_st[SM_PAG]); for (j = 0; j < (sm_st[SM_PAGB] > 0.5f ? 9 : 5); j++) g_disc(sm_pag[0], sm_pag[1] - 2.5f * sm_pag[2] - (f32)j * 5.0f * sm_pag[2], 1.0f + 0.2f * sm_pag[2], 0.9f * sm_st[SM_PAG] * (0.6f + 0.4f * sin_turns(t * 0.5f + (f32)j * 0.2f))); }
 
     /* the frogs, the top one first so every face is in front of the feet on its back */
     for (i = NFROG - 1; i >= 0; i--) {
@@ -863,9 +869,25 @@ static SMALL void sunmoon_draw(const Vis *vis)
         for (j = 0; j <= i; j++) lift += fg[j].z * (j == i ? 1.0f : 0.45f);   /* whoever calls shoves all those above it */
         under = sat((by[i] - 7.0f * sc[i] - wy) * (1.0f / (10.0f * sc[i])) + 0.5f);
         a = 1.0f - 0.66f * under;
-        {   /* FROG: off the heap and into a line along the water, low notes on the left */
-            f32 rw = sm_st[SM_ROW], rs = lerpf(sc[i], 0.8f, rw), rx = 22.0f + (f32)(NFROG - 1 - i) * 24.5f;
-            frog_one(lerpf(120.0f + ((i & 1) ? 3.4f : -3.4f) * sc[i], rx, rw), lerpf(by[i] + lift, wy - 2.0f + fg[i].z * 1.4f - 3.0f * (f32)((NFROG - 1 - i) & 1), rw), rs, &fg[i], lerpf(a, 1.0f, rw), t, i);
+        {   /* the nine are the pieces: heap, line, choir rows, a leap over the moon, one giant, the pagoda eaves, a clock ring, a pyramid */
+            f32 wr = sm_st[SM_ROW], wg = sm_st[SM_GRID], wa = sm_st[SM_ARC], wb = sm_st[SM_BIG], wp = sm_st[SM_PAGB], wn = sm_st[SM_RING], wq = sm_st[SM_PYR];
+            f32 sum = wr + wg + wa + wb + wp + wn + wq, w0 = maxf(0.0f, 1.0f - sum), k = sum > 1.0f ? 1.0f / sum : 1.0f;
+            f32 X = (120.0f + ((i & 1) ? 3.4f : -3.4f) * sc[i]) * w0, Y = (by[i] + lift) * w0, S = sc[i] * w0, A = a * w0;
+            int ii = NFROG - 1 - i;
+            wr *= k; wg *= k; wa *= k; wb *= k; wp *= k; wn *= k; wq *= k;
+            X += (22.0f + (f32)ii * 24.5f) * wr; Y += (wy - 2.0f + fg[i].z * 1.4f - 3.0f * (f32)(ii & 1)) * wr; S += 0.8f * wr; A += wr;
+            {   int r = i / 3, c = i % 3; f32 rr = (f32)(2 - r);
+                X += (120.0f + ((f32)c - 1.0f) * (52.0f + 18.0f * rr) + 8.0f * sin_turns(t * 0.05f + (f32)i * 0.3f)) * wg; Y += (150.0f + rr * 30.0f + fg[i].z + 2.0f * sin_turns(t * 0.2f + (f32)i * 0.17f)) * wg; S += (0.7f + 0.22f * rr) * wg; A += wg; }
+            {   f32 u = fractf(t * 0.06f + (f32)i / (f32)NFROG);
+                X += (-20.0f + 280.0f * u) * wa; Y += (wy - 6.0f - (wy - 26.0f) * 4.0f * u * (1.0f - u) + fg[i].z) * wa; S += 0.85f * wa; A += wa; }
+            X += 120.0f * wb; Y += (i == 4 ? 214.0f + fg[i].z * 2.0f : wy + 30.0f) * wb; S += (i == 4 ? 4.3f : 0.3f) * wb; A += (i == 4 ? 1.0f : 0.0f) * wb;
+            {   f32 w = (4.2f - 2.4f * (f32)i / 8.0f) * sm_pag[2];
+                X += (sm_pag[0] + ((i & 1) ? 1.0f : -1.0f) * (w + 6.0f)) * wp; Y += (sm_pag[1] - (f32)i * 5.0f * sm_pag[2] - 3.0f + fg[i].z) * wp; S += 0.62f * wp; A += wp; }
+            {   f32 an = (f32)ii / (f32)NFROG + 0.75f + t * 0.006f;
+                X += (sm_st[SM_MX] + cos_turns(an) * 66.0f) * wn; Y += (sm_st[SM_MY] + 6.0f + sin_turns(an) * 66.0f + fg[i].z) * wn; S += 0.62f * wn; A += wn; }
+            {   int row = i < 4 ? 0 : i < 7 ? 1 : 2, col = i < 4 ? i : i < 7 ? i - 4 : i - 7;
+                X += (120.0f + ((f32)col - 0.5f * (f32)(3 - row)) * 40.0f) * wq; Y += (216.0f - (f32)row * 32.0f + lift) * wq; S += 1.15f * wq; A += wq; }
+            if (S > 0.05f && A > 0.02f) frog_one(X, Y, S, &fg[i], A, t, i);
         }
         fr_call[i] = under;
     }
