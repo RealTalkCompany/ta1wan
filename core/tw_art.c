@@ -922,28 +922,28 @@ SMALL void tw_hsinchu_draw(const Vis *vis)
 static f32 al_sun, al_spin, al_cl, al_ring[4], al_idle, al_trx, al_grav;
 static uint32_t al_ser[NVOICE];
 static int al_ri, al_train;
-static f32 al_px[20], al_py[20], al_pv[20], al_pl[20], al_pt;
+static f32 al_px[20], al_py[20], al_pv[20], al_pl[20], al_pt, al_zu;
 
 /* ALISHAN's eight sounds re-make the same morning: where the sun is, how high the cloud sea, the wind, the trees */
-enum { AL_LIFT, AL_SIZE, AL_SUNA, AL_RAYS, AL_STARS, AL_CY, AL_CR, AL_CS, AL_SWAY, AL_RING, AL_GIANT, AL_TRAIN, AL_SX, AL_FOG, AL_PETAL, AL_BAND, AL_TREEA, AL_NS };
+enum { AL_LIFT, AL_SIZE, AL_SUNA, AL_RAYS, AL_STARS, AL_CY, AL_CR, AL_CS, AL_SWAY, AL_RING, AL_GIANT, AL_TRAIN, AL_SX, AL_FOG, AL_PETAL, AL_BAND, AL_TREEA, AL_ZIG, AL_FOREST, AL_SWIRL, AL_NS };
 static const f32 ALS[8][AL_NS] = {
-    /*           lift   size  suna  rays  stars cloudy cloudr cspd  sway  ring  giant train  sx    fog   petal band  treea */
+    /*           lift   size  suna  rays  stars cloudy cloudr cspd  sway  ring  giant train  sx    fog   petal band  treea zig   forest swirl */
     /* MIST: the fog comes up the valley and swallows the forest; the sun is a pale coin */
-    /* MIST   */ { 0.15f, 0.8f, 0.3f, 0.0f, 0.0f, -70.0f, 1.45f, 0.35f, 0.6f, 0.6f, 0.0f, 0.0f, 150.0f, 1.0f, 0.0f, 0.0f, 0.55f},
+    /* MIST   */ { 0.15f, 0.8f, 0.3f, 0.0f, 0.0f, -70.0f, 1.45f, 0.35f, 0.6f, 0.6f, 0.0f, 0.0f, 150.0f, 1.0f, 0.0f, 0.0f, 0.55f, 0.0f, 0.0f, 0.0f},
     /* CLOUDSEA: high above a flat white sea, the far ranges are islands */
-    /* CLOUD  */ { 0.35f, 0.85f,1.0f, 0.8f, 0.3f, -24.0f, 1.0f, 0.7f, 0.8f, 1.0f, 0.0f, 0.0f, 96.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* TRAIN: the little forest train keeps coming round the ridge, smoke and all */
-    /* TRAIN  */ { 0.15f, 1.0f, 1.0f, 0.9f, 0.4f, 18.0f, 0.85f, 1.3f, 1.0f, 1.0f, 0.0f, 1.0f, 170.0f, 0.0f, 0.0f, 0.0f, 1.0f},
-    /* LEAF: cherry season, the wind takes the petals across */
-    /* LEAF   */ { 0.25f, 0.9f, 0.9f, 0.6f, 0.2f, 14.0f, 0.8f, 2.0f, 3.5f, 1.0f, 0.0f, 0.0f, 186.0f, 0.0f, 1.0f, 0.0f, 1.0f},
-    /* BELL: Zhushan at four in the morning, stars over Yushan, a thin line of light waiting */
-    /* BELL   */ {-0.75f, 0.9f, 0.8f, 0.2f, 2.0f, 6.0f, 1.0f, 0.5f, 0.5f, 1.8f, 0.0f, 0.0f, 126.0f, 0.0f, 0.0f, 0.6f, 0.7f},
+    /* CLOUD  */ { 0.35f, 0.85f,1.0f, 0.8f, 0.3f, -24.0f, 1.0f, 0.7f, 0.8f, 1.0f, 0.0f, 0.0f, 96.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* TRAIN: the forest railway's famous zigzag: the little train climbs the switchbacks, forward, back, forward */
+    /* TRAIN  */ { 0.45f, 0.6f, 0.8f, 0.5f, 0.2f, 70.0f, 0.85f, 1.0f, 0.8f, 1.0f, 0.0f, 0.0f, 196.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+    /* LEAF: cherry season: the petals go round and round the sun in a great slow whirl */
+    /* LEAF   */ { 0.25f, 0.9f, 0.9f, 0.3f, 0.0f, 24.0f, 0.8f, 1.2f, 2.0f, 1.0f, 0.0f, 0.0f, 120.0f, 0.0f, 0.0f, 0.0f, 0.8f, 0.0f, 0.0f, 1.0f},
+    /* BELL: the forest: a whole row of the old red cypresses, tall and short, the sun low between them */
+    /* BELL   */ {-0.2f, 0.9f, 0.8f, 0.2f, 0.4f, 40.0f, 1.0f, 0.5f, 0.6f, 1.8f, 0.0f, 0.0f, 126.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},
     /* BIRDS: sunset, the sun drops to the west and the sky goes in bands */
-    /* BIRDS  */ {-0.05f, 1.25f,1.0f, 0.5f, 0.5f, 4.0f, 0.7f, 1.4f, 1.3f, 1.0f, 0.0f, 0.0f, 204.0f, 0.0f, 0.0f, 1.0f, 1.0f},
+    /* BIRDS  */ {-0.05f, 1.25f,1.0f, 0.5f, 0.5f, 4.0f, 0.7f, 1.4f, 1.3f, 1.0f, 0.0f, 0.0f, 204.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f},
     /* SUNRISE: it breaks right over Yushan's peak, rays everywhere */
-    /* SUNRISE*/ { 0.05f, 1.45f,1.0f, 2.0f, 0.1f, 8.0f, 1.0f, 1.0f, 1.0f, 1.3f, 0.0f, 0.0f, 126.0f, 0.0f, 0.0f, 0.35f, 1.0f},
+    /* SUNRISE*/ { 0.05f, 1.45f,1.0f, 2.0f, 0.1f, 8.0f, 1.0f, 1.0f, 1.0f, 1.3f, 0.0f, 0.0f, 126.0f, 0.0f, 0.0f, 0.35f, 1.0f, 0.0f, 0.0f, 0.0f},
     /* GIANT: the old sacred tree stands over everything */
-    /* GIANT  */ { 0.3f, 0.7f, 0.8f, 0.7f, 0.6f, 10.0f, 1.0f, 0.8f, 0.5f, 1.0f, 1.0f, 0.0f, 176.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* GIANT  */ { 0.3f, 0.7f, 0.8f, 0.7f, 0.6f, 10.0f, 1.0f, 0.8f, 0.5f, 1.0f, 1.0f, 0.0f, 176.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
 };
 static f32 al_st[AL_NS];
 static SMALL void al_cypress(f32 x, f32 top, f32 base, f32 lean, f32 a, f32 wide)
@@ -1020,6 +1020,7 @@ SMALL void tw_alishan_draw(const Vis *vis)
         }
     }
     /* our side: the ridge, the railway along it, the red cypresses either side */
+    g_dim(1.0f - 0.85f * al_st[AL_ZIG]);
     tw_land(FG, 5, 240.0f, 0.02f);
     g_poly(FG, 5, 0, 1.4f, 0.6f);
     for (i = 0; i < 16; i++) { f32 x = 4.0f + (f32)i * 15.5f, y = tw_ridge(FG, 5, x); g_line(x, y - 1.0f, x, y - 3.5f, 1.0f, 0.4f); }
@@ -1042,13 +1043,59 @@ SMALL void tw_alishan_draw(const Vis *vis)
             } else { g_disc(x + 5.0f, y - 4.0f, 1.0f, 0.9f); g_disc(x + 11.0f, y - 4.0f, 1.0f, 0.9f); }
         }
     }
-    if (al_st[AL_TRAIN] > 0.5f && !al_train) { al_train = 1; al_trx = 262.0f; }   /* TRAIN: it keeps coming round */
     {   /* the red cypresses; GIANT: the old one on the left is the sacred tree, towering */
         f32 g = al_st[AL_GIANT], sw = al_st[AL_SWAY], gust = 1.0f + 0.6f * sin_turns(t * 0.37f);
         f32 ta = al_st[AL_TREEA] * (1.0f - 0.35f * al_st[AL_FOG] * (0.5f + 0.5f * sin_turns(t * 0.05f)));
         al_cypress(lerpf(26.0f, 40.0f, g), lerpf(58.0f, 6.0f, g), 244.0f, (2.0f * sin_turns(t * 0.06f) + (sw - 1.0f) * 1.4f * gust) * lerpf(1.0f, 0.4f, g), 0.85f * ta, lerpf(1.0f, 1.8f, g));
         al_cypress(216.0f, lerpf(96.0f, 120.0f, g), 244.0f, -1.5f * sin_turns(t * 0.07f + 0.3f) + (sw - 1.0f) * 1.8f * gust, 0.8f * ta, lerpf(1.0f, 0.8f, g));
     }
+    g_dim(1.0f);
+    if (al_st[AL_FOREST] > 0.02f) {     /* BELL: a whole row of the old cypresses, tall and short */
+        f32 fq = al_st[AL_FOREST];
+        for (i = 0; i < 8; i++) {
+            f32 h = twh(4300U + (uint32_t)i), x = 14.0f + (f32)i * 30.0f + 6.0f * h, top = 34.0f + 90.0f * twh(4310U + (uint32_t)i) * (i == 3 || i == 4 ? 0.0f : 1.0f) + (i == 3 || i == 4 ? 70.0f : 0.0f);
+            al_cypress(x, top, 244.0f, 1.5f * sin_turns(t * (0.05f + 0.02f * h) + h * 3.0f) * al_st[AL_SWAY], 0.75f * fq * (0.7f + 0.3f * h), 0.75f + 0.4f * h);
+        }
+    }
+    if (al_st[AL_ZIG] > 0.02f) {         /* TRAIN: the zigzag: four legs up the mountainside, the train reversing at each end */
+        static const f32 ZZ[] = {-10.0f, 228.0f, 206.0f, 200.0f, 30.0f, 168.0f, 214.0f, 136.0f, 46.0f, 106.0f, 250.0f, 84.0f};
+        f32 zq = al_st[AL_ZIG], L[6], tot = 0.0f, pos;
+        int k, c;
+        for (k = 0; k < 5; k++) { f32 dx = ZZ[k * 2 + 2] - ZZ[k * 2], dy = ZZ[k * 2 + 3] - ZZ[k * 2 + 1]; L[k] = sqrtfx(dx * dx + dy * dy); tot += L[k]; }
+        for (k = 0; k < 5; k++) {
+            f32 x0 = ZZ[k * 2], y0 = ZZ[k * 2 + 1], x1 = ZZ[k * 2 + 2], y1 = ZZ[k * 2 + 3], nx = -(y1 - y0) / L[k], ny = (x1 - x0) / L[k];
+            int m, nt = (int)(L[k] / 9.0f);
+            g_line(x0 - nx * 2.5f, y0 - ny * 2.5f, x1 - nx * 2.5f, y1 - ny * 2.5f, 1.0f, 0.7f * zq); g_line(x0 + nx * 2.5f, y0 + ny * 2.5f, x1 + nx * 2.5f, y1 + ny * 2.5f, 1.0f, 0.7f * zq);
+            for (m = 0; m < nt; m++) { f32 u = ((f32)m + 0.5f) / (f32)nt, x = lerpf(x0, x1, u), y = lerpf(y0, y1, u); g_line(x - nx * 4.0f, y - ny * 4.0f, x + nx * 4.0f, y + ny * 4.0f, 1.0f, 0.3f * zq); }
+        }
+        al_zu += dt * (14.0f + 22.0f * lev);
+        pos = fractf(al_zu / (tot + 60.0f)) * (tot + 60.0f) - 30.0f;
+        for (c = 0; c < 3; c++) {                /* three little cars, pushed up the hill, the engine always at the bottom */
+            f32 p = pos - (f32)c * 18.0f, x, y, dx, dy;
+            for (k = 0; k < 4 && p > L[k]; k++) p -= L[k];
+            p = clampf(p, 0.0f, L[k]);
+            dx = (ZZ[k * 2 + 2] - ZZ[k * 2]) / L[k]; dy = (ZZ[k * 2 + 3] - ZZ[k * 2 + 1]) / L[k];
+            x = ZZ[k * 2] + dx * p; y = ZZ[k * 2 + 1] + dy * p;
+            {
+                f32 nx = dy, ny = -dx, q[8];
+                if (ny > 0.0f) { nx = -nx; ny = -ny; }
+                q[0] = x - dx * 8.0f; q[1] = y - dy * 8.0f; q[2] = x + dx * 8.0f; q[3] = y + dy * 8.0f; q[4] = q[2] + nx * 10.0f; q[5] = q[3] + ny * 10.0f; q[6] = q[0] + nx * 10.0f; q[7] = q[1] + ny * 10.0f;
+                g_mode(G_PAINT); g_fill(q, 4, (c == 2 ? 0.7f : 0.3f) * zq); g_mode(G_MAX); g_poly(q, 4, 1, 1.2f, 0.95f * zq);
+                g_disc(x - dx * 4.5f, y - dy * 4.5f, 2.0f, zq); g_disc(x + dx * 4.5f, y + dy * 4.5f, 2.0f, zq);
+                if (c == 2) {                    /* the engine's stack, and its smoke going straight up */
+                    f32 p2;
+                    g_line(x + nx * 10.0f, y + ny * 10.0f, x + nx * 15.0f, y + ny * 15.0f, 2.2f, zq);
+                    for (p2 = 0.0f; p2 < 3.0f; p2 += 1.0f) { f32 u = fractf(t * 0.9f + p2 / 3.0f); g_ring(x + nx * 15.0f + 4.0f * u, y + ny * 15.0f - 18.0f * u, 2.0f + 5.0f * u, 1.0f, 0.7f * (1.0f - u) * zq); }
+                } else { g_disc(x + nx * 5.0f - dx * 3.0f, y + ny * 5.0f - dy * 3.0f, 1.0f, zq); g_disc(x + nx * 5.0f + dx * 3.0f, y + ny * 5.0f + dy * 3.0f, 1.0f, zq); }
+            }
+        }
+    }
+    if (al_st[AL_SWIRL] > 0.02f)          /* LEAF: cherry petals whirling round the sun */
+        for (i = 0; i < 64; i++) {
+            f32 h = twh(4400U + (uint32_t)i), u = fractf(h + t * (0.025f + 0.02f * lev)), a = h * 3.0f + u * 1.6f + t * 0.03f, rr = r + 8.0f + 120.0f * u;
+            f32 x = sx + cos_turns(a) * rr, y = sy + sin_turns(a) * rr * 0.75f, sp = t * 1.3f + (f32)i * 0.29f, q = al_st[AL_SWIRL] * sat(u * 6.0f) * sat((1.0f - u) * 3.0f);
+            g_line(x - 2.2f * cos_turns(sp), y - 2.2f * sin_turns(sp), x + 2.2f * cos_turns(sp), y + 2.2f * sin_turns(sp), 2.2f, 0.85f * q);
+        }
     if (al_st[AL_FOG] > 0.02f)   /* MIST: banks of fog drift across in front of everything */
         for (row = 0; row < 3; row++) {
             f32 y = 120.0f + (f32)row * 38.0f + 6.0f * sin_turns(t * 0.03f + (f32)row * 0.4f), x = -60.0f + fractf(t * (0.012f + 0.006f * (f32)row) + (f32)row * 0.33f) * 360.0f;
