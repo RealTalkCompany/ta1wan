@@ -647,7 +647,7 @@ static SMALL void haunt_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_haunt = {
     "KEELUNG",
-    {164, 202, 238},
+    {140, 175, 205},
     {"FOG", "DREAD", "SHIVER", "DEPTH"},
     {"HARBOR", "FOGHORN", "KITE", "RAIN", "CHANT", "BUOY", "HULL", "TIDE"},
     {{35, 30, 20, 30}, 0, {64, 60, 85, 80}, {5, 12, 22, 2}, {34, 6, 78, 42}, {0, 3, 1, 60}, {0, 0, 0}},

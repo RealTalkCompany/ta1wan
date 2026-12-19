@@ -886,7 +886,7 @@ static SMALL void mazu_draw(const Vis *vis)
 
 const InstDef inst_plunk = {
     "MAZU",
-    {255, 128, 178},
+    {255, 120, 180},
     {"TUNE", "DECAY", "WIND", "STORM"},
     {"TEMPLE", "FAR", "DRY", "BIGDRUM", "CYMBALS", "FIRE", "ELECTRO", "NIGHT"},
     {{50, 50, 20, 15}, 0, {0, 50, 100, 80}, {0, 55, 0, 0}, {0, 3, 18, 50}, {0, 3, 1, 60}, {0, 0, 0}},

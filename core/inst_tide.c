@@ -490,7 +490,7 @@ static void tide_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_tide = {
     "LIUQIU",
-    {64, 214, 255},
+    {60, 145, 255},
     {"GLOW", "HALO", "DRIFT", "SURGE"},
     {"LAGOON", "CORAL", "CURRENT", "TURTLE", "SURF", "SPRAY", "BUBBLE", "TRENCH"},
     {{55, 25, 35, 30}, 0, {55, 60, 80, 62}, {0, 55, 0, 0}, {20, 4, 45, 50}, {0, 3, 1, 60}, {0, 0, 0}},

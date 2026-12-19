@@ -608,7 +608,7 @@ static SMALL void cozy_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_cozy = {
     "JIUFEN",
-    {255, 92, 76},
+    {255, 55, 55},
     {"DUST", "WOW", "MUFFLE", "SWAY"},
     {"TEAHOUSE", "RADIO", "RAIN", "GRAMO", "LANTERN", "FOG", "MUSICBOX", "OLDTOWN"},
     {{35, 30, 35, 25}, 0, {0, 60, 100, 50}, {0, 55, 0, 0}, {8, 4, 30, 42}, {0, 3, 1, 60}, {0, 0, 0}},

@@ -356,7 +356,7 @@ static SMALL void ink_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_ink = {
     "GREEN ISL",
-    {84, 232, 190},
+    {40, 235, 50},
     {"SLIDE", "SHAKE", "PRESS", "DRY"},
     {"WHISTLE", "XIAO", "DIZI", "ERHU", "SUONA", "CONCH", "FOGHORN", "RADIO"},
     {{35, 30, 50, 10}, 0, {12, 50, 85, 40}, {0, 55, 0, 0}, {22, 4, 30, 55}, {0, 3, 1, 60}, {0, 0, 0}},

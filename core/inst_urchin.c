@@ -335,7 +335,7 @@ static SMALL void urchin_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_urchin = {
     "TAITUNG",
-    {250, 208, 88},
+    {0, 230, 165},
     {"RATIO", "DEPTH", "FUZZ", "TAIL"},
     {"HO", "AH", "HEY", "HUM", "CHOIR", "FLUTE", "BAMBOO", "SHOUT"},
     {{20, 45, 8, 45}, 0, {0, 40, 60, 30}, {0, 55, 0, 0}, {18, 3, 20, 50}, {0, 3, 1, 60}, {0, 0, 0}},

@@ -593,7 +593,7 @@ static SMALL void bonk_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_bonk = {
     "REAL TALK",
-    {226, 172, 69},
+    {235, 235, 240},
     {"TUNE", "DECAY", "PUNCH", "DIRT"},
     {"BOOMBAP", "DUSTY", "DIGGA", "HAZE", "VINYL", "TAPE", "CRATE", "BAP"},
     {{50, 50, 45, 5}, 0, {0, 50, 100, 75}, {0, 55, 0, 0}, {0, 3, 12, 50}, {0, 3, 1, 60}, {0, 0, 0}},

@@ -580,7 +580,7 @@ static SMALL void orbit_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_orbit = {
     "ALISHAN",
-    {255, 172, 72},
+    {255, 160, 120},
     {"SWEEP", "SPIN", "SHIMMER", "GRAVITY"},
     {"MIST", "CLOUDSEA", "TRAIN", "LEAF", "DAWNBELL", "BIRDS", "SUNRISE", "GIANT"},
     {{55, 30, 35, 15}, 0, {34, 60, 85, 72}, {0, 55, 0, 0}, {30, 5, 66, 52}, {0, 3, 1, 60}, {0, 0, 0}},

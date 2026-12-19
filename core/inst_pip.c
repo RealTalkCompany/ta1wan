@@ -457,7 +457,7 @@ static SMALL void pip_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_pip = {
     "TRUCK",
-    {255, 214, 40},
+    {240, 240, 40},
     {"SHAPE", "WOBBLE", "ZAP", "CRUNCH"},
     {"TRUCK", "BEEPER", "BAPU", "RINGTONE", "DOORBELL", "GAMEBOY", "SCOOTER", "CROSSWALK"},
     {{35, 20, 50, 0}, 0, {0, 30, 70, 22}, {0, 55, 0, 0}, {22, 3, 12, 50}, {0, 3, 1, 60}, {0, 0, 0}},

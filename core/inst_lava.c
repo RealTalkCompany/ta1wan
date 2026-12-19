@@ -313,7 +313,7 @@ static void lava_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_lava = {
     "TAICHUNG",
-    {222, 220, 204},
+    {205, 170, 255},
     {"FOLD", "HEAT", "LEAN", "SUB"},
     {"TETRAPOD", "CRAB", "TURBINE", "SEAWIND", "SUNSET", "MUD", "GRAVEL", "WAVE", "HOOVER"},
     {{35, 50, 0, 30}, 0, {0, 55, 80, 30}, {0, 55, 0, 0}, {0, 3, 10, 50}, {0, 3, 1, 60}, {0, 0, 0}},

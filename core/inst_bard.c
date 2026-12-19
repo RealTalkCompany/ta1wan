@@ -842,7 +842,7 @@ static SMALL void bard_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_bard = {
     "YILAN",
-    {184, 236, 92},
+    {175, 235, 40},
     {"DRONE", "COURSE", "BITE", "AGE"},
     {"YUEQIN", "YANGQIN", "SANXIAN", "DAGUANG", "KEXIAN", "SUONA", "DIZI", "XIAO"},
     {{30, 35, 50, 10}, 0, {2, 55, 100, 46}, {0, 55, 0, 0}, {10, 4, 34, 50}, {0, 3, 1, 60}, {0, 0, 0}},

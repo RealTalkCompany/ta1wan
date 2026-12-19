@@ -539,7 +539,7 @@ static SMALL void turbo_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_turbo = {
     "KAOHSIUNG",
-    {112, 150, 255},
+    {70, 95, 255},
     {"CHORUS", "TAPE", "GLARE", "DRIVE"},
     {"PORT", "PIER", "LIGHTRAIL", "FERRY", "NEON", "KARAOKE", "NIGHTMKT", "LOVERIVER"},
     {{45, 20, 55, 25}, 0, {4, 58, 70, 52}, {0, 55, 0, 0}, {24, 4, 40, 55}, {0, 3, 1, 60}, {0, 0, 0}},

@@ -290,7 +290,7 @@ static void knot_draw(const Vis *vis)
 #include "tw_art.h"
 const InstDef inst_knot = {
     "PINGXI",
-    {255, 150, 60},
+    {255, 185, 30},
     {"BLOOM", "RING", "TWIST", "WARP"},
     {"CHIME", "TEMPLE", "BOWL", "MUYU", "GONG", "RAIL", "LANTERN", "MIST"},
     {{35, 60, 12, 0}, 0, {0, 60, 100, 78}, {0, 55, 0, 0}, {12, 4, 38, 50}, {0, 3, 1, 60}, {0, 0, 0}},
