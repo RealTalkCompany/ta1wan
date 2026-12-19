@@ -624,7 +624,8 @@ void h1_master(int level)
     int d, was = master_raw, from;
     level = iclamp(level, 0, 1000);
     master_raw = level;
-    if (vol_seen < 0) {                          /* the first reading: where it stands, nothing to show */
+    if (vol_seen < 0 || boot_t < BOOT_LEN) {     /* the first reading, and the knob's settling while the
+                                                    * power-on title plays: where it stands, nothing to show */
         vol_seen = level;
         return;
     }
@@ -1645,7 +1646,10 @@ void ui_frame(uint32_t now_ms)
     }
     if (layview_on())
         draw_layview();
-    draw_volume(dt);
+    if (boot_t < BOOT_LEN)                       /* 台灣之聲: nothing over the power-on title */
+        ring_t = 9.0f;
+    else
+        draw_volume(dt);
     vis.fresh = 0;
     vis.enter += dt;
 }
