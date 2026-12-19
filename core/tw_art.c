@@ -3528,6 +3528,20 @@ static SMALL void tp_lead(int algo, f32 a, const Vis *vis, f32 hit)
     g_dim(1.0f);
 }
 
+/* REAL TALK's eight kits re-make the same skyline: where our seal hangs and how big, how the tiers stack, haze, city lights, wear */
+enum { TP_SX, TP_SY, TP_SR, TP_SCALE, TP_STACK, TP_CLOUD, TP_CITY, TP_DIRT, TP_WOW, TP_STARS, TP_NS };
+static const f32 TPS[8][TP_NS] = {
+    /*            sx      sy     sr    scale stack cloud city  dirt  wow   stars */
+    /* BOOMBAP */ {192.0f, 56.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* DUSTY   */ {186.0f, 62.0f, 0.9f, 1.0f, 1.0f, 0.0f, 0.0f, 0.45f, 0.0f, 0.5f},
+    /* DIGGA   */ {104.0f, 98.0f, 2.3f, 1.0f, 1.0f, 0.0f, 0.2f, 0.0f, 0.0f, 1.3f},
+    /* HAZE    */ {196.0f, 74.0f, 0.85f, 1.08f, 1.0f, 4.0f, 0.0f, 0.05f, 0.0f, 0.3f},
+    /* VINYL   */ {178.0f, 70.0f, 1.45f, 0.96f, 1.0f, 0.0f, 0.4f, 0.2f, 0.0f, 0.8f},
+    /* TAPE    */ {190.0f, 58.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.15f, 1.0f, 0.8f},
+    /* CRATE   */ {204.0f, 44.0f, 0.7f, 0.95f, 0.9f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
+    /* BAP     */ {192.0f, 52.0f, 0.9f, 0.86f, 1.38f, 0.0f, 0.3f, 0.0f, 0.0f, 1.2f},
+};
+static f32 tp_st[TP_NS];
 SMALL void tw_realtalk_draw(const Vis *vis)
 {
     static const int8_t TIER[12] = {-1, 0, 1, 2, 3, 4, 5, 6, 7, -1, -1, -1};     /* which tier a drum is: rim .. shaker */
@@ -3542,8 +3556,12 @@ SMALL void tw_realtalk_draw(const Vis *vis)
         for (i = 0; i < NVOICE; i++) tp_ser[i] = vis->v[i].serial;
         tp_bob = tp_bobv = 0.0f; tp_idle = 0.8f; tp_look = tp_lookv = 0.0f; tp_blink = 0.0f; tp_zap = 0.0f; tp_S = 0.8f + 0.35f * (1.0f - tune); tp_ring = 9.0f;
     }
+    tw_style(tp_st, TPS[vis->algo & 7], TP_NS, vis);
     tw_ease(&tp_S, 0.78f + 0.36f * (1.0f - tune), 6.0f, dt);
-    S = tp_S;
+    S = tp_S * tp_st[TP_SCALE];
+    ex = tp_st[TP_SX]; ey = tp_st[TP_SY];
+    dirt = sat(dirt + tp_st[TP_DIRT]);
+    cx = 100.0f + tp_st[TP_WOW] * 5.0f * sin_turns(t * 0.37f);   /* TAPE: the whole print wows */
     for (i = 0; i < NVOICE; i++)
         if (vis->v[i].serial != tp_ser[i]) {
             tp_ser[i] = vis->v[i].serial;
@@ -3571,17 +3589,17 @@ SMALL void tw_realtalk_draw(const Vis *vis)
     tp_cl += dt * (0.01f + 0.03f * lev);
 
     /* our seal, where the moon would be: the ring, the pyramid, the eye that watches the tier that was hit */
-    g_glow(ex, ey, 44.0f, 0.14f + 0.2f * lev);
-    g_ring(ex, ey, 25.0f, 1.6f, 0.9f); g_ring(ex, ey, 21.5f, 1.0f, 0.4f);
     {
-        f32 p[6], op = 1.0f - sin_turns(sat(tp_blink) * 0.5f);
-        p[0] = ex; p[1] = ey - 17.0f; p[2] = ex + 15.5f; p[3] = ey + 10.0f; p[4] = ex - 15.5f; p[5] = ey + 10.0f;
+        f32 q = tp_st[TP_SR], p[6], op = 1.0f - sin_turns(sat(tp_blink) * 0.5f);
+        g_glow(ex, ey, 44.0f * q, 0.14f + 0.2f * lev);
+        g_ring(ex, ey, 25.0f * q, 1.6f, 0.9f); g_ring(ex, ey, 21.5f * q, 1.0f, 0.4f);
+        p[0] = ex; p[1] = ey - 17.0f * q; p[2] = ex + 15.5f * q; p[3] = ey + 10.0f * q; p[4] = ex - 15.5f * q; p[5] = ey + 10.0f * q;
         g_poly(p, 3, 1, 1.4f, 0.95f);
-        g_ellipse(ex, ey + 1.0f, 8.0f, 0.6f + 3.9f * op, 1.2f, 1.0f);
-        if (op > 0.3f) g_disc(ex + clampf(-tp_look * 0.3f, -3.0f, 3.0f) - 1.0f, ey + 1.0f + clampf(tp_look, -1.6f, 1.6f), 2.0f, 1.0f);
-        for (i = 0; i < 5; i++) { f32 a = -0.25f + ((f32)i - 2.0f) * 0.055f; g_line(ex + cos_turns(a) * 19.0f * 0.0f + ((f32)i - 2.0f) * 3.4f, ey - 20.0f, ex + ((f32)i - 2.0f) * 4.2f, ey - 23.5f, 0.9f, 0.5f); }
+        g_ellipse(ex, ey + 1.0f * q, 8.0f * q, (0.6f + 3.9f * op) * q, 1.2f, 1.0f);
+        if (op > 0.3f) g_disc(ex + (clampf(-tp_look * 0.3f, -3.0f, 3.0f) - 1.0f) * q, ey + (1.0f + clampf(tp_look, -1.6f, 1.6f)) * q, 2.0f * q, 1.0f);
+        for (i = 0; i < 5; i++) g_line(ex + ((f32)i - 2.0f) * 3.4f * q, ey - 20.0f * q, ex + ((f32)i - 2.0f) * 4.2f * q, ey - 23.5f * q, 0.9f, 0.5f);
     }
-    tw_stars(14, 12001U, 120.0f, t, 0.4f);
+    tw_stars(14, 12001U, 120.0f, t, minf(1.0f, 0.4f * tp_st[TP_STARS]));
     /* the hills behind, the city along the bottom */
     g_arc(30.0f, 250.0f, 90.0f, 0.55f, 0.95f, 1.0f, 0.25f); g_arc(200.0f, 262.0f, 84.0f, 0.55f, 0.95f, 1.0f, 0.25f);
     for (i = 0; i < 14; i++) {
@@ -3589,13 +3607,13 @@ SMALL void tw_realtalk_draw(const Vis *vis)
         if (x > cx - 30.0f && x < cx + 18.0f) continue;
         g_mode(G_PAINT); g_rect(x, G - h, w, h, 0.04f); g_mode(G_MAX);
         g_line(x, G, x, G - h, 1.0f, 0.4f); g_line(x, G - h, x + w, G - h, 1.0f, 0.4f); g_line(x + w, G - h, x + w, G, 1.0f, 0.4f);
-        for (k = 0; k < (int)(h / 7.0f); k++) g_disc(x + 3.5f + (f32)((i + k) & 1) * 5.0f, G - 4.0f - (f32)k * 7.0f, 0.8f, 0.3f + 0.5f * twh((uint32_t)(t * 0.3f) + (uint32_t)(i * 13 + k)));
+        for (k = 0; k < (int)(h / 7.0f); k++) g_disc(x + 3.5f + (f32)((i + k) & 1) * 5.0f, G - 4.0f - (f32)k * 7.0f, 0.8f, minf(1.0f, 0.3f + 0.5f * twh((uint32_t)(t * (0.3f + 2.5f * tp_st[TP_CITY])) + (uint32_t)(i * 13 + k)) + 0.2f * tp_st[TP_CITY]));
     }
     g_line(0.0f, G, 240.0f, G, 1.2f, 0.6f);
     if (tp_ring < 1.0f) { g_ellipse(cx, G + 2.0f, 24.0f + 110.0f * tp_ring, 3.0f + 9.0f * tp_ring, 1.3f, 0.8f * (1.0f - tp_ring)); tp_ring += dt * 1.8f; }
     /* a cloud or two going past the top of it */
-    for (i = 0; i < 2; i++) {
-        f32 x = -50.0f + fractf(tp_cl + (f32)i * 0.5f) * 340.0f, yy = G - (128.0f - (f32)i * 34.0f) * S;
+    for (i = 0; i < 2 + (int)(tp_st[TP_CLOUD] + 0.5f); i++) {   /* HAZE: a whole bank of it */
+        f32 x = -50.0f + fractf(tp_cl * (1.0f + 0.15f * (f32)(i & 3)) + (f32)i * 0.37f) * 340.0f, yy = G - (128.0f - (f32)(i % 4) * 30.0f) * S;
         g_arc(x, yy, 9.0f, 0.5f, 1.0f, 1.0f, 0.3f); g_arc(x + 13.0f, yy - 2.0f, 11.0f, 0.5f, 1.0f, 1.0f, 0.3f); g_arc(x + 27.0f, yy, 8.0f, 0.5f, 1.0f, 1.0f, 0.3f); g_line(x - 9.0f, yy, x + 35.0f, yy, 1.0f, 0.3f);
     }
     /* the tower */
@@ -3609,7 +3627,7 @@ SMALL void tw_realtalk_draw(const Vis *vis)
         g_rect(cx - 1.8f * S, y - 16.8f * S, 3.6f * S, 3.6f * S, 0.4f + 0.6f * tp_gl[9]);
         if (tp_gl[9] > 0.05f) g_glow(cx, y - 15.0f * S, 16.0f * S, 0.6f * tp_gl[9]);
         for (k = 0; k < 8; k++) {
-            f32 yb = y - (34.0f + (f32)k * 14.0f) * S + tp_bob * 0.08f * (f32)(k + 1), pop = maxf(-3.0f, tp_t[k]) * 0.6f, wb = (10.5f + pop * 0.5f) * S, wt = (15.0f + pop) * S, g = 0.0f, jx = j1 * rng_s(vis->rng);
+            f32 yb = y - (34.0f + (f32)k * 14.0f * tp_st[TP_STACK]) * S + tp_bob * 0.08f * (f32)(k + 1), pop = maxf(-3.0f, tp_t[k]) * 0.6f, wb = (10.5f + pop * 0.5f) * S, wt = (15.0f + pop) * S, g = 0.0f, jx = j1 * rng_s(vis->rng);
             for (i = 1; i < 9; i++) if (TIER[i] == k) g = tp_gl[i];
             p[0] = cx - wb + jx; p[1] = yb; p[2] = cx + wb + jx; p[3] = yb; p[4] = cx + wt + jx; p[5] = yb - 13.0f * S - pop * 0.3f; p[6] = cx - wt + jx; p[7] = yb - 13.0f * S - pop * 0.3f;
             g_mode(G_PAINT); g_fill(p, 4, 0.05f + 0.85f * g); g_mode(G_MAX);
@@ -3619,7 +3637,7 @@ SMALL void tw_realtalk_draw(const Vis *vis)
             if (g > 0.05f) g_glow(cx, yb - 6.5f * S, 30.0f * S, 0.35f * g);
         }
         {
-            f32 yt = y - 146.0f * S + tp_bob * 0.7f, tip;
+            f32 yt = y - (34.0f + 112.0f * tp_st[TP_STACK]) * S + tp_bob * 0.7f, tip;
             g_line(cx - 9.0f * S, yt, cx + 9.0f * S, yt, lw, 1.0f); g_line(cx - 9.0f * S, yt, cx - 7.0f * S, yt - 7.0f * S, lw, 1.0f); g_line(cx + 9.0f * S, yt, cx + 7.0f * S, yt - 7.0f * S, lw, 1.0f);
             g_line(cx - 7.0f * S, yt - 7.0f * S, cx + 7.0f * S, yt - 7.0f * S, lw, 1.0f); g_line(cx - 4.0f * S, yt - 7.0f * S, cx - 3.0f * S, yt - 13.0f * S, lw, 1.0f); g_line(cx + 4.0f * S, yt - 7.0f * S, cx + 3.0f * S, yt - 13.0f * S, lw, 1.0f);
             g_line(cx - 3.0f * S, yt - 13.0f * S, cx + 3.0f * S, yt - 13.0f * S, lw, 1.0f);
@@ -3643,11 +3661,6 @@ SMALL void tw_realtalk_draw(const Vis *vis)
     }
     /* DIRT: grain over the print */
     for (i = 0; i < (int)(dirt * 80.0f); i++) g_disc(rng_f(vis->rng) * 240.0f, rng_f(vis->rng) * 240.0f, 0.7f, 0.5f * rng_f(vis->rng));
-    {                                            /* what this sound brings: the last one goes as the new one comes */
-        f32 lead_mt = smooth01(vis->algo_t), lead_hit = tw_hit(vis, &tp_h);
-        if (lead_mt < 1.0f) tp_lead(vis->algo_prev, 1.0f - lead_mt, vis, lead_hit);
-        tp_lead(vis->algo, lead_mt, vis, lead_hit);
-    }
 }
 
 /* (HSINCHU's eight kits: what the fab is doing to the wafer, in the corner of the window) */
