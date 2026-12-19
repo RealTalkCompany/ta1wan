@@ -1769,17 +1769,25 @@ static f32 hg_amp[NVOICE], hg_idle, hg_on, hg_pk, hg_pkv, hg_damp, hg_pick;
 static uint32_t hg_ser[NVOICE];
 
 /* HENGCHUN's eight sounds re-make the same night: where the moon-lute sits and how big, the downslope wind, stars, onions, the gate */
-enum { HG_MX, HG_MY, HG_RR, HG_WIND, HG_STARS, HG_ONION, HG_GLOW, HG_GATE, HG_NS };
+enum { HG_MX, HG_MY, HG_RR, HG_WIND, HG_STARS, HG_ONION, HG_GLOW, HG_GATE, HG_ANG, HG_BEAM, HG_NS };
 static const f32 HGS[8][HG_NS] = {
-    /*           mx      my      rr     wind   stars onion glow   gate */
-    /* HARP   */ {100.0f, 108.0f, 1.0f,  0.0f,  1.0f, 0.0f, 0.0f,  0.0f},
-    /* NYLON  */ {104.0f, 104.0f, 0.9f, -0.3f,  1.4f, 0.0f, 0.2f,  0.2f},
-    /* TWELVE */ {100.0f, 108.0f, 1.0f,  0.3f,  1.0f, 1.0f, 0.0f,  0.0f},
-    /* SITAR  */ {100.0f, 110.0f, 0.95f, 1.0f,  0.6f, 0.4f, 0.0f,  0.0f},
-    /* BANJO  */ { 98.0f, 116.0f, 1.12f, 0.0f,  0.9f, 0.0f, 0.3f,  0.0f},
-    /* KOTO   */ { 92.0f, 100.0f, 0.92f,-0.2f,  1.2f, 0.0f, 0.0f,  1.0f},
-    /* BASS   */ { 96.0f, 124.0f, 1.25f, 0.2f,  0.8f, 0.0f, 0.5f,  0.3f},
-    /* BOW    */ {100.0f, 106.0f, 0.95f, 0.5f,  1.6f, 0.0f, -0.1f, 0.0f},
+    /*           mx      my      rr     wind   stars onion glow   gate  ang    beam */
+    /* HARP: the moon is the lute, hung over the old town */
+    /* HARP   */ {100.0f, 108.0f, 1.0f,  0.0f,  1.0f, 0.0f, 0.0f,  0.0f,  0.0f,  0.0f},
+    /* NYLON: a small high moon at the south end of the country, lots of stars */
+    /* NYLON  */ { 70.0f,  92.0f, 0.6f, -0.3f,  1.9f, 0.0f, 0.2f,  0.2f, -0.05f, 0.0f},
+    /* TWELVE: onion season, one after another rolling through town */
+    /* TWELVE */ {100.0f, 112.0f, 0.9f,  0.3f,  1.0f, 1.0f, 0.0f,  0.0f,  0.04f, 0.0f},
+    /* SITAR: the downslope wind, the whole lute leaning in it */
+    /* SITAR  */ {104.0f, 110.0f, 0.95f, 1.6f,  0.6f, 0.5f, 0.0f,  0.0f,  0.08f, 0.0f},
+    /* BANJO: spring festival night, lights sweeping the sky from behind the town */
+    /* BANJO  */ {110.0f,  98.0f, 0.85f, 0.2f,  0.6f, 0.0f, 0.6f,  0.2f, -0.02f, 1.0f},
+    /* KOTO: the lute stands straight up over the lit gate */
+    /* KOTO   */ {164.0f, 120.0f, 0.7f, -0.2f,  1.2f, 0.0f, 0.0f,  1.0f, -0.14f, 0.0f},
+    /* BASS: a huge moon just rising behind the gate */
+    /* BASS   */ { 96.0f, 176.0f, 1.5f,  0.2f,  0.8f, 0.0f, 0.5f,  0.3f,  0.03f, 0.0f},
+    /* BOW: it lies down along the horizon, the neck pointing out to sea */
+    /* BOW    */ { 62.0f, 120.0f, 0.9f,  0.5f,  1.6f, 0.0f, -0.1f, 0.0f,  0.1086f, 0.0f},
 };
 static f32 hg_st[HG_NS];
 SMALL void tw_hengchun_draw(const Vis *vis)
@@ -1791,8 +1799,9 @@ SMALL void tw_hengchun_draw(const Vis *vis)
 
     tw_style(hg_st, HGS[vis->algo & 7], HG_NS, vis);
     mx = hg_st[HG_MX]; my = hg_st[HG_MY]; R = 60.0f * hg_st[HG_RR];
+    ux = cos_turns(-0.1086f + hg_st[HG_ANG]); uy = sin_turns(-0.1086f + hg_st[HG_ANG]); nx = -uy; ny = ux;
     bx = mx - ux * 34.0f * hg_st[HG_RR]; by = my - uy * 34.0f * hg_st[HG_RR];
-    ex = mx + ux * 149.5f; ey = my + uy * 149.5f;   /* the neck always runs straight out of the body, wherever it sits */
+    ex = mx + ux * 149.5f * (0.3f + 0.7f * hg_st[HG_RR]); ey = my + uy * 149.5f * (0.3f + 0.7f * hg_st[HG_RR]);   /* the neck always runs straight out of the body, wherever it sits */
     wb = sat(buzz + hg_st[HG_WIND]);             /* the downslope wind: SITAR blows it hard, NYLON and KOTO calm it */
     gust = sin_turns(t * 0.07f) * 0.6f + sin_turns(t * 0.19f) * 0.4f + wb * 0.8f;
     if (hg_st[HG_ONION] > 0.5f && hg_on < 0.0f) hg_on = 0.0f;          /* TWELVE: one onion after another goes rolling through town */
@@ -1814,6 +1823,11 @@ SMALL void tw_hengchun_draw(const Vis *vis)
     L = sqrtfx((ex - bx) * (ex - bx) + (ey - by) * (ey - by));
 
     tw_stars(22 + (int)(10.0f * hg_st[HG_STARS]), 9501U, 150.0f, t, minf(1.0f, 0.45f * hg_st[HG_STARS]));
+    if (hg_st[HG_BEAM] > 0.02f)   /* BANJO: festival lights from behind the town, swinging across the sky */
+        for (i = 0; i < 4; i++) {
+            f32 a = -0.25f + 0.09f * sin_turns(t * (0.07f + 0.02f * (f32)i) + (f32)i * 0.27f), x0 = 40.0f + (f32)i * 52.0f;
+            g_beam(x0, 222.0f, x0 + cos_turns(a) * 260.0f, 222.0f + sin_turns(a) * 260.0f, 3.0f, 30.0f, 0.18f * hg_st[HG_BEAM] * (0.7f + 0.3f * lev), 0.0f, 0.0f);
+        }
     /* the neck, going up out of the moon: frets, the peg box, four pegs */
     g_line(mx + ux * R + nx * 4.0f, my + uy * R + ny * 4.0f, ex + nx * 4.0f, ey + ny * 4.0f, 1.3f, 0.8f);
     g_line(mx + ux * R - nx * 4.0f, my + uy * R - ny * 4.0f, ex - nx * 4.0f, ey - ny * 4.0f, 1.3f, 0.8f);
