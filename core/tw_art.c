@@ -1125,17 +1125,25 @@ static uint32_t td_ser[NVOICE];
 static int td_ri;
 
 /* TAITUNG's eight sounds re-make the same shore: the sun, its rays, how the singers stand, step and lift their hands */
-enum { TD_SUNY, TD_SUNR, TD_RAYS, TD_NRAY, TD_SPIN, TD_STEP, TD_JUMP, TD_ARMS, TD_ARC, TD_SPACE, TD_BAL, TD_FUZZ, TD_NS };
+enum { TD_SUNY, TD_SUNR, TD_RAYS, TD_NRAY, TD_SPIN, TD_STEP, TD_JUMP, TD_ARMS, TD_ARC, TD_SPACE, TD_BAL, TD_FUZZ, TD_RING, TD_MOON, TD_NBAL, TD_DIAG, TD_NS };
 static const f32 TDS[8][TD_NS] = {
-    /*           suny   sunr  rays  nray  spin  step  jump  arms  arc   space bal   fuzz */
-    /* HO     */ { 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
-    /* AH     */ {-8.0f, 1.3f, 1.6f, 4.0f, 0.6f, 0.7f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f},
-    /* HEY    */ { 0.0f, 1.0f, 1.1f, 0.0f, 1.5f, 2.4f, 1.0f, 0.3f, 0.0f, 1.0f, 1.0f, 0.1f},
-    /* HUM    */ {22.0f, 0.9f, 0.4f, -2.0f, 0.3f, 0.45f, 0.0f, -0.4f, 0.0f, 0.92f, 0.8f, 0.0f},
-    /* CHOIR  */ { 0.0f, 1.1f, 1.2f, 2.0f, 0.5f, 0.6f, 0.0f, 0.2f, 1.0f, 0.95f, 1.0f, 0.0f},
-    /* FLUTE  */ {-4.0f, 0.9f, 0.7f, -3.0f, 0.4f, 0.8f, 0.0f, 0.0f, 0.0f, 1.0f, 1.8f, 0.0f},
-    /* BAMBOO */ { 0.0f, 1.0f, 1.0f, 8.0f, 2.2f, 1.4f, 0.4f, 0.0f, -0.3f, 0.82f, 1.0f, 0.0f},
-    /* SHOUT  */ {-6.0f, 1.2f, 1.8f, 3.0f, 2.0f, 1.8f, 1.6f, 0.8f, 0.0f, 1.04f, 1.0f, 0.6f},
+    /*           suny   sunr  rays  nray  spin  step  jump  arms  arc   space bal   fuzz  ring  moon  nbal  diag */
+    /* HO: first light on the Pacific, everybody on the shore hand in hand */
+    /* HO     */ {  6.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* AH: harvest festival, they close into the dancing ring */
+    /* AH     */ {-14.0f, 1.1f, 1.3f, 2.0f, 0.6f, 0.8f, 0.3f, 0.6f, 0.0f, 1.0f, 0.8f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+    /* HEY: the young men's jumping dance */
+    /* HEY    */ { -4.0f, 1.0f, 1.1f, 0.0f, 1.5f, 2.6f, 2.2f, 0.3f, 0.0f, 1.0f, 1.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* HUM: moon over Dulan, a hum in the dark */
+    /* HUM    */ {-52.0f, 0.55f, 0.0f, -2.0f, 0.3f, 0.4f, 0.0f, -0.4f, 0.0f, 0.92f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+    /* CHOIR: they stand up the dune in a bow, singing at the sea */
+    /* CHOIR  */ {  0.0f, 1.1f, 1.2f, 2.0f, 0.5f, 0.6f, 0.0f, 0.2f, 1.6f, 1.0f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+    /* FLUTE: Luye balloon festival, the sky full of them */
+    /* FLUTE  */ {-20.0f, 0.8f, 0.6f, -3.0f, 0.4f, 0.7f, 0.0f, 0.0f, 0.0f, 0.86f, 1.1f, 0.0f, 0.0f, 0.0f, 5.0f, 0.0f},
+    /* BAMBOO: a long line of them walking up from the sea towards the mountain */
+    /* BAMBOO */ {  0.0f, 0.9f, 1.0f, 4.0f, 1.2f, 1.4f, 0.0f, 0.0f, 0.0f, 1.0f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    /* SHOUT: high noon, the sun as big as it gets */
+    /* SHOUT  */ {-48.0f, 1.5f, 1.8f, 6.0f, 2.0f, 1.8f, 1.4f, 0.8f, 0.0f, 1.04f, 0.6f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f},
 };
 static f32 td_st[TD_NS], td_spin;
 SMALL void tw_taitung_draw(const Vis *vis)
@@ -1181,7 +1189,7 @@ SMALL void tw_taitung_draw(const Vis *vis)
     /* the sun: rays that turn, an edge that bristles with FUZZ, the voice going out from it in rings */
     for (i = 0; i < nr; i++) {
         f32 a = -0.5f * ((f32)i + 0.5f + td_spin) / (f32)nr, l = r + 8.0f + (10.0f + 34.0f * depth) * td_st[TD_RAYS] * (0.55f + 0.45f * sin_turns(t * 0.17f + (f32)i * 0.37f));
-        g_line(sx + cos_turns(a) * (r + 5.0f), sy + sin_turns(a) * (r + 5.0f), sx + cos_turns(a) * l, sy + sin_turns(a) * l, 1.3f, 0.5f);
+        g_line(sx + cos_turns(a) * (r + 5.0f), sy + sin_turns(a) * (r + 5.0f), sx + cos_turns(a) * l, sy + sin_turns(a) * l, 1.3f, 0.5f * (1.0f - td_st[TD_MOON]));
     }
     for (i = 0; i < 5; i++)
         if (td_ring[i] < 1.0f) {
@@ -1189,8 +1197,10 @@ SMALL void tw_taitung_draw(const Vis *vis)
             g_arc(sx, sy, rr, 0.5f, 1.0f, 1.3f, a);
             td_ring[i] += dt / (0.7f + 3.0f * tail);
         }
-    g_glow(sx, sy, r * 3.0f, 0.3f + 0.4f * lev);
-    g_mode(G_PAINT); g_disc(sx, sy, r, 0.8f); g_mode(G_MAX);
+    if (td_st[TD_MOON] > 0.02f) tw_stars(50, 6200U, 100.0f, t, 0.7f * td_st[TD_MOON]);
+    g_glow(sx, sy, r * 3.0f, (0.3f + 0.4f * lev) * (1.0f - 0.6f * td_st[TD_MOON]));
+    g_mode(G_PAINT); g_disc(sx, sy, r, 0.8f - 0.55f * td_st[TD_MOON]); g_mode(G_MAX);
+    if (td_st[TD_MOON] > 0.02f) { g_ring(sx, sy, r, 1.3f, td_st[TD_MOON]); g_mode(G_PAINT); g_disc(sx + r * 0.45f, sy - r * 0.2f, r * 0.85f, 0.0f); g_mode(G_MAX); g_arc(sx + r * 0.45f, sy - r * 0.2f, r * 0.85f, 0.25f, 0.75f, 0.0f, 0.0f); }
     for (i = 0; i < 40; i++) {
         f32 a = -0.5f * (f32)i / 39.0f, j = fuzz * 9.0f * twh((uint32_t)i * 13U + (uint32_t)(t * 12.0f) * 7U);
         g_line(sx + cos_turns(a) * r, sy + sin_turns(a) * r, sx + cos_turns(a) * (r + 1.0f + j), sy + sin_turns(a) * (r + 1.0f + j), 1.0f, 0.9f);
@@ -1208,11 +1218,15 @@ SMALL void tw_taitung_draw(const Vis *vis)
     }
     /* a hot-air balloon from Luye, always somewhere in the sky */
     {
-        f32 bx = -20.0f + 280.0f * td_bal, by = 40.0f + 8.0f * sin_turns(t * 0.05f);
-        f32 bs = td_st[TD_BAL];
+      int b, nb = 1 + (int)(td_st[TD_NBAL] + 0.5f);
+      for (b = 0; b < nb; b++) {
+        f32 hb = twh(6300U + (uint32_t)b), bx = -20.0f + 280.0f * fractf(td_bal * (1.0f + 0.4f * hb) + (f32)b * 0.19f + 0.3f * hb), by = 40.0f + 8.0f * sin_turns(t * 0.05f + hb) + (f32)(b % 3) * 16.0f - 10.0f * (f32)(b > 0);
+        f32 bs = td_st[TD_BAL] * (b ? 0.55f + 0.7f * hb : 1.0f) * sat(td_st[TD_NBAL] + 1.0f - (f32)b);
+        if (bs < 0.05f) continue;
         g_ellipse(bx, by, 8.0f * bs, 9.0f * bs, 1.2f, 0.6f); g_ellipse(bx, by, 3.5f * bs, 9.0f * bs, 0.9f, 0.4f);
         g_line(bx - 5.0f * bs, by + 7.0f * bs, bx - 2.0f * bs, by + 14.0f * bs, 0.8f, 0.5f); g_line(bx + 5.0f * bs, by + 7.0f * bs, bx + 2.0f * bs, by + 14.0f * bs, 0.8f, 0.5f);
         g_rect(bx - 2.5f * bs, by + 14.0f * bs, 5.0f * bs, 3.5f * bs, 0.6f);
+      }
     }
     /* the shore, and everybody on it */
     {
@@ -1228,6 +1242,13 @@ SMALL void tw_taitung_draw(const Vis *vis)
             hx[i] = 120.0f + ((f32)i - 4.0f) * 24.0f * td_st[TD_SPACE] + 4.0f * sin_turns(td_step);
             hy[i] = 186.0f - 6.0f * sin_turns(0.5f * u) - td_st[TD_ARC] * 22.0f * sin_turns(0.5f * u) + minf(0.0f, td_j[i])
                   - td_st[TD_JUMP] * 7.0f * maxf(0.0f, sin_turns(td_step * 2.0f + (f32)i * 0.5f));   /* the circle dance */
+            if (td_st[TD_RING] > 0.01f) {   /* AH: the ring closes and turns */
+                f32 a = u + td_step * 0.08f;
+                hx[i] = lerpf(hx[i], 120.0f + 92.0f * cos_turns(a), td_st[TD_RING]); hy[i] = lerpf(hy[i], 172.0f + 26.0f * sin_turns(a) + minf(0.0f, td_j[i]), td_st[TD_RING]);
+            }
+            if (td_st[TD_DIAG] > 0.01f) {   /* BAMBOO: the long walk up the beach */
+                hx[i] = lerpf(hx[i], 214.0f - (f32)i * 23.0f + 4.0f * sin_turns(td_step), td_st[TD_DIAG]); hy[i] = lerpf(hy[i], 200.0f - (f32)i * 7.0f + minf(0.0f, td_j[i]), td_st[TD_DIAG]);
+            }
         }
     }
     for (i = 0; i < TDN; i++) {                  /* the joined hands: a wave runs along them */
