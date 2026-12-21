@@ -8,8 +8,13 @@
 #pragma once
 #include <stdint.h>
 
-#define H1_W 240
+#define H1_W FB_W_PUB
 #define H1_H 240
+#ifndef FB_W
+#define FB_W_PUB 240
+#else
+#define FB_W_PUB FB_W
+#endif
 #define H1_NKEYS 27              /* F3 .. G5 */
 
 /* the panel, in fm1-base's order (plat.h B_* and EN_*) so the device port is a pass-through */
@@ -21,6 +26,8 @@ void h1_init(uint32_t sample_rate);
 
 /* main loop side */
 void h1_key(int key, int down);                  /* key 0 = F3 */
+void h1_key_vel(int key, int down, int vel);     /* the same with the key's own velocity, 1..127 (MPC Sample pads) */
+int h1_octave(void);                             /* -2..2 */
 void h1_button(int btn, int down);
 void h1_encoder(int enc, int detents);           /* + = clockwise */
 void h1_midi(uint8_t status, uint8_t d1, uint8_t d2);   /* MIDI in: notes with their velocity, CC 20-23 the

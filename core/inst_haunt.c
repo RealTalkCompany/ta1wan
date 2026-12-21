@@ -378,7 +378,7 @@ static APART void eyes_run(const Vis *vis)
     open = sat(u * 9.0f) * sat((1.0f - u) * 4.0f) * (fractf(t * 0.4f) > 0.94f ? 0.15f : 1.0f);
     look = 5.0f * sin_turns(t * 0.23f);
     if (u < 0.05f || (u > 0.09f && u < 0.11f))   /* the flash, and its second stroke */
-        g_rect(0.0f, 0.0f, 240.0f, 240.0f, 0.55f);
+        g_rect(-(f32)G_BASE_X, 0.0f, 240.0f + 2.0f * (f32)G_BASE_X, 240.0f, 0.55f);
     for (i = -1; i <= 1; i += 2) {
         f32 cx = 120.0f + 36.0f * (f32)i, cy = 34.0f;
         g_mode(G_PAINT);
@@ -474,7 +474,7 @@ static SMALL void haunt_draw(const Vis *vis)
         minster(water, t, lev_h, dim);
         break;
     case 5:                                      /* BELLS: the beam they hang from */
-        g_line(0.0f, 9.0f, 240.0f, 9.0f, 2.0f, 0.4f * dim);
+        g_line(-(f32)G_BASE_X, 9.0f, 240.0f + (f32)G_BASE_X, 9.0f, 2.0f, 0.4f * dim);
         break;
     case 6:                                      /* DEEP: light from far above, in shafts that sway, and what drifts through them */
         for (i = 0; i < 3; i++) {

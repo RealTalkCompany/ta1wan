@@ -272,11 +272,12 @@ static void blit(int x, int y, int w, int h)
 static uint32_t link_bytes;
 static void picture(void)
 {
-    const uint16_t *pal = h1_palette();
+    const uint16_t *pal;
     uint32_t i;
-    for (i = 0; i < 256u; i++)
-        pal_be[i] = (uint16_t)((pal[i] >> 8) | (pal[i] << 8));
     h1_frame(ms_now);
+    pal = h1_palette();                     /* (after the frame: a new station's colours are made while it draws, and the */
+    for (i = 0; i < 256u; i++)              /*  whole screen goes out in them once; read before, it went out in the last */
+        pal_be[i] = (uint16_t)((pal[i] >> 8) | (pal[i] << 8));   /*  station's, and stayed so until those pixels changed) */
     link_bytes = h1_present(blit);
     if (link_bytes)
         panel.lcd_writes++;

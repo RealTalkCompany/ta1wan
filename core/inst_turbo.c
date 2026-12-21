@@ -343,7 +343,7 @@ static SMALL void turbo_draw(const Vis *vis)
         for (k = 0; k < 9; k++) {
             f32 z = 0.95f + ((f32)(k + 1) - fractf(dist * 0.5f)) * 1.1f, y = HZ - DEP / z;
             if (y > -2.0f)
-                g_line(0.0f, y, 240.0f, y, 1.0f, sat(1.5f / z) * 0.7f * sa);
+                g_line(-(f32)G_BASE_X, y, 240.0f + (f32)G_BASE_X, y, 1.0f, sat(1.5f / z) * 0.7f * sa);
         }
         for (i = -6; i <= 6; i++)
             g_line(120.0f + par + (f32)i * 9.0f, HZ - 2.0f, 120.0f + (f32)i * 62.0f, -4.0f, 1.0f, 0.3f * sa);
@@ -393,13 +393,13 @@ static SMALL void turbo_draw(const Vis *vis)
     g_mode(G_PAINT);
     g_rect(-1.0f, HZ, 242.0f, 242.0f - HZ, 0.0f);
     g_mode(G_MAX);
-    g_line(0.0f, HZ, 240.0f, HZ, 1.2f, 0.9f);
+    g_line(-(f32)G_BASE_X, HZ, 240.0f + (f32)G_BASE_X, HZ, 1.2f, 0.9f);
 
     /* the ground: a grid that runs at you, and lines that run to the vanishing point */
     for (k = 0; k < 11; k++) {
         f32 z = 0.95f + ((f32)(k + 1) - fractf(dist)) * 1.0f, y = HZ + DEP / z;
         if (y < 241.0f)
-            g_line(0.0f, y, 240.0f, y, 1.0f, sat(1.6f / z) * 0.55f);
+            g_line(-(f32)G_BASE_X, y, 240.0f + (f32)G_BASE_X, y, 1.0f, sat(1.6f / z) * 0.55f);
     }
     for (i = -9; i <= 9; i++) {
         f32 vx = road_cx(HZ);

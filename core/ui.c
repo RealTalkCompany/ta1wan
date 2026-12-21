@@ -24,6 +24,20 @@
  */
 #include "internal.h"
 
+/* 台灣之聲 MPC Sample (FB_W 320): the art keeps its 240 in the middle, the words and controls spread over the
+ * whole screen. UW = the screen's width, UC its middle, UK = how far apart four columns stand. */
+#define UW ((f32)FB_W)
+#define UC ((f32)FB_W * 0.5f)
+#define UK ((f32)FB_W / 4.0f)
+#define UI_ORIGIN() g_origin(-(f32)G_BASE_X, 0.0f)
+#if FB_W > 240
+void mpc_page_tabs(int pg, f32 t);             /* ta1wan32-mpc/src/mpc_ui.c */
+void mpc_draw_layers(uint32_t heard, int song_n, int song_at);
+void mpc_overlay(f32 dt);
+extern int mpc_mode;
+#endif
+
+
 /* ---- pages ------------------------------------------------------------------------------ */
 static const char *const O_ARPMODE[] = {"OFF", "UP", "DOWN", "UPDN", "RAND", "ORDER", "CHORD"};
 static const char *const O_RATE[] = {"1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"};
@@ -120,6 +134,8 @@ static f32 name_t = 0.0f;                        /* seconds since the instrument
 static f32 page_t = 9.0f;                        /* seconds since the page opened */
 static f32 knob_touch[4] = {9.0f, 9.0f, 9.0f, 9.0f};
 static int active_col = 0;
+static int frame_col = 0;
+static f32 frame_t = 9.0f;                       /* seconds since the dial was last used: the frame shows only while it is in use */                        /* MPC Sample: the dial's column; only the dial moves it (knobs and fader light their own column, never pull the frame) */
 static f32 col_v[4], col_vv[4];                  /* the gauges, eased */
 static char toast_s[24];
 static uint32_t loop_full_was;
@@ -137,7 +153,7 @@ static int edit_at = -1;                         /* the knob when EDIT went down
 /* The volume ring: MASTER's (GLOBAL) or that of the instrument in hand (INSTRUMENT), whichever moved last. */
 enum { RING_GLOBAL = 1, RING_INST };
 static int ring_kind;
-static f32 ring_t = 9.0f, ring_x, ring_v;        /* seconds since it was last touched, and where it shows */
+static f32 ring_t = 9.0f, ring_x, ring_v, slow_s;        /* seconds since it was last touched, and where it shows */
 static f32 ring_up = 9.0f;                       /* seconds since it came up */
 #define RING_STAYS 0.9f                          /* seconds it stays after the last touch, then 0.4 s to go */
 static int toast_pips = -1;
@@ -200,7 +216,7 @@ static char *put_i(char *d, int v)
     return d;
 }
 
-static void toast(const char *a, int num, int has_num, const char *b, int pips)
+SMALL static void toast(const char *a, int num, int has_num, const char *b, int pips)
 {
     char *d = toast_s;
     if (a) d = put_s(d, a);
@@ -211,7 +227,7 @@ static void toast(const char *a, int num, int has_num, const char *b, int pips)
 }
 
 /* text no wider than max_w, no taller than size */
-static void fit_text(f32 cx, f32 y, const char *s, f32 size, f32 max_w, f32 a)
+SMALL static void fit_text(f32 cx, f32 y, const char *s, f32 size, f32 max_w, f32 a)
 {
     f32 w = g_text_w(s, size);
     if (w > max_w) {
@@ -247,7 +263,7 @@ static APART void value_text(int pg, int i, char *out)
 }
 
 /* ---- input ------------------------------------------------------------------------------ */
-static int accel(int enc, int d)
+SMALL static int accel(int enc, int d)
 {
     uint32_t gap = now - enc_ms[enc];
     int m = 1, ad = d < 0 ? -d : d;
@@ -317,7 +333,9 @@ static const uint8_t WHITE_KEY[NLAYER] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 
 static int lv_play, lv_used, lv_defer, lv_key = -1, lv_key_fired;
 static uint32_t lv_key_ms;
 
-static int layview_on(void) { return lv_play && (lv_used || now - btn_ms[H1_BTN_PLAY] > 250u); }
+int mpc_lay_sel;                                 /* MPC Sample: the layer the SEQ page has picked */
+int mpc_layview;                                 /* MPC Sample: 1 the SEQ page's layers, 2 the MUTE page (the same view) */
+static int layview_on(void) { return mpc_layview || (lv_play && (lv_used || now - btn_ms[H1_BTN_PLAY] > 250u)); }
 
 static int seq_running(void)
 {
@@ -501,33 +519,57 @@ static APART void draw_layview(void)
     int i;
     char b[4], b2[16];
     g_mode(G_PAINT);
-    g_rect(4.0f, 30.0f, 232.0f, 178.0f, 0.0f);
+#if FB_W > 240
+    if (mpc_layview) {                           /* MPC Sample: the layers are a page of their own (mpc_ui.c) */
+        g_rect(0.0f, 0.0f, UW, 240.0f, 0.0f);
+        g_mode(G_MAX);
+#ifdef TW_MPC
+        if (mpc_layview == 3) { void mpc_draw_parts(void); mpc_draw_parts(); return; }   /* (SEQ: no tabs, the parts fill the screen, TRUE 12/22) */
+#endif
+        mpc_page_tabs(mpc_layview == 2 ? -2 : -1, 9.0f);
+        mpc_draw_layers(heard, songp.n, songp.on ? eng_song_part() + 1 : 0);
+        return;
+    } else
+#endif
+    g_rect(4.0f, 30.0f, UW - 8.0f, 178.0f, 0.0f);
     g_mode(G_MAX);
     if (songp.n) {                               /* SONG: "SONG 2/4" playing, "SONG 4 PARTS" off */
         char *d = put_s(b2, "SONG ");
         if (songp.on)
             d = put_s(put_i(d, eng_song_part() + 1), "/");
         put_s(put_i(d, songp.n), songp.on ? "" : " PARTS");
-        g_text(120.0f, 34.0f, b2, 12.0f, 1.6f, 1.0f, 1);
+        g_text(UC, 34.0f, b2, 12.0f, 1.6f, 1.0f, 1);
     } else
-        g_text(120.0f, 34.0f, "LAYERS", 12.0f, 1.6f, 1.0f, 1);
+        g_text(UC, 34.0f, mpc_layview ? "" : "LAYERS", 12.0f, 1.6f, 1.0f, 1);
     for (i = 0; i < NLAYER; i++) {
         const Layer *l = &st.layer[i];
-        f32 x = 10.0f + (f32)(i & 3) * 56.0f, y = 54.0f + (f32)(i >> 2) * 37.0f, a;
+        f32 x = 6.0f + (f32)(i & 3) * UK, y = 54.0f + (f32)(i >> 2) * 37.0f, a;
+#if FB_W > 240
+        if (mpc_layview) y = 50.0f + (f32)(3 - (i >> 2)) * 45.0f;   /* as the pads lie: layer 1 is pad 1, bottom left */
+#endif
         int on = (int)(heard >> i & 1u);
         a = !l->part ? 0.2f : (on ? 1.0f : 0.4f);
-        g_line(x, y, x + 50.0f, y, i == lv_key ? 3.0f : 1.4f, a);
+        const f32 cw = UK - 12.0f;
+        g_line(x, y, x + cw, y, (i == lv_key || (mpc_layview == 1 && i == mpc_lay_sel)) ? 3.0f : 1.4f, a);
         put_i(b, i + 1);
         g_text(x, y + 4.0f, b, 9.0f, 1.2f, a, 0);
         if (!l->part)
             continue;
         if (l->rsv[1] & LAY_SOLO)
-            g_disc(x + 46.0f, y + 8.0f, 3.0f, 1.0f);
+            g_disc(x + cw - 4.0f, y + 8.0f, 3.0f, 1.0f);
         else if (l->rsv[1] & LAY_MUTE)
-            g_text(x + 50.0f, y + 4.0f, "M", 9.0f, 1.2f, 0.7f, 2);
-        fit_text(x + 25.0f, y + 16.0f, insts[PART_INST(l->part)]->name, 8.0f, 50.0f, a);
-        g_line(x, y + 30.0f, x + 50.0f * (f32)(100 - l->rsv[0]) * 0.01f, y + 30.0f, 2.0f, a * 0.8f);
+            g_text(x + cw, y + 4.0f, "M", 9.0f, 1.2f, 0.7f, 2);
+        fit_text(x + cw * 0.5f, y + 16.0f, insts[PART_INST(l->part)]->name, 8.0f, cw, a);
+        g_line(x, y + 30.0f, x + cw * (f32)(100 - l->rsv[0]) * 0.01f, y + 30.0f, 2.0f, a * 0.8f);
     }
+}
+
+static int key_vel_in = -1;                     /* 台灣之聲 MPC Sample: the pad's own velocity, or -1 */
+SMALL void h1_key_vel(int key, int down, int vel)
+{
+    key_vel_in = vel;
+    h1_key(key, down);
+    key_vel_in = -1;
 }
 
 SMALL void h1_key(int key, int down)
@@ -545,7 +587,7 @@ SMALL void h1_key(int key, int down)
         note = iclamp(note, 0, 127);
         key_down[key] = 1;
         key_note[key] = (uint8_t)note;
-        eng_post_note(1, note, KEYVEL[opt[OPT_KEYVEL]], 0);   /* (PLAY's KEY VEL: 127 unless set) */
+        eng_post_note(1, note, key_vel_in > 0 ? key_vel_in : KEYVEL[opt[OPT_KEYVEL]], 0);   /* (PLAY's KEY VEL: 127 unless set) */
     } else if (key_down[key]) {
         key_down[key] = 0;
         eng_post(EV_NOTE_OFF, key_note[key]);
@@ -584,13 +626,13 @@ SMALL void h1_midi(uint8_t status, uint8_t d1, uint8_t d2)
     }
 }
 
-static f32 ring_value(int kind)
+SMALL static f32 ring_value(int kind)
 {
     int g = glob_held >= 0 ? glob_held : vol_seen;
     return kind == RING_INST ? (f32)INST_VOL(st.inst) * 0.01f : (f32)(g < 0 ? 0 : g) * 0.001f;
 }
 
-static void ring_show(int kind)
+SMALL static void ring_show(int kind)
 {
     if (kind != ring_kind || ring_t >= RING_STAYS + 0.4f) {   /* coming up, or the other volume: at its value, not swept there */
         if (ring_t >= RING_STAYS + 0.4f)
@@ -652,7 +694,7 @@ void h1_master(int level)
 }
 
 /* the volume of the instrument in hand: saved with it, and back at full when the instrument is reset */
-static void set_inst_vol(int v)
+SMALL static void set_inst_vol(int v)
 {
     v = iclamp(v, 0, 100);
     if (v != INST_VOL(st.inst)) {
@@ -793,7 +835,7 @@ const char *h1_toast_now(void) { return toast_t < 1.25f ? toast_s : ""; }
 void h1_toast(const char *text)
 {
     int i = 0;
-    for (; text && *text && i < 16; text++) {
+    for (; text && *text && i < (FB_W > 240 ? 22 : 16); text++) {
         char c = *text;
         if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
         if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.'))
@@ -809,6 +851,11 @@ void h1_toast(const char *text)
     toast_pips = -1;
 }
 
+#if FB_W > 240
+#define REC_HOLD_CLEARS 0                        /* MPC Sample: no holds (TRUE); layers clear on the SEQ page */
+#else
+#define REC_HOLD_CLEARS 1
+#endif
 static APART void holds(void)
 {
     layview_hold();
@@ -820,7 +867,7 @@ static APART void holds(void)
     }
     /* hold REC: clear. With LAYERS on, first what was recorded on the instrument in hand, and held on to
      * three seconds, the lot (as SAVE resets a step further the longer it is held). */
-    if ((btn_held & (1u << H1_BTN_REC)) && !btn_fired[H1_BTN_REC] && now - btn_ms[H1_BTN_REC] > 700u) {
+    if (REC_HOLD_CLEARS && (btn_held & (1u << H1_BTN_REC)) && !btn_fired[H1_BTN_REC] && now - btn_ms[H1_BTN_REC] > 700u) {
         btn_fired[H1_BTN_REC] = 1;
         if (st.seq[6] && eng_seq_has(st.inst)) {
             eng_post(EV_CLEAR, 1 + st.inst);
@@ -916,7 +963,7 @@ static APART void holds(void)
     }
 }
 
-static void set_algo(int a)
+SMALL static void set_algo(int a)
 {
     InstParams *ip = &st.ip[st.inst];
     a = (a % NALGOS(st.inst) + NALGOS(st.inst)) % NALGOS(st.inst);
@@ -930,14 +977,14 @@ static void set_algo(int a)
     mark_dirty();
 }
 
-static void set_tempo(int bpm)
+SMALL static void set_tempo(int bpm)
 {
     st.glo[0] = (uint8_t)iclamp(bpm, 40, 240);
     toast(0, st.glo[0], 1, " BPM", -1);
     mark_dirty();
 }
 
-static void goto_page(int pg)
+SMALL static void goto_page(int pg)
 {
     pg = ((pg - 1) % (NPAGE - 1) + (NPAGE - 1)) % (NPAGE - 1) + 1;
     if (pg == page)
@@ -946,7 +993,7 @@ static void goto_page(int pg)
     open_page(pg);
 }
 
-static void set_knob(int i, int v)
+SMALL static void set_knob(int i, int v)
 {
     uint8_t *k = &KNOBS_NOW(st.inst)[i], was = *k;
     *k = (uint8_t)iclamp(v, 0, 100);
@@ -1130,9 +1177,11 @@ SMALL void h1_control_set(int enc, int v)
 }
 
 /* ---- palette ---------------------------------------------------------------------------- */
+int mpc_preview = -1;                            /* MPC Sample: the station page's framed station, its colours shown before it is taken */
 static APART void build_palette(void)
 {
-    const uint8_t *ink = st.ink[st.inst];
+    int pi = mpc_preview >= 0 && mpc_preview < NINST ? mpc_preview : st.inst;
+    const uint8_t *ink = st.ink[pi], *ink2 = tw_ink2(pi);
     f32 bright = (f32)st.glo[3] * 0.01f;
     int i;
     if (pal_key[0] == ink[0] && pal_key[1] == ink[1] && pal_key[2] == ink[2] && pal_key[3] == st.glo[3] && pal_key[4])
@@ -1143,9 +1192,14 @@ static APART void build_palette(void)
         f32 v = lerpf(x, sqrtfx(x), 0.3f) * (bright < 1.0f ? bright : 1.0f);   /* a little lift so thin strokes hold up */
         if (bright > 1.0f)                                   /* 台灣之聲: past 100% the dim shades are lifted, full ink stays full */
             v = lerpf(v, sqrtfx(sqrtfx(x)), (bright - 1.0f) * 2.0f);
-        uint32_t r = (uint32_t)((f32)ink[0] * v * (31.0f / 255.0f) + 0.5f);
-        uint32_t g = (uint32_t)((f32)ink[1] * v * (63.0f / 255.0f) + 0.5f);
-        uint32_t b = (uint32_t)((f32)ink[2] * v * (31.0f / 255.0f) + 0.5f);
+        f32 c0 = (f32)ink[0], c1 = (f32)ink[1], c2 = (f32)ink[2];
+        if (ink2) {                                          /* 美食版: two inks, the faint shades in the first */
+            f32 m = smooth01((x - 0.16f) * (1.0f / 0.55f));
+            c0 = lerpf((f32)ink2[0], c0, m); c1 = lerpf((f32)ink2[1], c1, m); c2 = lerpf((f32)ink2[2], c2, m);
+        }
+        uint32_t r = (uint32_t)(c0 * v * (31.0f / 255.0f) + 0.5f);
+        uint32_t g = (uint32_t)(c1 * v * (63.0f / 255.0f) + 0.5f);
+        uint32_t b = (uint32_t)(c2 * v * (31.0f / 255.0f) + 0.5f);
         pal[i] = (uint16_t)((r << 11) | (g << 5) | b);
     }
     force_full = 1;
@@ -1171,7 +1225,7 @@ static APART void boot_palette(f32 a, int seal)   /* the faintest strokes green,
 /* REAL TALK COMPANY's seal and the DESIGN BY line are pictures (tools/boot_art.py), not redrawn: 2-bit
  * runs down the columns. Only what lies within rad of (cx, cy) is drawn, so the seal can open like an iris. */
 extern const uint16_t boot_seal_w, boot_seal_h, boot_credit_w, boot_credit_h;
-extern const uint8_t boot_seal_rle[], boot_credit_rle[];
+extern uint8_t boot_seal_rle[], boot_credit_rle[];
 static APART void boot_blit(const uint8_t *d, int w, int h, f32 x0, f32 y0, f32 a, f32 cx, f32 cy, f32 rad)
 {
     int x, y;
@@ -1193,10 +1247,10 @@ static APART void boot_blit(const uint8_t *d, int w, int h, f32 x0, f32 y0, f32 
     }
 }
 
-static const uint8_t TW_SHAPE[60][2] = {{120,180}, {117,187}, {114,195}, {113,202}, {113,210}, {112,216}, {111,223}, {105,221}, {103,216}, {102,209}, {98,199}, {96,196}, {91,191}, {85,189}, {81,185}, {82,185}, {79,180}, {77,174}, {72,158}, {71,155}, {68,151}, {68,148}, {68,144}, {71,138}, {72,132}, {71,125}, {71,117}, {73,113}, {99,66}, {106,56}, {111,51}, {114,45}, {118,38}, {122,32}, {125,30}, {141,24}, {145,19}, {149,17}, {153,17}, {156,20}, {159,23}, {161,25}, {168,28}, {171,31}, {172,36}, {168,40}, {166,45}, {166,50}, {166,56}, {167,63}, {161,78}, {156,87}, {154,92}, {153,104}, {150,116}, {147,131}, {142,146}, {140,153}, {137,159}, {129,171}};  /* Taiwan's coast (Natural Earth, public domain), in screen pixels */
+const uint8_t TW_SHAPE[60][2] = {{120,180}, {117,187}, {114,195}, {113,202}, {113,210}, {112,216}, {111,223}, {105,221}, {103,216}, {102,209}, {98,199}, {96,196}, {91,191}, {85,189}, {81,185}, {82,185}, {79,180}, {77,174}, {72,158}, {71,155}, {68,151}, {68,148}, {68,144}, {71,138}, {72,132}, {71,125}, {71,117}, {73,113}, {99,66}, {106,56}, {111,51}, {114,45}, {118,38}, {122,32}, {125,30}, {141,24}, {145,19}, {149,17}, {153,17}, {156,20}, {159,23}, {161,25}, {168,28}, {171,31}, {172,36}, {168,40}, {166,45}, {166,50}, {166,56}, {167,63}, {161,78}, {156,87}, {154,92}, {153,104}, {150,116}, {147,131}, {142,146}, {140,153}, {137,159}, {129,171}};  /* Taiwan's coast (Natural Earth, public domain), in screen pixels */
 
 extern const uint16_t boot_ta_w, boot_ta_h, boot_wan_w, boot_wan_h;
-extern const uint8_t boot_ta_rle[], boot_wan_rle[];
+extern uint8_t boot_ta_rle[], boot_wan_rle[];
 static APART void draw_title(f32 t)
 {
     f32 s = (f32)boot_ta_h, tw = s * 0.5f, gap = 7.0f, x, y, cx, top, bot, grow, th, wipe, x2;
@@ -1269,7 +1323,7 @@ static APART void draw_boot(void)
         draw_seal(boot_t - BOOT_T1);
 }
 
-static void draw_name(void)
+SMALL static void draw_name(void)
 {
     const char *name = insts[st.inst]->name;
     f32 t = name_t, size, w, a, y, scale;
@@ -1277,24 +1331,24 @@ static void draw_name(void)
         return;
     size = 78.0f;
     w = g_text_w(name, size);
-    if (w > 204.0f)
-        size *= 204.0f / w;
+    if (w > UW - 36.0f)
+        size *= (UW - 36.0f) / w;
     scale = 1.0f + 0.14f * (1.0f - ease_out(t / 0.14f));
     a = t < 0.6f ? 1.0f : 1.0f - smooth01((t - 0.6f) / 0.45f);
     size *= scale;
     y = 120.0f - size * 0.5f;
     if (t < 0.075f) {                            /* the flash: a white band, the name cut out of it */
         g_mode(G_PAINT);
-        g_rect(0.0f, y - 16.0f, 240.0f, size + 32.0f, 1.0f);
-        g_text(120.0f, y, name, size, maxf(3.0f, size * 0.13f), 0.0f, 1);
+        g_rect(0.0f, y - 16.0f, UW, size + 32.0f, 1.0f);
+        g_text(UC, y, name, size, maxf(3.0f, size * 0.13f), 0.0f, 1);
         g_mode(G_MAX);
         return;
     }
     g_mode(G_PAINT);                             /* a soft black halo keeps the letters clear of the art */
-    g_text(120.0f, y, name, size, maxf(3.0f, size * 0.13f) + 7.0f, 0.0f, 1);
+    g_text(UC, y, name, size, maxf(3.0f, size * 0.13f) + 7.0f, 0.0f, 1);
     g_mode(G_MAX);
     g_dim(a);
-    g_text(120.0f, y, name, size, maxf(3.0f, size * 0.13f), 1.0f, 1);
+    g_text(UC, y, name, size, maxf(3.0f, size * 0.13f), 1.0f, 1);
     g_dim(1.0f);
 }
 
@@ -1304,13 +1358,13 @@ static APART void draw_still(void)
     fit_text(120.0f, 146.0f, insts[st.inst]->algo[st.ip[st.inst].algo], 14.0f, 200.0f, 0.5f);
 }
 
-static void draw_hud(void)
+SMALL static void draw_hud(void)
 {
     const InstDef *in = insts[st.inst];
     int i;
     for (i = 0; i < 4; i++) {
         f32 a = st.hud ? 0.9f : 1.0f - smooth01((knob_touch[i] - 0.9f) / 0.5f);
-        f32 x0 = 8.0f + (f32)i * 58.0f, w = 50.0f, v = vk[i];
+        f32 w = UK - 8.0f, x0 = 4.0f + (f32)i * UK, v = vk[i];
         if (a <= 0.01f)
             continue;
         g_mode(G_PAINT);
@@ -1324,21 +1378,24 @@ static void draw_hud(void)
     }
 }
 
-static void draw_toast(void)
+SMALL static void draw_toast(void)
 {
     f32 a = 1.0f - smooth01((toast_t - 0.9f) / 0.35f), y = 206.0f, w;
+#if FB_W > 240
+    if (mpc_layview) y = 40.0f;                  /* (the layer pages: over the top row, not over layer 1) */
+#endif
     int i;
     if (a <= 0.01f || !toast_s[0])
         return;
     w = g_text_w(toast_s, 15.0f);
     g_mode(G_PAINT);
-    g_rect(120.0f - w * 0.5f - 10.0f, y - 8.0f, w + 20.0f, toast_pips >= 0 ? 42.0f : 31.0f, 0.0f);
+    g_rect(UC - w * 0.5f - 10.0f, y - 8.0f, w + 20.0f, toast_pips >= 0 ? 42.0f : 31.0f, 0.0f);
     g_mode(G_MAX);
     g_dim(a);
-    g_text(120.0f, y, toast_s, 15.0f, 2.0f, 1.0f, 1);
+    g_text(UC, y, toast_s, 15.0f, 2.0f, 1.0f, 1);
     if (toast_pips >= 0)
         for (i = 0; i < NALGOS(st.inst); i++) {
-            f32 x = 120.0f + ((f32)i - 0.5f * (f32)(NALGOS(st.inst) - 1)) * 11.0f;
+            f32 x = UC + ((f32)i - 0.5f * (f32)(NALGOS(st.inst) - 1)) * 11.0f;
             if (i == toast_pips) g_disc(x, y + 26.0f, 3.2f, 1.0f);
             else g_disc(x, y + 26.0f, 1.4f, 0.55f);
         }
@@ -1346,7 +1403,7 @@ static void draw_toast(void)
 }
 
 /* Everything drawn so far inside a disc, taken down to k (0..1): what is in front of it stands clear. */
-static void shade_disc(f32 cx, f32 cy, f32 r, f32 k)
+SMALL static void shade_disc(f32 cx, f32 cy, f32 r, f32 k)
 {
     int k256 = (int)(sat(k) * 256.0f), y, x, y0 = imax(0, ifloor(cy - r)), y1 = imin(FB_H - 1, ifloor(cy + r) + 1);
     if (k256 >= 256)
@@ -1371,10 +1428,10 @@ static void shade_disc(f32 cx, f32 cy, f32 r, f32 k)
  * from seven o'clock round to five, with the number inside it and whose volume it is under that:
  * GLOBAL (MASTER) or INSTRUMENT (the one in hand: EDIT held, and SELECT or MASTER). It stays up while EDIT is
  * held. The picture behind it sits back while it is up. */
-static void draw_volume(f32 dt)
+SMALL static void draw_volume(f32 dt)
 {
     const char *label = ring_kind == RING_INST ? "INSTRUMENT" : "GLOBAL";
-    const f32 cx = 120.0f, cy = 120.0f, t0 = 0.375f, sweep = 0.75f, nsz = 30.0f, nw = 3.9f;
+    const f32 cx = UC, cy = 120.0f, t0 = 0.375f, sweep = 0.75f, nsz = 30.0f, nw = 3.9f;
     f32 a, r, x, te, lsz = 9.0f, lw;
     char num[8];
     if ((btn_held & (1u << H1_BTN_EDIT)) && btn_fired[H1_BTN_EDIT] && name_t >= 1.05f) {
@@ -1416,7 +1473,7 @@ static void draw_volume(f32 dt)
 }
 
 /* a tiny rounded square: the settings pages' map of the panel's buttons */
-static void rsquare(f32 x, f32 y, f32 sz, f32 a)
+SMALL static void rsquare(f32 x, f32 y, f32 sz, f32 a)
 {
     g_rect(x + 1.0f, y, sz - 2.0f, sz, a);
     g_rect(x, y + 1.0f, sz, sz - 2.0f, a);
@@ -1425,7 +1482,7 @@ static void rsquare(f32 x, f32 y, f32 sz, f32 a)
 /* The sequencer's mark, along the very bottom. Loop: a line that fills as the loop goes round.
  * Step: one notch a step, split into bars, a little taller on the beats; a step that holds notes
  * stands up, the one sounding is brightest, and the write cursor blinks under a dot. */
-static void draw_seq_mark(void)
+SMALL static void draw_seq_mark(void)
 {
     int s = seq.loop_state, i, n, pb, show;
     f32 gap, pitch, w, x;
@@ -1434,12 +1491,12 @@ static void draw_seq_mark(void)
             return;
         if (s == LOOP_ARMED) {
             if (fractf(tsec * 2.0f) < 0.5f)
-                g_disc(228.0f, 228.0f, 4.0f, 1.0f);
+                g_disc(UW - 12.0f, 228.0f, 4.0f, 1.0f);
             return;
         }
-        g_line(0.0f, 238.5f, 240.0f * seq.loop_pos, 238.5f, 2.0f, s == LOOP_PLAY ? 0.6f : 1.0f);
+        g_line(0.0f, 238.5f, UW * seq.loop_pos, 238.5f, 2.0f, s == LOOP_PLAY ? 0.6f : 1.0f);
         if (s != LOOP_PLAY)
-            g_disc(228.0f, 228.0f, 4.0f, 1.0f);
+            g_disc(UW - 12.0f, 228.0f, 4.0f, 1.0f);
         if (st.seq[6])                           /* LAYERS: a dot a layer, the one being recorded blinking */
             for (i = 0; i < layers_n && i < NLAYER; i++) {
                 int rec = layer_rec_was && i == layers_n - 1;
@@ -1455,7 +1512,7 @@ static void draw_seq_mark(void)
     if (!show || n < 1)
         return;
     gap = seq.bars > 1 ? 5.0f : 0.0f;
-    pitch = (232.0f - gap * (f32)(seq.bars - 1)) / (f32)n;
+    pitch = (UW - 8.0f - gap * (f32)(seq.bars - 1)) / (f32)n;
     w = clampf((f32)ifloor(pitch - 1.0f), 1.0f, 3.0f);
     for (i = 0; i < n; i++) {
         int acc = seq_accent((i % pb) * seq_grid_ticks()), full = st.steps[i][0] != 0;
@@ -1483,18 +1540,20 @@ static void draw_seq_mark(void)
     }
 }
 
-static void draw_page(void)
+SMALL static void draw_page(void)
 {
     const PageDef *pd = &pages[page];
     char buf[28];
     int i, j;
     f32 intro = ease_out(page_t / 0.22f);
+#if FB_W <= 240                                  /* (MPC Sample: the B1 B2 B3 tabs name the page) */
     g_text(12.0f, 14.0f, pd->title, 22.0f, 3.0f, 1.0f, 0);
-    if (page == PG_GLO) {                        /* what holding this page's button does */
+#endif
+    if (page == PG_GLO && FB_W <= 240) {         /* what holding this page's button does (FM-1) */
         put_s(put_s(buf, "HOLD GLO: "), O_CLICK[st.seq[5] < 3 ? st.seq[5] : 0]);
         g_text(13.0f, 43.0f, buf, 8.0f, 1.0f, 0.5f * intro, 0);
     }
-    if (page == PG_SEQ) {
+    if (page == PG_SEQ && FB_W <= 240) {
         /* The sequencer's buttons do three things held or paired, more than the line holds: they go by
          * as a marquee, still for a moment when the page opens, then round and round. */
         const char *hint[4];
@@ -1513,7 +1572,7 @@ static void draw_page(void)
         x = 13.0f - off;
         for (j = 0; j < 2 * nh; j++) {           /* twice round: the line never shows its end */
             i = j % nh;
-            if (x + wd[i] > 0.0f && x < 240.0f) {
+            if (x + wd[i] > 0.0f && x < UW) {
                 g_text(x, 43.0f, hint[i], 8.0f, 1.0f, 0.5f * intro, 0);
                 g_disc(x + wd[i] - 11.0f, 47.0f, 1.2f, 0.35f * intro);
             }
@@ -1521,14 +1580,18 @@ static void draw_page(void)
         }
         g_mode(G_PAINT);                         /* a margin each side, as the page's other text keeps */
         g_rect(0.0f, 40.0f, 11.0f, 14.0f, 0.0f);
-        g_rect(229.0f, 40.0f, 11.0f, 14.0f, 0.0f);
+        g_rect(UW - 11.0f, 40.0f, 11.0f, 14.0f, 0.0f);
         g_mode(G_MAX);
     }
+#if FB_W > 240
+    mpc_page_tabs(page, page_t);                 /* MPC Sample: B1 B2 B3, the tabs of this page */
+    if (0)
+#endif
     for (i = 1; i < PG_BUTTONS; i++)             /* the panel's two rows of six: a square where a button has a page */
         rsquare(165.0f + (f32)PAGE_AT[i][0] * 11.0f, 12.0f + (f32)PAGE_AT[i][1] * 11.0f, 8.0f, i == page ? 1.0f : 0.3f);
     for (i = 0; i < 4; i++) {
         const ParamDef *p = page_param(page, i);
-        f32 cx = 30.0f + (f32)i * 60.0f;
+        f32 cx = UK * 0.5f + (f32)i * UK;
         f32 lift = (1.0f - ease_out((page_t - (f32)i * 0.035f) / 0.24f)) * 26.0f;
         f32 a = (i == active_col ? 1.0f : 0.62f) * intro;
         f32 top = 62.0f + lift, bot = 150.0f + lift, h = bot - top;
@@ -1562,14 +1625,34 @@ static void draw_page(void)
         g_line(cx - 3.0f, 222.0f, cx + 3.0f, 222.0f, 2.0f, i == active_col ? 1.0f : 0.35f);
         g_dim(1.0f);
     }
+#if FB_W > 240
+    {   /* MPC Sample: the dial's column, thin corners gliding to it (a push moves it, a turn sets it) */
+        static f32 fx = -1.0f, fvx;
+        f32 tx = (f32)frame_col * UK, a = fx, b = 56.0f, c, d = 214.0f, k = 7.0f;
+        f32 show;
+        frame_t += vis.dt;
+        show = 1.0f - smooth01((frame_t - 3.0f) / 0.5f);   /* up while the dial is in use, gone 3 s after */
+        if (fx < 0.0f || page_t < 0.05f || show <= 0.0f) { fx = tx; fvx = 0.0f; }
+        spring(&fx, &fvx, tx, 24.0f, vis.dt);
+        a = fx + 4.0f; c = fx + UK - 4.0f;
+        g_dim(intro * show);
+        g_line(a, b, a + k, b, 1.6f, 1.0f); g_line(a, b, a, b + k, 1.6f, 1.0f);
+        g_line(c, b, c - k, b, 1.6f, 1.0f); g_line(c, b, c, b + k, 1.6f, 1.0f);
+        g_line(a, d, a + k, d, 1.6f, 1.0f); g_line(a, d, a, d - k, 1.6f, 1.0f);
+        g_line(c, d, c - k, d, 1.6f, 1.0f); g_line(c, d, c, d - k, 1.6f, 1.0f);
+        g_dim(1.0f);
+    }
+#endif
 }
 
-void ui_frame(uint32_t now_ms)
+SMALL void ui_frame(uint32_t now_ms)
 {
     f32 dt;
     int i;
     now = now_ms;
-    dt = clampf((f32)(now - last_ms) * 0.001f, 0.001f, 0.05f);
+    dt = (f32)(now - last_ms) * 0.001f;
+    slow_s += (dt - slow_s) * 0.2f;              /* how long frames are taking (8 looped layers: the sound leaves little) */
+    dt = clampf(dt, 0.001f, 0.05f);
     if (!frame_n)
         dt = 0.016f;
     last_ms = now;
@@ -1617,10 +1700,20 @@ void ui_frame(uint32_t now_ms)
     ring_up += dt;
 
     build_palette();
-    g_clear();
     g_mode(G_MAX);
     g_dim(1.0f);
     g_origin(0.0f, 0.0f);
+    if (page == PG_HOME && boot_t >= BOOT_LEN && ring_kind && ring_t < RING_STAYS && ring_up > 0.2f && slow_s > 0.034f
+        && !layview_on()) {
+        /* a volume turned while the sound leaves the screen little time: the picture holds still and only the ring is
+         * drawn again, so it keeps up with the hand (behind it the ring's own dark disc, as when it is drawn over art) */
+        UI_ORIGIN();
+        shade_disc(UC, 120.0f, 78.0f, 0.0f);
+        draw_volume(dt);
+        g_origin(0.0f, 0.0f);
+        return;
+    }
+    g_clear();
     if (page == PG_HOME && boot_t < BOOT_LEN) {  /* 台灣之聲: the power-on title, then the station */
         boot_t += dt;
         name_t = 0.0f;
@@ -1634,22 +1727,39 @@ void ui_frame(uint32_t now_ms)
             insts[st.inst]->draw(&vis);
         g_dim(1.0f);
         g_mode(G_MAX);
-        g_origin(0.0f, 0.0f);
+        UI_ORIGIN();
         draw_hud();
         draw_seq_mark();
+#if FB_W > 240
+        if (mpc_mode != 1 && mpc_mode != 4 && mpc_mode != 5) {  /* (MPC Sample: the station and project pages say it themselves) */
+            draw_toast();
+            draw_name();
+        }
+#else
         draw_toast();
         draw_name();
+#endif
     } else {
+        UI_ORIGIN();
         draw_page();
         draw_seq_mark();
         draw_toast();
     }
-    if (layview_on())
+    UI_ORIGIN();
+    if (layview_on()) {
         draw_layview();
+#if FB_W > 240
+        draw_toast();                            /* (MPC Sample: what a key did, over the layers too) */
+#endif
+    }
     if (boot_t < BOOT_LEN)                       /* 台灣之聲: nothing over the power-on title */
         ring_t = 9.0f;
     else
         draw_volume(dt);
+#if FB_W > 240
+    mpc_overlay(dt);                             /* MPC Sample: its own pages over everything */
+#endif
+    g_origin(0.0f, 0.0f);
     vis.fresh = 0;
     vis.enter += dt;
 }
@@ -1851,3 +1961,248 @@ uint32_t h1_button_leds(void)
 int h1_state_dirty(void) { return dirty && now - dirty_ms > 1500u; }
 int h1_state_asked(void) { return save_asked; }
 void h1_state_saved(void) { dirty = save_asked = 0; }
+
+int h1_octave(void) { return st.octave; }        /* 台灣之聲 MPC Sample: -2..2 */
+
+#if FB_W > 240
+/* ---- 台灣之聲 MPC Sample: what its panel asks of the core, beyond the FM-1's buttons ------------------
+ * (the shell, ta1wan32-mpc/src/main.c, calls these from the main loop) */
+SMALL void mpc_station(int i)                    /* SAMPLE SELECT: straight to a station */
+{
+    if (i >= 0 && i < NINST && i != st.inst)
+        set_instrument(i);
+}
+SMALL void mpc_page(int pg)                      /* B1 B2 B3, KNOB FX, SAMPLE: a page, or home (0) */
+{
+    if (pg <= 0 || pg >= NPAGE) {
+        if (page != PG_HOME) open_page(PG_HOME);
+        return;
+    }
+    if (page != pg) { open_page(pg); active_col = 0; frame_col = 0; frame_t = 9.0f; }   /* (the dial's frame starts at the left) */
+}
+SMALL int mpc_page_now(void) { return page; }
+/* the layer pages: 0 pick (the fader is its volume), 1 mute or not, 2 solo or not, 3 clear */
+SMALL void mpc_layer(int k, int how)
+{
+    Layer *l;
+    if (k < 0 || k >= NLAYER) return;
+    l = &st.layer[k];
+    if (how == 0) { mpc_lay_sel = k; if (!l->part) lv_toast(k, " EMPTY"); else toast(insts[PART_INST(l->part)]->name, 0, 0, 0, -1); return; }
+    if (!l->part) { lv_toast(k, " EMPTY"); return; }
+    if (how == 1) lv_key_up(k);
+    else if (how == 2) {
+        int was = l->rsv[1] & LAY_SOLO, i;
+        for (i = 0; i < NLAYER; i++) st.layer[i].rsv[1] &= ~LAY_SOLO;
+        if (!was) l->rsv[1] = (uint8_t)((l->rsv[1] | LAY_SOLO) & ~LAY_MUTE);
+        lv_toast(k, was ? " SOLO OFF" : " SOLO");
+        mark_dirty();
+    } else if (how == 3) {
+        eng_post(EV_CLEAR_LAY, k + 1);
+        lv_toast(k, " CLEARED");
+        mark_dirty();
+    }
+}
+SMALL void mpc_layer_volume(int k, int v100)     /* 0..100, the fader where it stands */
+{
+    if (k < 0 || k >= NLAYER || !st.layer[k].part) return;
+    st.layer[k].rsv[0] = (uint8_t)(100 - iclamp(v100, 0, 100));
+    mark_dirty();
+}
+SMALL void mpc_unmute_all(void)
+{
+    int i;
+    for (i = 0; i < NLAYER; i++) st.layer[i].rsv[1] &= ~(LAY_MUTE | LAY_SOLO);
+    toast("ALL LAYERS ON", 0, 0, 0, -1);
+    mark_dirty();
+}
+#ifdef TW_MPC
+/* MPC Sample SONG (TRUE 12/22): up to sixteen TAPES, kept in the order they were added (h1's own SONG list).
+ * A tape is the layers heard when it was added (h1's idea: start from the fullest, take layers away).
+ * SAMPLE REC lit: + adds what is heard as the next tape, - takes the last one off; PLAY then plays the
+ * song, tape after tape, one loop round each. h1's songp is the song as it plays, built from these each
+ * time they change. Saved beside the state (mpc_song_blob); places 0..n-1 always filled. */
+static struct { uint16_t mask[16], used, known; uint8_t ord[16], nord, ver; } ms;
+static uint8_t ms_map[16];                       /* songp's tape k is ms place ms_map[k] */
+static uint32_t ms_have(void)                  /* the layers there now */
+{
+    uint32_t h = 0;
+    int j;
+    for (j = 0; j < NLAYER; j++) if (st.layer[j].part) h |= 1u << j;
+    return h;
+}
+static int ms_alive(int k, uint32_t have)        /* a tape is there while a layer it holds is */
+{
+    return (ms.used >> k & 1u) && (ms.mask[k] & have);
+}
+static uint32_t ms_had;
+static void ms_build(void)
+{
+    int k, n = 0, was = songp.on;
+    uint32_t have = ms_have(), used = 0;
+    uint16_t m[16];
+    for (k = 0; k < 16; k++)                     /* close the gaps: tapes keep their order */
+        if (ms_alive(k, have)) m[n++] = ms.mask[k];
+    for (k = 0; k < 16; k++) { ms.mask[k] = k < n ? m[k] : 0; if (k < n) used |= 1u << k; }
+    ms.used = (uint16_t)used;
+    ms_had = have;
+    for (k = 0; k < n; k++) { songp.mask[k] = ms.mask[k]; ms_map[k] = (uint8_t)k; }
+    songp.known = ms.known;
+    songp.n = (uint8_t)n;
+    songp.on = (uint8_t)(was && n);
+    mark_dirty();
+}
+SMALL int mpc_tapes(void) { if (ms_have() != ms_had) ms_build(); return songp.n; }
+SMALL int mpc_part_state(int k)                 /* 0 empty, 1 stored, 2 playing now, 3 tapped to come next */
+{
+    int r = 0, nx = eng_song_next();
+    if (k < 0 || k >= mpc_tapes()) return 0;
+    r = 1;
+    if (songp.on && eng_song_part() == k) r = 2;
+    if (nx >= 0 && nx % songp.n == k) r = 3;
+    return r;
+}
+SMALL void mpc_tape_add(void)                    /* SAMPLE REC lit, +: what is heard now becomes the next tape */
+{
+    uint32_t have = ms_have(), heard;
+    int n = mpc_tapes(), on = songp.on;
+    if (!have) { toast("NO LAYERS YET", 0, 0, 0, -1); return; }
+    if (n >= 16) { toast("16 TAPES: FULL", 0, 0, 0, -1); return; }
+    songp.on = 0; heard = lay_heard(); songp.on = (uint8_t)on;
+    if (!heard) { toast("NOTHING HEARD", 0, 0, 0, -1); return; }
+    ms.mask[n] = (uint16_t)heard; ms.used |= (uint16_t)(1u << n); ms.known |= (uint16_t)have;
+    ms_build();
+    toast("TAPE ", n + 1, 1, " ADDED", -1);
+}
+SMALL void mpc_part_erase(int k)                 /* ERASE then a pad, or - on the last: that tape away, the rest close up */
+{
+    if (k < 0 || k >= mpc_tapes()) { toast("TAPE ", k + 1, 1, " IS EMPTY", -1); return; }
+    ms.used &= (uint16_t)~(1u << k);
+    ms_build();
+    toast("TAPE ", k + 1, 1, " ERASED", -1);
+}
+SMALL void mpc_tape_drop(void)
+{
+    int n = mpc_tapes();
+    if (!n) { toast("NO TAPES YET", 0, 0, 0, -1); return; }
+    ms.used &= (uint16_t)~(1u << (n - 1));
+    ms_build();
+    toast("TAPE ", n, 1, " REMOVED", -1);
+}
+SMALL void mpc_part_tap(int k)
+{
+    int j;
+    if (k < 0 || k >= mpc_tapes()) { toast("TAPE ", k + 1, 1, " IS EMPTY", -1); return; }
+    if (songp.on) {                              /* the song: playing, go there as the loop comes round; stopped, start there */
+        eng_song_go(k, seq_running());
+        toast(seq_running() ? "NEXT: TAPE " : "TAPE ", k + 1, 1, 0, -1);
+        return;
+    }
+    for (j = 0; j < NLAYER; j++)                 /* song off: the tape's layers, heard (to hear it, or change it) */
+        if (st.layer[j].part) {
+            st.layer[j].rsv[1] &= ~LAY_SOLO;
+            if (ms.mask[k] >> j & 1u) st.layer[j].rsv[1] &= ~LAY_MUTE; else if (ms.known >> j & 1u) st.layer[j].rsv[1] |= LAY_MUTE;
+        }
+    mark_dirty();
+    toast("TAPE ", k + 1, 1, 0, -1);
+}
+SMALL int mpc_song_set(int on)                   /* 1 the song plays (from tape 1, with PLAY), 0 back to the MUTE mix */
+{
+    if (on && !mpc_tapes()) { toast("NO TAPES: + ADDS ONE", 0, 0, 0, -1); return 0; }
+    if (!on && !songp.on) return 0;
+    songp.on = (uint8_t)on;
+    mark_dirty();
+    toast(on ? "SONG" : "SONG OFF", 0, 0, 0, -1);
+    return 1;
+}
+SMALL int mpc_song_on(void) { return songp.on; }
+SMALL unsigned short mpc_part_mask(int k) { return k >= 0 && k < mpc_tapes() ? ms.mask[k] : 0; }
+SMALL void mpc_song_forget(int lay)              /* a layer erased: out of every tape (a tape left with nothing goes) */
+{
+    int k;
+    for (k = 0; k < 16; k++) ms.mask[k] &= (uint16_t)~(1u << lay);
+    ms.known &= (uint16_t)~(1u << lay);
+    ms_build();
+}
+SMALL void mpc_play_top(void) { eng_post(EV_PLAY, 1); }
+SMALL void *mpc_song_blob(uint32_t *n) { ms.ver = 1; *n = sizeof ms; return &ms; }
+SMALL void mpc_song_load(const void *b, uint32_t n)
+{
+    const uint8_t *p = (const uint8_t *)b;
+    uint32_t i;
+    if (n != sizeof ms || p[sizeof ms - 1] != 1) { for (i = 0; i < sizeof ms; i++) ((uint8_t *)&ms)[i] = 0; }
+    else for (i = 0; i < n; i++) ((uint8_t *)&ms)[i] = p[i];
+    ms.nord = 0;                                 /* (an order kept by 1.1.3-1.1.7 is no longer used; old gaps close up in 1-16 order) */
+    ms_build();
+}
+#endif
+SMALL void mpc_seq_mode(void)                    /* LOOP <-> STEP */
+{
+    int to = seq.mode == SEQ_LOOP ? SEQ_STEP : SEQ_LOOP;
+    set_seq_mode(to);
+    h1_toast(to == SEQ_STEP ? "STEP MODE" : "LOOP MODE");
+}
+SMALL int mpc_seq_step(void) { return seq.mode == SEQ_STEP; }
+SMALL void mpc_arp(void)                         /* NOTE REPEAT: the arpeggiator on (as it was last) or off */
+{
+    static uint8_t last = 1;
+    uint8_t *m = page_value(PG_ARP, 0);
+    if (*m) { last = *m; *m = 0; toast("ARP OFF", 0, 0, 0, -1); }
+    else { *m = last; toast("ARP ON", 0, 0, 0, -1); }
+    mark_dirty();
+}
+SMALL void mpc_tempo(int bpm) { set_tempo(iclamp(bpm, 40, 240)); toast("TEMPO ", st.glo[0], 1, 0, -1); }
+SMALL int mpc_tempo_now(void) { return st.glo[0]; }
+SMALL void mpc_col_next(void)                    /* the dial's push on a settings page: the next column */
+{
+    if (page == PG_HOME) return;
+    if (frame_t < 3.0f) frame_col = (frame_col + 1) & 3;   /* the first push only brings the frame up where it was */
+    frame_t = 0.0f;
+    active_col = frame_col;
+    knob_touch[active_col] = 0.0f;
+}
+SMALL void mpc_col_turn(int d)                   /* the dial's turn: the framed column, a step a detent */
+{
+    const ParamDef *p;
+    int range;
+    if (page == PG_HOME) return;
+    frame_t = 0.0f;
+    p = page_param(page, frame_col);
+    range = p->max - p->min;
+    set_param(frame_col, (int)*page_value(page, frame_col) + d * (range > 40 ? 2 : 1));
+    knob_touch[frame_col] = 0.0f;
+}
+SMALL int mpc_hud(void) { return st.hud; }       /* EDIT: the knob strip pinned */
+SMALL int mpc_rec_state(void)                    /* 0 not recording, 1 armed (waiting to start), 2 recording */
+{
+    int s = seq.mode == SEQ_LOOP ? seq.loop_state : LOOP_EMPTY;
+    if (seq.mode == SEQ_STEP) return seq.write ? 2 : 0;
+    return s == LOOP_ARMED ? 1 : (s == LOOP_REC || s == LOOP_DUB) ? 2 : 0;
+}
+SMALL int mpc_playing(void) { return seq_running(); }
+SMALL f32 mpc_beat(void) { return vis.beat; }    /* 0..1 through the beat, for TAP TEMPO's lamp */
+SMALL int mpc_layer_algo(int k) { return k >= 0 && k < NLAYER && st.layer[k].part ? PART_ALGO(st.layer[k].part) : 0; }
+#endif
+#if FB_W > 240
+SMALL void mpc_recall(void) { eng_post(EV_RECALL, 0); }    /* SHIFT + SEQ RECORD */
+SMALL int mpc_recall_result(void) { return eng_recall_result(); }
+#endif
+#if FB_W > 240
+SMALL int mpc_layer_state(int k, int *inst)       /* 0 empty, 1 heard, 2 not heard (muted, another soloed, SONG) */
+{
+    const Layer *l;
+    if (k < 0 || k >= NLAYER) return 0;
+    l = &st.layer[k];
+    if (!l->part) return 0;
+    if (inst) *inst = PART_INST(l->part);
+    return (lay_heard() >> k & 1u) ? 1 : 2;
+}
+SMALL int mpc_layer_level(int k) { return k >= 0 && k < NLAYER ? 100 - st.layer[k].rsv[0] : 0; }
+#endif
+SMALL f32 mpc_loop_pos(int *running)            /* MPC Sample: where the loop is, for the bank lamps' chase */
+{
+    SeqInfo si;
+    eng_seq_info(&si);
+    *running = si.mode == SEQ_STEP ? si.playing : si.loop_state >= LOOP_REC;
+    if (si.mode == SEQ_STEP) return si.nsteps > 0 ? (f32)si.at / (f32)si.nsteps : 0.0f;
+    return si.loop_pos;
+}

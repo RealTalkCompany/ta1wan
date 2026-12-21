@@ -10,7 +10,7 @@ void knobs_default(int inst, int algo)
                 KNOBS(inst, a)[k] = insts[inst]->def.knob0[k];
 }
 
-static void inst_default(int i)
+SMALL static void inst_default(int i)
 {
     st.ip[i] = insts[i]->def;
     knobs_default(i, -1);
@@ -19,7 +19,7 @@ static void inst_default(int i)
     st.ink[i][2] = insts[i]->ink[2];
 }
 
-static void defaults(void)
+SMALL static void defaults(void)
 {
     int i;
     uint8_t *p = (uint8_t *)&st;
@@ -110,13 +110,15 @@ const void *h1_state(uint32_t *size)
  * reading the magic straight out of the blob kept the first h1 from starting once it had saved.) */
 typedef char v4_is_664_bytes[H1_VERSION_4_SIZE == 664u ? 1 : -1];   /* what the FM-1s out there hold: these */
 typedef char v5_is_920_bytes[H1_VERSION_5_SIZE == 920u ? 1 : -1];   /* must not move with the layout */
+#if NINST <= 16
 typedef char v6_is_1880_bytes[H1_VERSION_6_SIZE == 1880u ? 1 : -1];
 typedef char v8_is_3160_bytes[H1_VERSION_8_SIZE == 3160u ? 1 : -1];
 typedef char v9_is_3344_bytes[sizeof(H1State) == 3344u ? 1 : -1];
 typedef char old_head_is_the_same[offsetof(H1Old, ip) == offsetof(H1State, ip) ? 1 : -1];
-typedef char the_slots_hold_the_instruments[NINST <= NSLOT && NSLOT * NALGO < 255 ? 1 : -1];
+typedef char the_slots_hold_the_instruments[NINST <= NSLOT && NSLOT * NALGO < (int)(part_t)-1 ? 1 : -1];
 typedef char meta_holds_the_layers[H1_META_N == 6 + 3 * NLAYER ? 1 : -1];
 typedef char v9_fits_a_store_object[sizeof(H1State) <= 3840u ? 1 : -1];
+#endif
 static void bytes(void *to, const uint8_t *from, uint32_t n)
 {
     uint8_t *d = (uint8_t *)to;
@@ -323,9 +325,11 @@ static const struct { uint8_t *p; uint16_t n; } song_parts[] = {
     {(uint8_t *)st.layer, sizeof st.layer},
     {(uint8_t *)&songp, sizeof songp},           /* (0.4.0: SONG's parts; a 0.3.3 record ends before them) */
 };
-#define SONG_N0 (4u + sizeof st.seq + 4u * sizeof st.steps + sizeof st.layer)
+#define SONG_N0 (4u + sizeof st.seq + sizeof st.steps + sizeof st.step_part + sizeof st.step_vel + sizeof st.step_lay + sizeof st.layer)
 #define SONG_N (SONG_N0 + sizeof songp)
+#if NINST <= 16                                  /* (the FM-1's formats; the MPC Sample's 32 keep their own) */
 typedef char song_is_h1s[SONG_N == H1_SONG_MAX && sizeof songp == 36u ? 1 : -1];
+#endif
 
 static uint32_t song_hash(void)                  /* FNV-1a: it moves when any of it does */
 {

@@ -794,7 +794,7 @@ static SMALL void bard_draw(const Vis *vis)
             g_arc(70.0f, gy + 46.0f, 60.0f, 0.57f, 0.93f, 1.0f, 0.45f);
             g_arc(150.0f, gy + 70.0f, 86.0f, 0.6f, 0.86f, 1.0f, 0.4f);
             g_mode(G_PAINT);                     /* (the hills stop at the ground) */
-            g_rect(0.0f, gy + 5.0f, 240.0f, 240.0f - gy - 5.0f, 0.0f);
+            g_rect(-(f32)G_BASE_X, gy + 5.0f, 240.0f + 2.0f * (f32)G_BASE_X, 240.0f - gy - 5.0f, 0.0f);
             g_mode(G_MAX);
             g_line(w0, wy, w1, wy, 1.2f, 0.85f);
             g_line(w0, wy, w0, gy + 2.0f, 1.2f, 0.85f); g_line(w1, wy, w1, gy + 2.0f, 1.2f, 0.85f);
@@ -844,7 +844,7 @@ const InstDef inst_bard = {
     "YILAN",
     {175, 235, 40},
     {"DRONE", "COURSE", "BITE", "AGE"},
-    {"YUEQIN", "YANGQIN", "SANXIAN", "DAGUANG", "KEXIAN", "SUONA", "DIZI", "XIAO"},
+    {"MOON LUTE", "DULCIMER", "SANXIAN", "DAGUANG", "COCO FIDDLE", "SHAWM", "FLUTE", "XIAO"},
     {{30, 35, 50, 10}, 0, {2, 55, 100, 46}, {0, 55, 0, 0}, {10, 4, 34, 50}, {0, 3, 1, 60}, {0, 0, 0}},
     0.3f,
     bard_block, bard_note, bard_render, bard_post, tw_yilan_draw,   /* (台灣之聲) our own picture: tw_art.c */

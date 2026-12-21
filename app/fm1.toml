@@ -26,9 +26,15 @@ usb_host = true
 # stored trimmed to each glyph's lit box and Huffman-coded, the same pixels in about 17.5 KB instead of 61 KB
 font_trim = true
 font_pack = true
+# the code that runs from RAM and the starting data stored LZMA-packed, unpacked at boot (about 3.3 KB of flash back:
+# TA1WAN 1.0.3 needs it to fit the app slot)
+boot_pack = true
+# the platform and the app shell at -Oz (the core, DSP and pictures, stays -O2): about 2.6 KB back, a little slower
+# outside the core. TA1WAN 1.1.2 needs it to fit (the new opera costume, the hot-spring family, the claw machine)
+unity_opt = "z"
 # what a crash leaves behind is kept in flash (read with base/tools/fm1_remote.py crashes), with each stack's
 # room at the crash; the stacks are painted at every start, so their unused bytes can be read (app.c's PERF)
-crash_history = true
+crash_history = false   # off from 1.1.0: the app slot is full (TRUE agreed to this for 1.0.4)
 # USB audio: the FM-1 is a USB audio input beside its USB MIDI (one composite device), so a computer or a phone
 # records it straight off the cable: the sound at MASTER. Nothing played back through it (usb_audio_out).
 usb_audio_in = true
@@ -57,3 +63,13 @@ tags = ["synth", "sequencer", "experimental"]
 install = "https://github.com/RealTalkCompany/ta1wan#install"
 site = "https://olddigga.realtalktaiwan.com"
 screenshot = "docs/img/ta1wan.png"
+# 1.1.4: eight looped layers ran the sound past its block now and then (PERF AUDIO MAX 101-108 %, on 1.1.1 too: h1's
+# own limit, its CPU guard only steps in on the average). fm1-base's own answers, no change to the sound: the block
+# rendered a block ahead (a render may run up to two halves long without a dropout; 5.8 ms more latency), and the
+# input scan at 5000 Hz (keys still 2-4 ms, about 4 % of core 0 back)
+audio_aside = true
+audio_ahead = true
+input_hz = 5000
+# 1.1.7: eight looped layers leave the picture little time (AUDIO 75-85 %, 12 fps). The CPU at 396 MHz instead of 360
+# (fm1-base: two hung starts fall back to 360) and the master FX (fx_block, 15 % of the sound) run from RAM.
+cpu_clock = 396

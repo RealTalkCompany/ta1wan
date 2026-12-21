@@ -568,7 +568,7 @@ static SMALL void bonk_draw(const Vis *vis)
         shape(i, x, y, sz, s->rot + bob * 0.006f + (i == RIM || i == CRASH ? s->pop * 0.2f : 0.0f), s->e, a, lw);
     }
     if (algo == 7)
-        g_line(0.0f, 229.0f, 240.0f, 229.0f, 1.5f, 0.45f);
+        g_line(-(f32)G_BASE_X, 229.0f, 240.0f + (f32)G_BASE_X, 229.0f, 1.5f, 0.45f);
     if (algo == 3) {                             /* WOOD: the poles the totems hang on */
         g_line(82.0f, 14.0f, 82.0f, 232.0f, 1.2f, 0.3f);
         g_line(158.0f, 14.0f, 158.0f, 232.0f, 1.2f, 0.3f);

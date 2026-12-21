@@ -7,8 +7,11 @@
 #pragma once
 #include "mathx.h"
 
-#define FB_W 240
+#ifndef FB_W
+#define FB_W 240                  /* MPC Sample builds set 320: the 240-wide art sits in the middle, G_BASE_X in */
+#endif
 #define FB_H 240
+#define G_BASE_X ((FB_W - 240) / 2)
 
 enum { G_MAX, G_ADD, G_PAINT };   /* MAX: line art (crossings don't blow out); PAINT: alpha over (a = 0 erases) */
 
@@ -25,7 +28,11 @@ extern void (*g_poll_fn)(void);
 void g_clear(void);
 void g_fade(int mul256);                                   /* every pixel * mul/256: trails */
 void g_mode(int mode);
-void g_dim(f32 k);                                         /* global multiplier on every later alpha (0..1) */
+void g_dim(f32 k);
+void g_veil(f32 k);   /* scales every g_dim after it (1 = off): a piece of a scene fading as it comes or goes */
+void g_paint_in(f32 q);                                     /* g_mode(G_PAINT), faded by q on top of g_dim */
+void g_paint_out(void);                                    /* back to G_MAX and the g_dim before */
+f32 g_dim_now(void);                                       /* (to fade a PAINT fill: g_dim(now * q), draw, g_dim(now)) */                                         /* global multiplier on every later alpha (0..1) */
 void g_origin(f32 ox, f32 oy);                             /* added to every coordinate */
 
 void g_line(f32 x0, f32 y0, f32 x1, f32 y1, f32 w, f32 a); /* round caps; w = stroke width */
@@ -38,7 +45,8 @@ void g_fill(const f32 *xy, int n, f32 a);                  /* a filled convex po
 void g_vspan(int x, f32 y0, f32 y1, f32 a);                /* one column of pixels from y0 to y1 (edges), soft ends */
 void g_fillv(const f32 *xy, int n, f32 ya, f32 a, f32 yb, f32 b);   /* g_fill, the ink running from a at row ya to b at row yb */
 /* Soft things, dithered. In PAINT mode they darken what is under them instead (a = how much). */
-void g_glow(f32 cx, f32 cy, f32 r, f32 a);                 /* a round light: a at the middle, nothing at r */
+void g_glow(f32 cx, f32 cy, f32 r, f32 a);
+void g_clip_bottom(f32 y);                           /* glows and discs stop at row y (y < 0: no limit) */
 void g_beam(f32 x0, f32 y0, f32 x1, f32 y1, f32 w0, f32 w1, f32 a0, f32 a1, f32 soft);
                                                            /* a stroke whose width and ink run from w0, a0 to w1, a1.
                                                             * soft 0: a crisp edge. 1: brightest on its axis, nothing at its edge */

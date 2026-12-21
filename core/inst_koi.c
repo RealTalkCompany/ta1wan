@@ -694,7 +694,7 @@ static Frog fg[NFROG];
 static uint32_t fser[NVOICE];
 static f32 lake, fidle, fr_call[NFROG];
 
-static void frog_one(f32 cx, f32 by, f32 s, const Frog *f, f32 a, f32 t, int i)
+SMALL static void frog_one(f32 cx, f32 by, f32 s, const Frog *f, f32 a, f32 t, int i)
 {
     f32 ey = by - 14.5f * s, er = 4.2f * s;
     int k;
@@ -739,46 +739,46 @@ static void frog_one(f32 cx, f32 by, f32 s, const Frog *f, f32 a, f32 t, int i)
 
 /* SUN MOON's eight sounds re-make the same night on the lake: where the moon is, the water level, reeds, fireflies, the frogs */
 enum { SM_MX, SM_MY, SM_MR, SM_WATER, SM_FIRE, SM_REED, SM_STARS, SM_HALO, SM_CHORUS, SM_RIPW, SM_PAG, SM_ROW, SM_SUN, SM_RAIN, SM_GRID, SM_ARC, SM_BIG, SM_PAGB, SM_RING, SM_PYR, SM_NS };
-static const f32 SMS[8][SM_NS] = {
+static int16_t SMS[8][SM_NS] __attribute__((section(".data"))) = {   /* plain data, not const: boot_pack LZMA-packs it */
     /*  mx      my     mr    water   fire  reed  stars halo  chorus ripw pag   row   sun   rain   grid arc  big  pagb ring pyr */
     /* BAMBOO: the nine frogs on their heap, fireflies in the reeds */
-    {190.0f, 46.0f, 1.0f,  0.0f,  1.6f, 1.6f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,  0,0,0,0,0,0},
+    {19000, 4600, 100,  0,  160, 160, 100, 0, 0, 100, 0, 0, 0, 0,  0,0,0,0,0,0},
     /* WOOD: they float out on the lake in three rows, a choir on the water */
-    {190.0f, 46.0f, 1.0f,  0.0f,  0.6f, 1.0f, 1.0f, 0.0f, 0.6f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,  1,0,0,0,0,0},
+    {19000, 4600, 100,  0,  60, 100, 100, 0, 60, 100, 0, 0, 0, 0,  100,0,0,0,0,0},
     /* FROG: they line up along the water to sing */
-    {196.0f, 40.0f, 0.8f,  0.0f,  1.0f, 0.8f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f,  0,0,0,0,0,0},
+    {19600, 4000, 80,  0,  100, 80, 100, 0, 100, 100, 0, 100, 0, 0,  0,0,0,0,0,0},
     /* DROP: one after another they leap clean over the moon */
-    {120.0f, 84.0f, 1.3f, -0.2f,  0.6f, 0.6f, 1.0f, 0.0f, 0.0f, 1.4f, 0.0f, 0.0f, 0.0f, 0.0f,  0,1,0,0,0,0},
+    {12000, 8400, 130, -20,  60, 60, 100, 0, 0, 140, 0, 0, 0, 0,  0,100,0,0,0,0},
     /* STONE: one frog hops up close and fills the lake */
-    {196.0f, 36.0f, 0.7f,  0.0f,  0.6f, 1.0f, 0.8f, 0.0f, 0.0f, 1.6f, 0.0f, 0.0f, 0.0f, 0.0f,  0,0,1,0,0,0},
+    {19600, 3600, 70,  0,  60, 100, 80, 0, 0, 160, 0, 0, 0, 0,  0,0,100,0,0,0},
     /* BELL: the pagoda comes across the lake, nine eaves, a frog on each */
-    {196.0f, 40.0f, 0.75f, 0.0f,  0.8f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f,  0,0,0,1,0,0},
+    {19600, 4000, 75, 0,  80, 100, 100, 0, 0, 100, 100, 0, 0, 0,  0,0,0,100,0,0},
     /* LAKE: they sit in a ring round the moon like the hours of a clock */
-    {120.0f, 96.0f, 1.5f,  0.05f, 0.8f, 0.8f, 0.8f, 1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f,  0,0,0,0,1,0},
+    {12000, 9600, 150,  5, 80, 80, 80, 100, 0, 200, 0, 0, 0, 0,  0,0,0,0,100,0},
     /* MOON: a squat pyramid of them in front of a huge moon */
-    {120.0f, 104.0f, 2.6f, 0.0f,  0.5f, 1.0f, 0.4f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,  0,0,0,0,0,1},
+    {12000, 10400, 260, 0,  50, 100, 40, 100, 0, 100, 0, 0, 0, 0,  0,0,0,0,0,100},
 };
 static f32 sm_st[SM_NS], sm_pag[3];
 static SMALL void sunmoon_draw(const Vis *vis)
 {
-    static const f32 RID[] = {-2, 150, 22, 138, 44, 131, 66, 140, 92, 128, 118, 134, 150, 121, 176, 129, 204, 118, 242, 132};
-    static const f32 RID2[] = {-2, 160, 30, 152, 70, 157, 110, 148, 160, 156, 200, 146, 242, 153};
+    static const f32 RID[] = {-42, 146, -20, 141, -2, 150, 22, 138, 44, 131, 66, 140, 92, 128, 118, 134, 150, 121, 176, 129, 204, 118, 242, 132, 262, 126, 282, 136};
+    static const f32 RID2[] = {-42, 155, -2, 160, 30, 152, 70, 157, 110, 148, 160, 156, 200, 146, 242, 153, 282, 149};
     f32 dt = vis->dt, t = vis->t, mallet = vis->k[0], ripple = vis->k[1], linger = vis->k[2], sink = vis->k[3];
-    f32 lev = sat(vis->level * 3.0f), life = 1.2f + 3.2f * linger, wy, by[NFROG], sc[NFROG], y, s;
-    int i, j;
+    f32 lev = sat(vis->level * 3.0f), life = 1.2f + 3.2f * linger, wy, kv, by[NFROG], sc[NFROG], y, s;
+    int i, j, k;
 
     if (vis->fresh) {
         for (i = 0; i < NFROG; i++) { fg[i].z = fg[i].v = fg[i].puff = fg[i].blink = fg[i].look = 0.0f; fr_call[i] = 0.0f; }
         for (i = 0; i < NRIP; i++) rip[i].age = 1e3f;
         for (i = 0; i < NVOICE; i++) fser[i] = vis->v[i].serial;
-        lake = sink;
+        lake = (f32)SMS[vis->algo & 7][SM_WATER] * 0.01f;
         fidle = 2.0f;
     }
     {   /* the lake drifts into the new arrangement over ~2 s, never snaps */
         f32 k = 1.0f - exp2fx(-dt * 1.4f);
-        for (i = 0; i < SM_NS; i++) sm_st[i] = vis->fresh ? SMS[vis->algo & 7][i] : sm_st[i] + (SMS[vis->algo & 7][i] - sm_st[i]) * k;
+        for (i = 0; i < SM_NS; i++) sm_st[i] = vis->fresh ? ((f32)SMS[vis->algo & 7][i] * 0.01f) : sm_st[i] + (((f32)SMS[vis->algo & 7][i] * 0.01f) - sm_st[i]) * k;
     }
-    sink = sat(sink + sm_st[SM_WATER]);
+    kv = sink; sink = sat(sm_st[SM_WATER]);   /* SINK no longer floods the lake: it sets the moon behind the hills */
     lake += (sink - lake) * minf(1.0f, dt * 3.0f);
     wy = 224.0f - 108.0f * smooth01(lake) + 1.2f * sin_turns(t * 0.13f);
     for (i = 0, y = 216.0f, s = 1.22f; i < NFROG; i++) { by[i] = y; sc[i] = s; y -= 20.0f * s; s *= 0.945f; }
@@ -820,17 +820,20 @@ static SMALL void sunmoon_draw(const Vis *vis)
     /* the sky: a few stars, the moon and what it has around it */
     for (i = 0; i < 16; i++) {
         f32 tw = 0.5f + 0.5f * sin_turns(t * (0.11f + 0.1f * hsh((uint32_t)i + 30u)) + hsh((uint32_t)i + 40u));
-        g_disc(6.0f + 228.0f * hsh((uint32_t)i + 10u), 6.0f + 96.0f * hsh((uint32_t)i + 20u), 0.8f, minf(1.0f, (0.2f + 0.5f * tw) * sm_st[SM_STARS]));
+        g_disc(6.0f - (f32)G_BASE_X + (228.0f + 2.0f * (f32)G_BASE_X) * hsh((uint32_t)i + 10u), 6.0f + 96.0f * hsh((uint32_t)i + 20u), 0.8f, minf(1.0f, (0.2f + 0.5f * tw) * maxf(sm_st[SM_STARS], 1.6f * kv)));
     }
     {
-        f32 mx = sm_st[SM_MX], my = sm_st[SM_MY], mr = (19.0f + 2.0f * lev) * sm_st[SM_MR];
-        if (sm_st[SM_SUN] > 0.02f) {   /* WOOD: it is the sun this time, rays and all */
-            for (j = 0; j < 16; j++) { f32 a = (f32)j / 16.0f + t * 0.01f; g_line(mx + cos_turns(a) * (mr + 4.0f), my + sin_turns(a) * (mr + 4.0f), mx + cos_turns(a) * (mr + 14.0f + 6.0f * sin_turns(t * 0.2f + (f32)j * 0.4f)), my + sin_turns(a) * (mr + 14.0f + 6.0f * sin_turns(t * 0.2f + (f32)j * 0.4f)), 1.0f, 0.5f * sm_st[SM_SUN]); }
-            g_glow(mx, my, mr * 3.5f, 0.35f * sm_st[SM_SUN]);
+        f32 mx = sm_st[SM_MX], my = sm_st[SM_MY], mr = (19.0f + 2.0f * lev) * sm_st[SM_MR], ma;
+        my = lerpf(my, wy - mr * 0.2f, smooth01(kv)); ma = 1.0f - 0.55f * kv;   /* SINK: the moon goes down to the water */
+        f32 sun = sm_st[SM_RING] * sat(lev * 2.5f);   /* LAKE: sun and moon trade places: every note the moon flares into the sun */
+        if (sun > 0.02f) {
+            g_dim(sun);
+            for (j = 0; j < 16; j++) { f32 a = (f32)j / 16.0f + t * 0.01f; g_line(mx + cos_turns(a) * (mr + 4.0f), my + sin_turns(a) * (mr + 4.0f), mx + cos_turns(a) * (mr + 14.0f + 6.0f * sin_turns(t * 0.2f + (f32)j * 0.4f)), my + sin_turns(a) * (mr + 14.0f + 6.0f * sin_turns(t * 0.2f + (f32)j * 0.4f)), 1.0f, 0.5f * 0.0f); }
+            g_dim(1.0f); g_glow(mx, my, mr + 24.0f, 0.35f * sun);   /* (a tight glow: a whole-screen one made the big-moon presets the slowest on the lake) */
         }
-        g_disc(mx, my, mr, 0.9f);
+        g_disc(mx, my, mr, 0.9f * ma);
         g_mode(G_PAINT);
-        if (sm_st[SM_SUN] < 0.98f) { f32 cr = 0.62f + 0.28f * sm_st[SM_SUN]; g_disc(mx - 6.0f * sm_st[SM_MR], my - 4.0f * sm_st[SM_MR], 4.5f * sm_st[SM_MR], cr); g_disc(mx + 7.0f * sm_st[SM_MR], my + 5.0f * sm_st[SM_MR], 3.2f * sm_st[SM_MR], cr + 0.04f); g_disc(mx + 3.0f * sm_st[SM_MR], my - 9.0f * sm_st[SM_MR], 2.0f * sm_st[SM_MR], cr + 0.08f); }
+        if (sun < 0.98f) { f32 cr = 0.62f + 0.28f * sun; g_disc(mx - 6.0f * sm_st[SM_MR], my - 4.0f * sm_st[SM_MR], 4.5f * sm_st[SM_MR], cr); g_disc(mx + 7.0f * sm_st[SM_MR], my + 5.0f * sm_st[SM_MR], 3.2f * sm_st[SM_MR], cr + 0.04f); g_disc(mx + 3.0f * sm_st[SM_MR], my - 9.0f * sm_st[SM_MR], 2.0f * sm_st[SM_MR], cr + 0.08f); }
         g_mode(G_MAX);
         for (j = 0; j < 1 + (int)(ripple * 2.99f + sm_st[SM_HALO]); j++)
             g_ring(mx, my, mr + 6.0f + (f32)j * 6.0f + 1.5f * sin_turns(t * 0.1f + (f32)j * 0.2f), 1.0f, 0.34f - 0.09f * (f32)j);
@@ -840,14 +843,14 @@ static SMALL void sunmoon_draw(const Vis *vis)
             if (yy < 238.0f) g_line(mx - hw + wb, yy, mx + hw + wb, yy, 1.5f, 0.5f - 0.07f * (f32)j);
         }
     }
-    if (sm_st[SM_RAIN] > 0.02f)   /* STONE: typhoon rain on the lake */
+    if (0.0f > 0.02f)   /* STONE: typhoon rain on the lake */
         for (i = 0; i < 70; i++) {
             f32 h = hsh((uint32_t)i + 300u), yy = fractf(hsh((uint32_t)i + 400u) + t * (0.6f + 0.4f * h)) * 250.0f - 8.0f, xx = h * 270.0f - yy * 0.25f;
-            g_line(xx, yy, xx - 2.0f, yy + 8.0f, 0.9f, 0.3f * sm_st[SM_RAIN]);
+            g_line(xx, yy, xx - 2.0f, yy + 8.0f, 0.9f, 0.3f * 0.0f);
         }
     /* the hills across the water, and the pagoda on one of them */
-    g_poly(RID, 10, 0, 1.2f, 0.42f);
-    g_poly(RID2, 7, 0, 1.0f, 0.22f);
+    g_poly(RID, 14, 0, 1.2f, 0.42f);        /* (on a wider screen the hills run on, 40 each side) */
+    g_poly(RID2, 9, 0, 1.0f, 0.22f);
     {   /* BELL: the pagoda grows and walks out onto the water */
         f32 P = sm_st[SM_PAGB], ps = 1.0f + 2.2f * P, px = 44.0f + 76.0f * P, pb = 126.0f + (wy - 128.0f) * P;
         int n = P > 0.5f ? 9 : 5;
@@ -863,6 +866,21 @@ static SMALL void sunmoon_draw(const Vis *vis)
     }
     if (sm_st[SM_PAG] > 0.02f) { g_glow(sm_pag[0], sm_pag[1] - 12.0f * sm_pag[2], 18.0f + 6.0f * sm_pag[2], 0.18f * sm_st[SM_PAG]); for (j = 0; j < (sm_st[SM_PAGB] > 0.5f ? 9 : 5); j++) g_disc(sm_pag[0], sm_pag[1] - 2.5f * sm_pag[2] - (f32)j * 5.0f * sm_pag[2], 1.0f + 0.2f * sm_pag[2], 0.9f * sm_st[SM_PAG] * (0.6f + 0.4f * sin_turns(t * 0.5f + (f32)j * 0.2f))); }
 
+    if (sm_st[SM_GRID] > 0.02f) {   /* WOOD: Lalu Island, the little island in the middle of the lake, the choir on its terraces */
+        f32 g = sm_st[SM_GRID];
+        g_mode(G_PAINT); g_ellipse(120.0f, 214.0f, 118.0f, 22.0f, 0.0f, 0.08f * g); g_mode(G_MAX);
+        g_ellipse(120.0f, 214.0f, 118.0f, 22.0f, 1.4f, 0.7f * g);
+    }
+    if (sm_st[SM_ROW] > 0.02f) {    /* FROG: the Ita Thao boat: the line of them stands along its rail, crossing the lake */
+        f32 g = sm_st[SM_ROW], bx = 8.0f * sin_turns(t * 0.02f), q[8] = {6.0f + bx, wy - 6.0f, 238.0f + bx, wy - 6.0f, 222.0f + bx, wy + 12.0f, 22.0f + bx, wy + 12.0f};
+        g_paint_in(g); g_fill(q, 4, 0.15f); g_paint_out(); g_poly(q, 4, 1, 1.6f, 0.85f * g);
+        g_line(180.0f + bx, wy - 6.0f, 180.0f + bx, wy - 40.0f, 1.4f, 0.7f * g); g_line(150.0f + bx, wy - 40.0f, 210.0f + bx, wy - 40.0f, 2.0f, 0.7f * g);   /* the cabin roof */
+    }
+    if (sm_st[SM_ARC] > 0.02f) {    /* DROP: the Sun Moon Lake ropeway: they ride the cable over the lake */
+        f32 g = sm_st[SM_ARC], q[34];
+        for (j = 0; j <= 16; j++) { f32 u = (f32)j / 16.0f; q[j * 2] = -20.0f + 280.0f * u; q[j * 2 + 1] = wy - 22.0f - (wy - 26.0f) * 4.0f * u * (1.0f - u); }
+        g_poly(q, 17, 0, 1.2f, 0.7f * g);
+    }
     /* the frogs, the top one first so every face is in front of the feet on its back */
     for (i = NFROG - 1; i >= 0; i--) {
         f32 lift = 0.0f, under, a;
@@ -879,7 +897,8 @@ static SMALL void sunmoon_draw(const Vis *vis)
             {   int r = i / 3, c = i % 3; f32 rr = (f32)(2 - r);
                 X += (120.0f + ((f32)c - 1.0f) * (52.0f + 18.0f * rr) + 8.0f * sin_turns(t * 0.05f + (f32)i * 0.3f)) * wg; Y += (150.0f + rr * 30.0f + fg[i].z + 2.0f * sin_turns(t * 0.2f + (f32)i * 0.17f)) * wg; S += (0.7f + 0.22f * rr) * wg; A += wg; }
             {   f32 u = fractf(t * 0.06f + (f32)i / (f32)NFROG);
-                X += (-20.0f + 280.0f * u) * wa; Y += (wy - 6.0f - (wy - 26.0f) * 4.0f * u * (1.0f - u) + fg[i].z) * wa; S += 0.85f * wa; A += wa; }
+                X += (-20.0f + 280.0f * u) * wa; Y += (wy - 6.0f - (wy - 26.0f) * 4.0f * u * (1.0f - u) + fg[i].z * 0.3f) * wa; S += 0.85f * wa; A += wa;
+                if (wa > 0.5f) { f32 cx = -20.0f + 280.0f * u, cy = wy - 22.0f - (wy - 26.0f) * 4.0f * u * (1.0f - u); g_line(cx, cy, cx, cy + 6.0f, 1.0f, 0.7f); g_rect(cx - 12.0f, cy + 6.0f, 24.0f, 1.4f, 0.7f); }   /* its gondola's hanger and roof */ }
             X += 120.0f * wb; Y += (i == 4 ? 214.0f + fg[i].z * 2.0f : wy + 30.0f) * wb; S += (i == 4 ? 4.3f : 0.3f) * wb; A += (i == 4 ? 1.0f : 0.0f) * wb;
             {   f32 w = (4.2f - 2.4f * (f32)i / 8.0f) * sm_pag[2];
                 X += (sm_pag[0] + ((i & 1) ? 1.0f : -1.0f) * (w + 6.0f)) * wp; Y += (sm_pag[1] - (f32)i * 5.0f * sm_pag[2] - 3.0f + fg[i].z) * wp; S += 0.62f * wp; A += wp; }
@@ -893,13 +912,13 @@ static SMALL void sunmoon_draw(const Vis *vis)
     }
     /* the water: its line, the rings the calls leave on it, what comes up from the ones under it */
     {
-        f32 wl[2 * 31];
-        for (j = 0; j < 31; j++) { wl[2 * j] = (f32)j * 8.0f; wl[2 * j + 1] = wy + (0.6f + 1.6f * ripple) * sin_turns(t * 0.25f + (f32)j * 0.09f); }
-        g_poly(wl, 31, 0, 1.5f, 0.9f);
-        if (sm_st[SM_SUN] > 0.02f)   /* WOOD: morning mist lying on the water */
-            for (j = 0; j < 5; j++) { f32 xx = fractf(t * (0.01f + 0.004f * (f32)j) + (f32)j * 0.31f) * 360.0f - 60.0f, yy = wy - 6.0f - (f32)j * 7.0f; g_line(xx - 70.0f, yy, xx + 70.0f, yy + 2.0f, 9.0f, 0.09f * sm_st[SM_SUN]); g_line(xx - 220.0f, yy + 3.0f, xx - 120.0f, yy + 2.0f, 7.0f, 0.07f * sm_st[SM_SUN]); }
+        f32 wl[2 * (31 + 2 * G_BASE_X / 8)];
+        for (j = 0; j < 31 + 2 * G_BASE_X / 8; j++) { wl[2 * j] = (f32)j * 8.0f - (f32)G_BASE_X; wl[2 * j + 1] = wy + (0.6f + 1.6f * ripple) * sin_turns(t * 0.25f + (f32)j * 0.09f); }
+        g_poly(wl, 31 + 2 * G_BASE_X / 8, 0, 1.5f, 0.9f);
+        if (0.0f > 0.02f)   /* WOOD: morning mist lying on the water */
+            for (j = 0; j < 5; j++) { f32 xx = fractf(t * (0.01f + 0.004f * (f32)j) + (f32)j * 0.31f) * 360.0f - 60.0f, yy = wy - 6.0f - (f32)j * 7.0f; g_line(xx - 70.0f, yy, xx + 70.0f, yy + 2.0f, 9.0f, 0.09f * 0.0f); g_line(xx - 220.0f, yy + 3.0f, xx - 120.0f, yy + 2.0f, 7.0f, 0.07f * 0.0f); }
         for (i = 0; i < 9; i++) {
-            f32 yy = wy + 5.0f + (f32)i * 7.0f, x = fractf(hsh((uint32_t)i + 60u) + t * 0.012f * (1.0f + (f32)(i & 3))) * 260.0f - 10.0f;
+            f32 yy = wy + 5.0f + (f32)i * 7.0f, x = fractf(hsh((uint32_t)i + 60u) + t * 0.012f * (1.0f + (f32)(i & 3))) * (260.0f + 2.0f * (f32)G_BASE_X) - 10.0f - (f32)G_BASE_X;
             if (yy < 238.0f) g_line(x, yy, x + 12.0f + 14.0f * hsh((uint32_t)i + 70u), yy, 1.0f, 0.3f);
         }
     }
@@ -924,22 +943,23 @@ static SMALL void sunmoon_draw(const Vis *vis)
             }
     /* the reeds this side of it, and the fireflies in them */
     for (i = 0; i < 10; i++) {
-        f32 x0 = (i < 5 ? 4.0f + (f32)i * 7.0f : 204.0f + (f32)(i - 5) * 8.0f), h = (26.0f + 30.0f * hsh((uint32_t)i + 100u)) * sm_st[SM_REED];
+        f32 x0 = (i < 5 ? 4.0f - (f32)G_BASE_X + (f32)i * 7.0f : 204.0f + (f32)G_BASE_X + (f32)(i - 5) * 8.0f), h = (26.0f + 30.0f * hsh((uint32_t)i + 100u)) * sm_st[SM_REED];
         f32 sw = (2.0f + 5.0f * ripple) * sin_turns(t * 0.12f + (f32)i * 0.13f) + 4.0f * lev * sin_turns(t * 0.9f + (f32)i * 0.3f);
         f32 q[6];
         q[0] = x0; q[1] = 242.0f; q[2] = x0 + sw * 0.4f; q[3] = 242.0f - h * 0.55f; q[4] = x0 + sw; q[5] = 242.0f - h;
         g_poly(q, 3, 0, 1.3f, 0.7f);
-        if (i & 1) g_ellipse(x0 + sw, 242.0f - h - 4.0f, 1.6f, 5.0f, 0.0f, 0.75f);
+        for (j = 1; j < 4; j++) { f32 u = (f32)j * 0.25f, nx = x0 + sw * u * u; g_line(nx - 2.0f, 242.0f - h * u, nx + 2.0f, 242.0f - h * u, 1.2f, 0.8f); }   /* BAMBOO: a node every few hands */
+        if (i & 1) g_line(x0 + sw, 242.0f - h, x0 + sw + 9.0f, 242.0f - h + 4.0f, 1.2f, 0.75f);   /* and a leaf off the top */
     }
     for (i = 0; i < 12; i++) {
-        f32 x = 120.0f + 105.0f * sin_turns(t * (0.017f + 0.006f * (f32)(i % 5)) + (f32)i * 0.21f), yy = 170.0f + 50.0f * sin_turns(t * (0.023f + 0.004f * (f32)(i % 4)) + (f32)i * 0.37f) - (f32)(i / 5) * 18.0f;
+        f32 x = 120.0f + (105.0f + (f32)G_BASE_X) * sin_turns(t * (0.017f + 0.006f * (f32)(i % 5)) + (f32)i * 0.21f), yy = 170.0f + 50.0f * sin_turns(t * (0.023f + 0.004f * (f32)(i % 4)) + (f32)i * 0.37f) - (f32)(i / 5) * 18.0f;
         f32 on = sat(sin_turns(t * 0.3f + (f32)i * 0.23f) * 2.0f) * sat(5.0f * sm_st[SM_FIRE] - (f32)i);
         if (yy < wy - 4.0f) { g_glow(x, yy, 7.0f, 0.5f * on); g_disc(x, yy, 1.1f, on); }
     }
 }
 
 const InstDef inst_koi = {
-    "SUN MOON",
+    "SUN MOON LAKE",
     {0, 220, 240},
     {"MALLET", "RIPPLE", "LINGER", "SINK"},
     {"BAMBOO", "WOOD", "FROG", "DROP", "STONE", "BELL", "LAKE", "MOON"},

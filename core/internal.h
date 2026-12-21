@@ -8,7 +8,18 @@
 #define NVOICE 8
 #define NSTEP 64                 /* the step sequencer's pattern, at most */
 #define NSNOTE 8                 /* notes a step holds, at most */
+#ifdef TW_32                     /* 台灣之聲 MPC Sample, both sets: the MPC behaviours too */
+#ifndef TW_MPC
+#define TW_MPC
+#endif
+#endif
+#ifdef TW_32                     /* 台灣之聲 MPC Sample: both sets, 32 stations */
+#define NINST 32
+typedef uint16_t part_t;         /* a part: 32 stations x 9 algorithms do not fit a byte */
+#else
 #define NINST 16
+typedef uint8_t part_t;
+#endif
 #define NALGO 9                  /* algorithms an instrument may have: eight each, and LAVA a ninth (HOOVER) */
 #define NLAYER 16                /* recorded layers, each with its own settings */
 #define NLEV 2048                /* the loop's events, a note-on and a note-off a note, across every layer */
@@ -35,7 +46,7 @@ typedef struct Voice {
     uint8_t gate;
     uint8_t note;
     uint8_t idx;
-    uint8_t part;                /* the instrument and algorithm it sounds with (PART), 0 = never used */
+    part_t part;                 /* the instrument and algorithm it sounds with (PART), 0 = never used */
     uint8_t seq;                 /* 1: the sequencer started it (LAYERS), and the sequencer lets it go */
     uint8_t lay;                 /* the recorded layer it sounds as (1..NLAYER, with its own settings), 0 = none */
     uint8_t vel;                 /* the note's velocity, 1..127 (the panel's keys: 127) */
@@ -85,7 +96,11 @@ typedef struct InstParams {
  * with version 8. Versions 4 and 5 are the same up to steps: there a step held four notes, not eight
  * (steps[NSTEP][4], then in version 5 step_part[NSTEP][4]), and there was no knob table: an instrument's
  * algorithms shared InstParams.knob0. h1_state_load reads all of them. */
+#if NINST > 16
+#define NSLOT NINST              /* (the MPC Sample's own state: no FM-1 state to read) */
+#else
 #define NSLOT 16                 /* instruments the saved state has room for */
+#endif
 #define H1_OLD_NINST 14u
 #define H1_OLD_NALGO 8u
 #define H1_OLD_SNOTE 4u
@@ -99,7 +114,7 @@ typedef struct InstParams {
  * open it follows the instrument as it is played; once it is closed it sounds as it was left, whatever
  * is done to the instrument after. part 0: the slot is free. */
 typedef struct Layer {
-    uint8_t part;
+    part_t part;
     uint8_t open;                /* 1 while its take goes on (never 1 in a saved state that is loaded) */
     uint8_t knob[4];
     uint8_t env[4];
@@ -131,7 +146,7 @@ typedef struct H1Old {           /* what versions 4 to 8 saved: only its offsets
     uint8_t ink[H1_OLD_NINST][3];
     uint8_t rsv[5];
     uint8_t steps[NSTEP][NSNOTE];
-    uint8_t step_part[NSTEP][NSNOTE];
+    part_t step_part[NSTEP][NSNOTE];
     uint8_t knob[H1_OLD_NINST][H1_OLD_NALGO][4];
     uint8_t step_vel[NSTEP][NSNOTE];
     uint8_t step_lay[NSTEP][NSNOTE];
@@ -152,7 +167,7 @@ typedef struct H1State {
     uint8_t ninst;               /* the instruments it was saved with */
     uint8_t rsv[4];
     uint8_t steps[NSTEP][NSNOTE];       /* the step pattern: up to eight notes a step, note + 1, 0 = none */
-    uint8_t step_part[NSTEP][NSNOTE];   /* the part each of those notes was played on (PART), 0 = none kept */
+    part_t step_part[NSTEP][NSNOTE];    /* the part each of those notes was played on (PART), 0 = none kept */
     uint8_t knob[NSLOT][NALGO][4];      /* 0..100: the four live modulations of the home screen, each algorithm its own */
     uint8_t step_vel[NSTEP][NSNOTE];    /* each step note's velocity, 0 = 127 (version 8) */
     uint8_t step_lay[NSTEP][NSNOTE];    /* each step note's layer, 0 = none (it follows its part as it is now) */
@@ -171,7 +186,7 @@ void knobs_default(int inst, int algo);          /* h1.c: one algorithm's knobs 
  * with LAYERS on it goes on sounding as it was played when another instrument is in hand. Counted from
  * 1 (0 is none): 1 + inst * NALGO + algo, so sixteen instruments of nine fit. Until version 9 (and in a
  * loop saved as version 1) it was 0x80 | inst << 3 | algo: PART_V8 reads that. */
-#define PART(inst, algo) ((uint8_t)(1u + (uint32_t)(inst) * NALGO + ((uint32_t)(algo) < NALGO ? (uint32_t)(algo) : 0u)))
+#define PART(inst, algo) ((part_t)(1u + (uint32_t)(inst) * NALGO + ((uint32_t)(algo) < NALGO ? (uint32_t)(algo) : 0u)))
 #define PART_SOME(p) ((uint32_t)(p) - 1u < (uint32_t)(NINST * NALGO))
 #define PART_INST(p) (PART_SOME(p) ? (int)(((uint32_t)(p) - 1u) / NALGO) : 0)
 #define PART_ALGO(p) (PART_SOME(p) ? (int)(((uint32_t)(p) - 1u) % NALGO) : 0)
@@ -185,6 +200,17 @@ extern H1State st;
 #else
 #define SMALL
 #define APART
+#endif
+
+/* H1_RAM: an audio path run from the FM-1's RAM, out of the XIP cache's way (fm1-base's .app_ram; it may call only
+ * RAM code). XIP code calls it through H1_FAR (a direct call does not reach that far). Elsewhere: plain code. */
+#ifdef H1_DEVICE
+#define H1_RAM __attribute__((section(".app_ram")))
+static inline __attribute__((always_inline)) void *h1_far_ptr(void *fn) { void *volatile held = fn; return held; }
+#define H1_FAR(fn) ((__typeof__(&(fn)))h1_far_ptr((void *)&(fn)))
+#else
+#define H1_RAM
+#define H1_FAR(fn) (&(fn))
 #endif
 
 /* ---- what an instrument's DSP gets every control block -------------------------------- */
@@ -246,6 +272,9 @@ typedef struct InstDef {
 extern const InstDef inst_pip, inst_bonk, inst_urchin, inst_twang, inst_lava, inst_knot, inst_ink, inst_tide, inst_haunt,
                      inst_bard, inst_turbo, inst_orbit, inst_cozy, inst_koi, inst_tilt, inst_plunk;
 extern const InstDef *const insts[NINST];
+/* (TA1WAN 美食版) the second set's stations are drawn in two inks: the faint shades in one, the strong in another.
+ * NULL: one ink, as the first set. */
+const uint8_t *tw_ink2(int inst);
 /* how many algorithms an instrument has: eight, or nine where it names a ninth */
 #define NALGOS(i) (insts[i]->algo[NALGO - 1] ? NALGO : NALGO - 1)
 /* a part that names an instrument and one of the algorithms it has */
@@ -293,7 +322,9 @@ enum { EV_NOTE_ON = 1, EV_NOTE_OFF, EV_PANIC, EV_INST, EV_UNLATCH, EV_REC, EV_PL
        EV_SEQ_MODE,              /* loop <-> step: stop whichever was running */
        EV_CUE,                   /* a: one of the cues below */
        EV_SUSTAIN,               /* MIDI's sustain pedal: a = 1 down, 0 up */
-       EV_CLEAR_LAY };           /* a = 1..NLAYER: what that layer holds, and the layer */
+       EV_CLEAR_LAY,
+       EV_RECALL };              /* (MPC Sample) what was just played, unrecorded, becomes a layer */
+int eng_recall_result(void);   /* 0 waiting, 1 a layer made, 2 nothing to take; read once */           /* a = 1..NLAYER: what that layer holds, and the layer */
 enum { LOOP_EMPTY, LOOP_IDLE, LOOP_ARMED, LOOP_REC, LOOP_PLAY, LOOP_DUB };
 enum { SEQ_LOOP, SEQ_STEP };
 enum { CLICK_REC, CLICK_ON, CLICK_OFF };       /* the metronome: while recording, always, never */
@@ -340,6 +371,10 @@ extern void (*eng_midi_fn)(uint8_t status, uint8_t d1, uint8_t d2);
 /* the loop, saved apart from the state (h1_loop): main loop */
 const uint8_t *eng_loop_blob(uint32_t *size);    /* the loop as saved, in place (h1_loop) */
 int eng_loop_load(const uint8_t *b, uint32_t n);
+#ifdef TW_MPC
+void eng_song_go(int k, int running);           /* MPC Sample: go to part k (as it comes round, if playing) */
+int eng_song_next(void);                           /* the part tapped to come next, or -1 */
+#endif
 int eng_song_part(void);                          /* the part playing now, 0.. (SONG) */
 uint32_t eng_loop_gen(void);                     /* changes whenever what is recorded in the loop changes */
 int eng_loop_taking(void);                       /* 1: a take is going into the loop (it is changing) */

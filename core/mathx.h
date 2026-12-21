@@ -56,7 +56,7 @@ static inline f32 sin_turns(f32 t)
     x2 = x * x;
     return x * (1.0f + x2 * (-0.16666667f + x2 * (0.0083333310f + x2 * (-0.00019840874f + x2 * 2.7525562e-06f))));
 }
-static inline f32 cos_turns(f32 t) { return sin_turns(t + 0.25f); }
+#define cos_turns(t) sin_turns((t) + 0.25f)   /* a macro, so no file keeps its own out-of-line copy of the polynomial twice */
 
 /* 2^x: integer part by exponent bits, fraction by a degree-5 polynomial (rel. error < 2e-6).
  * Any x: below 2^-126 it is 0, above 2^126 it stays there, and not-a-number is 0. (It used to

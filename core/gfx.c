@@ -10,12 +10,21 @@ uint32_t g_fb_w[FB_W * FB_H / 4];
 static int gm = G_MAX;
 static int glevel = 255;      /* the ink level of the primitive being drawn, 0..255 */
 static f32 gdim = 1.0f;
-static f32 gox, goy;
+static int gpaint = 256;      /* PAINT's opacity under g_dim: a fill that is fading lets what is behind it through */
+static f32 gox = G_BASE_X, goy;
 void (*g_poll_fn)(void);
 
 void g_mode(int mode) { gm = mode; }
-void g_dim(f32 k) { gdim = sat(k); }
-void g_origin(f32 ox, f32 oy) { gox = ox; goy = oy; }
+static f32 gfade = 1.0f;   /* a whole piece fading in or out as a scene changes: every g_dim inside it is scaled by it */
+void g_veil(f32 k) { gfade = sat(k); g_dim(1.0f); }
+void g_dim(f32 k) { gdim = sat(k) * gfade; gpaint = (int)(gdim * 256.0f + 0.5f); }
+f32 g_dim_now(void) { return gdim; }
+static f32 gdim_was; static int gpaint_was;
+void g_paint_in(f32 q) { gdim_was = gdim; gpaint_was = gpaint; g_dim(gdim * q); gm = G_PAINT; }   /* a PAINT fill fading with q */
+void g_paint_out(void) { gm = G_MAX; gdim = gdim_was; gpaint = gpaint_was; }
+void g_origin(f32 ox, f32 oy) { gox = ox + G_BASE_X; goy = oy; }
+static int gclipb = FB_H - 1;   /* last row glows and discs may touch (a picture that paints its own floor over them sets it) */
+void g_clip_bottom(f32 y) { gclipb = y < 0.0f ? FB_H - 1 : imin(FB_H - 1, ifloor(y + goy) + 1); }
 
 void g_clear(void)
 {
@@ -34,7 +43,8 @@ void g_fade(int mul256)
 
 static inline void set_level(f32 a)
 {
-    a *= gdim;
+    if (gm != G_PAINT)                           /* a PAINT fill fades by letting what is behind through (gpaint), not by going dark */
+        a *= gdim;
     glevel = a <= 0.0f ? 0 : (a >= 1.0f ? 255 : (int)(a * 255.0f + 0.5f));
 }
 
@@ -56,15 +66,39 @@ static inline void put(int x, int y, int cov)
         v = *p + ((cov * glevel) >> 8);
         *p = (uint8_t)(v > 255 ? 255 : v);
     } else {
+        cov = (cov * gpaint) >> 8;               /* (faded with g_dim: a fill half gone hides half of what is behind) */
         v = glevel - *p;
         *p = (uint8_t)(*p + (v * cov) / 256);
+    }
+}
+
+/* pixels x0..x1-1 of row y, all on the screen, at one coverage: what put() does to each, in one loop */
+static void run(int y, int x0, int x1, int cov)
+{
+    uint8_t *p = &g_fb[y * FB_W + x0], *e = p + (x1 - x0);
+    int v;
+    if (cov <= 0 || x1 <= x0)
+        return;
+    if (cov > 256)
+        cov = 256;
+    if (gm == G_MAX) {
+        v = (cov * glevel) >> 8;
+        for (; p < e; p++)
+            if (v > *p) *p = (uint8_t)v;
+    } else if (gm == G_ADD) {
+        v = (cov * glevel) >> 8;
+        for (; p < e; p++) { int q = *p + v; *p = (uint8_t)(q > 255 ? 255 : q); }
+    } else {
+        cov = (cov * gpaint) >> 8;
+        if (cov >= 256) { for (; p < e; p++) *p = (uint8_t)glevel; return; }   /* (a solid fill just covers) */
+        for (; p < e; p++) { v = glevel - *p; *p = (uint8_t)(*p + (v * cov) / 256); }
     }
 }
 
 static inline int cov_of(f32 c) { return c <= 0.0f ? 0 : (c >= 1.0f ? 256 : (int)(c * 256.0f)); }
 
 /* a horizontal run from xa to xb (edges, in pixel units), rows weighted by cy (0..256) */
-static void hspan(int y, f32 xa, f32 xb, int cy)
+__attribute__((minsize)) static void hspan(int y, f32 xa, f32 xb, int cy)
 {
     int x0, x1, x;
     if ((unsigned)y >= FB_H || xb <= xa || cy <= 0)
@@ -80,8 +114,7 @@ static void hspan(int y, f32 xa, f32 xb, int cy)
         return;
     }
     put(x0, y, (cov_of((f32)x0 + 0.5f - xa) * cy) >> 8);
-    for (x = x0 + 1; x < x1; x++)
-        put(x, y, cy);
+    run(y, x0 + 1, x1 < FB_W ? x1 : FB_W, cy);
     put(x1, y, (cov_of(xb - ((f32)x1 - 0.5f)) * cy) >> 8);
 }
 
@@ -125,7 +158,7 @@ void g_disc(f32 cx, f32 cy, f32 r, f32 a)
     ro2 = ro * ro;
     ri2 = r > 0.5f ? (r - 0.5f) * (r - 0.5f) : 0.0f;
     y0 = imax(0, ifloor(cy - ro));
-    y1 = imin(FB_H - 1, ifloor(cy + ro) + 1);
+    y1 = imin(gclipb, ifloor(cy + ro) + 1);
     for (y = y0; y <= y1; y++) {
         f32 dy = (f32)y - cy, dy2 = dy * dy, hw;
         if (dy2 >= ro2)
@@ -133,6 +166,18 @@ void g_disc(f32 cx, f32 cy, f32 r, f32 a)
         hw = sqrtfx(ro2 - dy2);
         xa = imax(0, ifloor(cx - hw));
         xb = imin(FB_W - 1, ifloor(cx + hw) + 1);
+        if (dy2 < ri2) {                         /* the solid middle of the row in one run, only the rim pixel by pixel */
+            f32 hi = sqrtfx(ri2 - dy2);
+            int ia = imax(xa, ifloor(cx - hi) + 1), ib = imin(xb, ifloor(cx + hi));
+            while (ia <= ib && ((f32)ia - cx) * ((f32)ia - cx) + dy2 > ri2) ia++;
+            while (ib >= ia && ((f32)ib - cx) * ((f32)ib - cx) + dy2 > ri2) ib--;
+            if (ia <= ib) {
+                for (x = xa; x < ia; x++) { f32 dx = (f32)x - cx, d2 = dx * dx + dy2; if (d2 <= ri2) put(x, y, 256); else if (d2 < ro2) put(x, y, cov_of(ro - sqrtfx(d2))); }
+                run(y, ia, ib + 1, 256);
+                for (x = ib + 1; x <= xb; x++) { f32 dx = (f32)x - cx, d2 = dx * dx + dy2; if (d2 <= ri2) put(x, y, 256); else if (d2 < ro2) put(x, y, cov_of(ro - sqrtfx(d2))); }
+                continue;
+            }
+        }
         for (x = xa; x <= xb; x++) {
             f32 dx = (f32)x - cx, d2 = dx * dx + dy2;
             if (d2 <= ri2)
@@ -143,7 +188,7 @@ void g_disc(f32 cx, f32 cy, f32 r, f32 a)
     }
 }
 
-void g_ring(f32 cx, f32 cy, f32 r, f32 w, f32 a)
+__attribute__((minsize)) void g_ring(f32 cx, f32 cy, f32 r, f32 w, f32 a)
 {
     int y0, y1, y, x;
     f32 h = w * 0.5f + 0.5f, ro, ri, ro2, ri2;
@@ -188,10 +233,10 @@ void g_ring(f32 cx, f32 cy, f32 r, f32 w, f32 a)
     }
 }
 
-void g_ellipse(f32 cx, f32 cy, f32 rx, f32 ry, f32 w, f32 a)
+__attribute__((minsize)) void g_ellipse(f32 cx, f32 cy, f32 rx, f32 ry, f32 w, f32 a)
 {
     int y0, y1, x0, x1, x, y;
-    f32 pad, irx2, iry2, h;
+    f32 pad, irx2, iry2, h, lo2, hi2;
     G_POLL();
     if (rx <= 0.05f || ry <= 0.05f) {
         if (rx > 0.05f)
@@ -210,11 +255,39 @@ void g_ellipse(f32 cx, f32 cy, f32 rx, f32 ry, f32 w, f32 a)
     y1 = imin(FB_H - 1, ifloor(cy + ry + pad) + 1);
     x0 = imax(0, ifloor(cx - rx - pad));
     x1 = imin(FB_W - 1, ifloor(cx + rx + pad) + 1);
+    {   /* |d| >= |f - 1| * min(rx, ry): a pixel further than that from the edge needs no square root */
+        f32 k = (h + 0.5f) / minf(rx, ry), lo = 1.0f - k;
+        lo2 = lo > 0.0f ? lo * lo : -1.0f;
+        hi2 = (1.0f + k) * (1.0f + k);
+    }
     for (y = y0; y <= y1; y++) {
-        f32 dy = (f32)y - cy;
-        for (x = x0; x <= x1; x++) {
-            f32 dx = (f32)x - cx;
-            f32 f2 = dx * dx * irx2 + dy * dy * iry2, f, g2, d;
+        f32 dy = (f32)y - cy, t = dy * dy * iry2, xo;
+        int xa, xb, ia = 1, ib = 0;
+        if (t >= hi2)
+            continue;
+        xo = sqrtfx((hi2 - t) / irx2) + 1.0f;                       /* the band, a pixel wide of it */
+        xa = imax(x0, ifloor(cx - xo)); xb = imin(x1, ifloor(cx + xo) + 1);
+        if (lo2 > 0.0f && t < lo2) {                                 /* the inside, a pixel short of it */
+            f32 xi = sqrtfx((lo2 - t) / irx2) - 1.0f;
+            if (xi > 0.0f) { ia = imax(xa, ifloor(cx - xi) + 1); ib = imin(xb, ifloor(cx + xi)); }
+        }
+        for (x = xa; x <= xb; x++) {
+            f32 dx, f2, f, g2, d;
+            if (x == ia && ib >= ia) {
+                if (w <= 0.0f)
+                    run(y, ia, ib + 1, 256);
+                x = ib;
+                continue;
+            }
+            dx = (f32)x - cx;
+            f2 = dx * dx * irx2 + t;
+            if (f2 >= hi2)                     /* outside the edge band: nothing */
+                continue;
+            if (f2 <= lo2) {                   /* inside it: a filled one covers it, a ring does not */
+                if (w <= 0.0f)
+                    put(x, y, 256);
+                continue;
+            }
             if (w <= 0.0f && f2 < 0.5f) {      /* well inside a filled one */
                 put(x, y, 256);
                 continue;
@@ -246,6 +319,7 @@ static inline void ink(uint8_t *p, int cov, int mode, int lev)
         v = *p + ((cov * lev) >> 8);
         *p = (uint8_t)(v > 255 ? 255 : v);
     } else {
+        cov = (cov * gpaint) >> 8;
         v = lev - *p;
         *p = (uint8_t)(*p + (v * cov) / 256);
     }
@@ -510,7 +584,7 @@ static int32_t bed_fix(f32 v)                    /* 16.16, and far enough off th
     return (int32_t)(v * 65536.0f);
 }
 
-void g_bed_move(f32 x, f32 y)
+__attribute__((minsize)) void g_bed_move(f32 x, f32 y)
 {
     bed_x = bed_fix(x + gox);
     bed_y = bed_fix(y + goy);
@@ -518,7 +592,7 @@ void g_bed_move(f32 x, f32 y)
     bed_dot((bed_x + 32768) >> 16, (bed_y + 32768) >> 16);
 }
 
-void g_bed_to(f32 x, f32 y)
+__attribute__((minsize)) void g_bed_to(f32 x, f32 y)
 {
     int32_t x1 = bed_fix(x + gox), y1 = bed_fix(y + goy), dx = x1 - bed_x, dy = y1 - bed_y;
     int32_t l = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
@@ -573,7 +647,7 @@ static int stroke_real(const f32 *a, const f32 *b)
 
 /* In G_MAX a stroke's round start lies wholly inside the stroke before it, which is at least as
  * strong at every pixel of it: it is left out, and the picture is the same. */
-void g_poly(const f32 *xy, int n, int closed, f32 w, f32 a)
+__attribute__((minsize)) void g_poly(const f32 *xy, int n, int closed, f32 w, f32 a)
 {
     int i, lap = closed && n > 2, joined = gm == G_MAX;
     for (i = 0; i + 1 < n; i++) {
@@ -584,6 +658,17 @@ void g_poly(const f32 *xy, int n, int closed, f32 w, f32 a)
     if (lap)
         line_seg(xy[(n - 1) * 2], xy[(n - 1) * 2 + 1], xy[0], xy[1], w, a,
                  joined && stroke_real(xy + (n - 2) * 2, xy + (n - 1) * 2));
+#if FB_W > 240
+    /* (the MPC Sample's wider screen: a station's line drawn edge to edge across its 240 goes on, level, to the
+     * screen's edges, so a sea or a ridge does not stop short) */
+    if (!closed && n > 2 && gox > 0.5f * (f32)G_BASE_X) {
+        int l = xy[0] <= xy[(n - 1) * 2] ? 0 : n - 1, r = l ? 0 : n - 1;
+        if (xy[l * 2] <= 8.0f && xy[r * 2] >= 232.0f) {
+            line_seg(-(f32)G_BASE_X - 2.0f, xy[l * 2 + 1], xy[l * 2], xy[l * 2 + 1], w, a, 0);
+            line_seg(xy[r * 2], xy[r * 2 + 1], 242.0f + (f32)G_BASE_X, xy[r * 2 + 1], w, a, 0);
+        }
+    }
+#endif
 }
 
 /* a filled convex polygon whose ink runs from a at the row ya to b at the row yb (and holds outside them) */
@@ -621,10 +706,11 @@ static void fill_poly(const f32 *xy, int n, f32 a, f32 ya, f32 b, f32 yb)
     for (y = y0; y <= y1; y++) {
         /* where this row can have any cover (xa..xb), and where it is all inside (ia..ib): only the
          * pixels between the two are worked out edge by edge */
-        f32 xa = (f32)x0, xb = (f32)x1, ia = (f32)x0, ib = (f32)x1;
-        int a0, a1, i0, i1, none = 0;
+        f32 xa = (f32)x0, xb = (f32)x1, ia = (f32)x0, ib = (f32)x1, cr[8], ar[8];
+        int a0, a1, i0, i1, none = 0, na = 0;
         for (i = 0; i < n; i++) {
             f32 c = sgn * (ey[i] * (f32)y + ec[i]);
+            cr[i] = c;
             if (ei[i] == 0.0f) {
                 if (c <= -0.5f) none = 1;
                 if (c < 0.51f) ib = ia - 1.0f;
@@ -644,6 +730,8 @@ static void fill_poly(const f32 *xy, int n, f32 a, f32 ya, f32 b, f32 yb)
         a1 = imin(x1, ifloor(xb) + 1);
         i0 = ifloor(ia) + 1;
         i1 = ifloor(ib);
+        for (i = 0; i < n; i++)                  /* only the edges that can trim a pixel somewhere along this row */
+            if ((ea[i] >= 0.0f ? ea[i] * (f32)a0 : ea[i] * (f32)a1) + cr[i] < 0.5f) { cr[na] = cr[i]; ar[na++] = ea[i]; }
         if (i1 < i0)
             i0 = a1 + 1, i1 = a1;                /* no inside on this row */
         for (x = a0; x <= a1; x++) {
@@ -658,15 +746,18 @@ static void fill_poly(const f32 *xy, int n, f32 a, f32 ya, f32 b, f32 yb)
                         int v = *p + glevel;
                         *p = (uint8_t)(v > 255 ? 255 : v);
                     }
-                } else {
+                } else if (gpaint >= 256) {
                     for (; p <= e; p++)
                         *p = (uint8_t)glevel;
+                } else {
+                    for (; p <= e; p++)
+                        *p = (uint8_t)(*p + ((glevel - *p) * gpaint) / 256);
                 }
                 x = i1;
                 continue;
             }
-            for (i = 0; i < n && d > -0.5f; i++) {
-                f32 e = sgn * (ex[i] * (f32)x + ey[i] * (f32)y + ec[i]);
+            for (i = 0; i < na && d > -0.5f; i++) {   /* e = ea * x + the row's own constant */
+                f32 e = ar[i] * (f32)x + cr[i];
                 if (e < d)
                     d = e;
             }
@@ -718,8 +809,13 @@ void g_glow(f32 cx, f32 cy, f32 r, f32 a)
     cx += gox; cy += goy;
     ir2 = 1.0f / (r * r);
     peak = a * 65535.0f;
+    if (peak <= 128.0f)
+        return;
+    r *= sqrtfx(1.0f - sqrtfx(128.0f / peak));   /* out where it would add under 1/512 of full light, stop */
+    if (r < 1.0f)
+        return;
     y0 = imax(0, ifloor(cy - r) + 1);
-    y1 = imin(FB_H - 1, ifloor(cy + r));
+    y1 = imin(gclipb, ifloor(cy + r));
     for (y = y0; y <= y1; y++) {
         f32 dy = (f32)y - cy, hw2 = r * r - dy * dy, hw;
         if (hw2 <= 0.0f)
@@ -761,6 +857,12 @@ void g_beam(f32 x0, f32 y0, f32 x1, f32 y1, f32 w0, f32 w1, f32 a0, f32 a1, f32 
             xa = imax(xa, ifloor(xc - hx));
             xb = imin(xb, ifloor(xc + hx) + 1);
         }
+        if (ux > 0.05f || ux < -0.05f) {         /* and only where it is along the beam, not past its ends */
+            f32 iu = 1.0f / ux, xs = x0 + (-0.5f - ry * uy) * iu, xe = x0 + (len + 0.5f - ry * uy) * iu;
+            if (xs > xe) { f32 k = xs; xs = xe; xe = k; }
+            xa = imax(xa, ifloor(xs));
+            xb = imin(xb, ifloor(xe) + 1);
+        }
         al = ((f32)xa - x0) * ux + ry * uy;      /* along the axis, and across it */
         pe = ((f32)xa - x0) * uy - ry * ux;
         for (x = xa; x <= xb; x++, al += ux, pe += uy) {
@@ -769,9 +871,15 @@ void g_beam(f32 x0, f32 y0, f32 x1, f32 y1, f32 w0, f32 w1, f32 a0, f32 a1, f32 
                 continue;
             t = sat(al * il);
             hw = h0 + (h1 - h0) * t;
-            e = 1.0f + soft * (hw - 1.0f);
-            if (e < 1.0f) e = 1.0f;
-            c = (hw - d) / e + bias;
+            if (d >= hw + 0.5f && soft <= 0.0f)
+                continue;
+            if (soft > 0.0f) {
+                e = 1.0f + soft * (hw - 1.0f);
+                if (e < 1.0f) e = 1.0f;
+                if (d >= hw + bias * e) continue;    /* (nothing reaches past here: no division for it) */
+                c = (hw - d) / e + bias;
+            } else
+                c = hw - d + bias;
             if (c <= 0.0f)
                 continue;
             if (c > 1.0f) c = 1.0f;
@@ -785,7 +893,7 @@ void g_beam(f32 x0, f32 y0, f32 x1, f32 y1, f32 w0, f32 w1, f32 a0, f32 a1, f32 
 /* A comet with its head at (x, y), r across, its tails streaming along (dx, dy) (a unit vector), len long:
  * a coma, a broad dust tail that lags to one side (curl, in pixels at its end), a thin straight
  * gas tail, and a few grains coming off it. t moves the grains; seed tells one comet from another. */
-void g_comet(f32 x, f32 y, f32 r, f32 dx, f32 dy, f32 len, f32 curl, f32 a, f32 t, f32 seed)
+__attribute__((minsize)) void g_comet(f32 x, f32 y, f32 r, f32 dx, f32 dy, f32 len, f32 curl, f32 a, f32 t, f32 seed)
 {
     f32 px = -dy, py = dx, qx = x, qy = y;
     int i;
@@ -832,7 +940,7 @@ void g_vspan(int x, f32 y0, f32 y1, f32 a)
     put(x, yb, cov_of(y1 - ((f32)yb - 0.5f)));
 }
 
-void g_arc(f32 cx, f32 cy, f32 r, f32 t0, f32 t1, f32 w, f32 a)
+__attribute__((minsize)) void g_arc(f32 cx, f32 cy, f32 r, f32 t0, f32 t1, f32 w, f32 a)
 {
     f32 span = absf(t1 - t0), p[4];
     int n = iclamp((int)(span * r * 0.9f) + 2, 2, 96), i, joined = 0;
@@ -943,7 +1051,59 @@ static f32 advance_of(char c, f32 size)
     return size * (GLYPH_W + GLYPH_GAP);
 }
 
-f32 g_text_w(const char *s, f32 size)
+#ifdef MPC_FONT
+/* 台灣之聲 MPC Sample: a real typeface in place of the stroke font, baked at the sizes the screens use
+ * (ta1wan32-mpc/tools/bake_font.py) and scaled down from the next size up when a size falls between. */
+#include "mfont.h"
+static const MFont *mf_pick(f32 size, f32 w) { return mfont_get(w >= 1.7f || w > size * 0.17f, size); }
+static f32 mf_width(const MFont *f, const char *s, f32 size)
+{
+    f32 k = size / (f32)f->cap, w = 0.0f;
+    for (; *s; s++) {
+        int c = (unsigned char)*s;
+        if (c < 32 || c > 126) c = '?';
+        w += (f32)f->g[c - 32].adv16 * (1.0f / 16.0f) * k;
+    }
+    return w;
+}
+f32 g_text_w(const char *s, f32 size) { return mf_width(mf_pick(size, 1.0f), s, size); }
+__attribute__((minsize)) f32 g_text(f32 x, f32 y, const char *s, f32 size, f32 w, f32 a, int align)
+{
+    const MFont *f = mf_pick(size, w);
+    const uint8_t *D = mfont_data();
+    f32 k = size / (f32)f->cap, ik = 1.0f / k;
+    if (align == 1) x -= mf_width(f, s, size) * 0.5f;
+    else if (align == 2) x -= mf_width(f, s, size);
+    set_level(a);
+    for (; *s; s++) {
+        int c = (unsigned char)*s, X, Y;
+        const MGlyph *g;
+        if (c < 32 || c > 126) c = '?';
+        g = &f->g[c - 32];
+        if (g->w && g->h) {
+            f32 gx = x + gox + (f32)g->x0 * k, gy = y + goy + (f32)g->y0 * k;
+            int x0 = ifloor(gx), y0 = ifloor(gy), x1 = ifloor(gx + (f32)g->w * k) + 1, y1 = ifloor(gy + (f32)g->h * k) + 1;
+            const uint8_t *src = D + g->off;
+            G_POLL();
+            for (Y = y0; Y <= y1; Y++)
+                for (X = x0; X <= x1; X++) {
+                    f32 sx = ((f32)X + 0.5f - gx) * ik - 0.5f, sy = ((f32)Y + 0.5f - gy) * ik - 0.5f, fx, fy, v;
+                    int ix = ifloor(sx), iy = ifloor(sy), q[4], j;
+                    fx = sx - (f32)ix; fy = sy - (f32)iy;
+                    for (j = 0; j < 4; j++) {
+                        int u = ix + (j & 1), vv = iy + (j >> 1);
+                        q[j] = (u < 0 || vv < 0 || u >= g->w || vv >= g->h) ? 0 : src[vv * g->w + u];
+                    }
+                    v = ((f32)q[0] * (1.0f - fx) + (f32)q[1] * fx) * (1.0f - fy) + ((f32)q[2] * (1.0f - fx) + (f32)q[3] * fx) * fy;
+                    if (v > 0.5f) put(X, Y, (int)(v * (256.0f / 255.0f) + 0.5f));
+                }
+        }
+        x += (f32)g->adv16 * (1.0f / 16.0f) * k;
+    }
+    return x;
+}
+#else
+__attribute__((minsize)) f32 g_text_w(const char *s, f32 size)
 {
     f32 w = 0.0f;
     if (!*s)
@@ -953,7 +1113,7 @@ f32 g_text_w(const char *s, f32 size)
     return w - size * GLYPH_GAP;
 }
 
-f32 g_text(f32 x, f32 y, const char *s, f32 size, f32 w, f32 a, int align)
+__attribute__((minsize)) f32 g_text(f32 x, f32 y, const char *s, f32 size, f32 w, f32 a, int align)
 {
     f32 u = size / 12.0f;
     if (align == 1) x -= g_text_w(s, size) * 0.5f;
@@ -981,3 +1141,4 @@ f32 g_text(f32 x, f32 y, const char *s, f32 size, f32 w, f32 a, int align)
     }
     return x;
 }
+#endif

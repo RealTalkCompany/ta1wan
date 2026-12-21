@@ -14,6 +14,11 @@ Voice voices[NVOICE];
 f32 ks_line[NVOICE][2][KS_LEN] H1_POOL;
 uint32_t eng_rng = 0x2F6E2B1u;
 
+#ifdef TW_32
+#include "tw32_insts.inc"
+#elif defined TW_FOOD
+#include "food/food_insts.inc"
+#else
 const InstDef *const insts[NINST] = {&inst_cozy, &inst_orbit, &inst_koi, &inst_haunt, &inst_tide,
                                      &inst_pip, &inst_bonk, &inst_urchin, &inst_twang, &inst_lava,
                                      &inst_knot, &inst_ink, &inst_bard, &inst_turbo, &inst_tilt, &inst_plunk};
@@ -38,6 +43,8 @@ static const f32 algo_gain[NINST][NALGO] = {           /* (0: an algorithm the i
     /* TILT   */ {0.750f, 1.162f, 0.573f, 0.750f, 1.059f, 1.000f, 1.189f, 0.447f, 0.000f},
     /* PLUNK  */ {1.000f, 1.009f, 1.000f, 0.910f, 1.000f, 0.891f, 1.050f, 0.938f, 0.000f},
 };
+const uint8_t *tw_ink2(int inst) { (void)inst; return 0; }
+#endif
 
 static f32 SR = 44100.0f, ISR = 1.0f / 44100.0f;
 static const InstDef *cur;
@@ -66,7 +73,7 @@ typedef struct IRun {
     uint32_t at;                                 /* the control block b is for */
     uint32_t adv;                                /* the control block its own clocks last moved in */
     uint16_t linger;                             /* control blocks its post still runs after its last voice */
-    uint8_t owner;                               /* the part its block() was last called for */
+    part_t owner;                                /* the part its block() was last called for */
 } IRun;
 #define LINGER 400                               /* 0.3 s */
 static IRun ir[NINST];
@@ -157,7 +164,7 @@ int scale_snap(int note)
 
 /* ---- voices --------------------------------------------------------------------------- */
 static int layers(void) { return st.seq[6] == 1; }
-static uint8_t live_part(void) { return PART(cur_i, st.ip[cur_i].algo < NALGOS(cur_i) ? st.ip[cur_i].algo : 0); }
+static part_t live_part(void) { return PART(cur_i, st.ip[cur_i].algo < NALGOS(cur_i) ? st.ip[cur_i].algo : 0); }
 static const Blk *part_set(int part);
 
 /* Velocity: louder, and brighter. The gain is a curve with about 20 dB between the softest note and the
@@ -256,7 +263,7 @@ static void voice_on_part(int note, int part, int seq, int lay, int vel)
     }
     v->last = was;
     v->declick = was != 0.0f;
-    v->part = (uint8_t)part;
+    v->part = (part_t)part;
     v->seq = (uint8_t)seq;
     v->lay = (uint8_t)lay;
     vel_set(v, vel);
@@ -523,7 +530,11 @@ static int step_count(void) { return imin(NSTEP, step_bars() * step_per_bar()); 
 
 /* ---- loop recorder -------------------------------------------------------------------- */
 /* on: bit 0 = on, bit 7 = recorded this pass; part: what it was played on; lay: the layer (0 none); vel: 1..127 */
+#if NINST > 16
+typedef struct LEv { uint16_t tick; uint8_t note; uint8_t on; part_t part; uint8_t lay, vel; } LEv;   /* (still 8 bytes) */
+#else
 typedef struct LEv { uint16_t tick; uint8_t note; uint8_t on; uint8_t part, lay, vel, rsv; } LEv;
+#endif
 /* The events are kept in order of tick (a new one goes in after those of its tick), so a block finds the
  * ones it plays by halving instead of reading them all: with 2048 of them, reading every one in every
  * block would cost the sound more than the loop itself. */
@@ -537,12 +548,20 @@ typedef char lev_is_8_bytes[sizeof(LEv) == 8 && sizeof loop_mem == 12 + 8 * NLEV
 #endif
 static volatile uint32_t loop_gen;               /* changes with what is recorded: the loop is saved when it moves */
 static volatile uint32_t loop_full;              /* counts the note-ons a full loop turned away (the UI says so) */
-static uint8_t rec_part[128], rec_lay[128];      /* where each note held in a take went in, for its note-off */
+static part_t rec_part[128];
+static uint8_t rec_lay[128];      /* where each note held in a take went in, for its note-off */
 static uint32_t rec_open[4];                     /* notes whose note-on went in and whose note-off has room kept */
 static int nopen;
 
 static f32 take_len, take_left;                 /* a short take (take_fit): its length, what is left of it */
 #define TAKE_TAG 1u                              /* LEv.rsv of a short take's notes, until it is repeated out */
+#if NINST > 16                                   /* (32 stations: no rsv byte; the tag is bit 6 of on) */
+#define LEV_TAGGED(e) (((e).on & 0x40u) != 0)
+#define LEV_TAG(e, v) ((e).on = (uint8_t)(((e).on & ~0x40u) | ((v) ? 0x40u : 0u)))
+#else
+#define LEV_TAGGED(e) ((e).rsv == TAKE_TAG)
+#define LEV_TAG(e, v) ((e).rsv = (v) ? TAKE_TAG : 0u)
+#endif
 static void take_close(void);
 static void rec_forget(void)
 {
@@ -551,7 +570,7 @@ static void rec_forget(void)
     nopen = 0;
     if (take_left > 0.0f)                        /* (a short take given up: its notes stay, once, as recorded) */
         for (i = 0; i < nlev; i++)
-            lev[i].rsv = 0;
+            LEV_TAG(lev[i], 0);
     take_len = take_left = 0.0f;
 }
 
@@ -619,7 +638,7 @@ static void song_drop(int i)
         songp.mask[j] &= (uint16_t)~(1u << i);
 }
 
-static void layers_tidy(void)
+SMALL static void layers_tidy(void)
 {
     uint8_t used[NLAYER];
     int i, j;
@@ -643,7 +662,7 @@ static void layers_tidy(void)
 
 /* the layer what is played now goes into: the open one of the part in hand, or a new one. 0 when there is no
  * room (then the notes follow their part as it is, as they did before layers had settings) */
-static int layer_take(void)
+SMALL static int layer_take(void)
 {
     int part = live_part(), i;
     for (i = 0; i < NLAYER; i++)
@@ -658,7 +677,7 @@ static int layer_take(void)
         if (i == NLAYER)
             return 0;
     }
-    st.layer[i].part = (uint8_t)part;
+    st.layer[i].part = (part_t)part;
     st.layer[i].open = 1;
     st.layer[i].rsv[0] = st.layer[i].rsv[1] = 0; /* (a new layer: at full, heard) */
     layer_snap(&st.layer[i]);
@@ -679,8 +698,21 @@ SongParts songp;
 static int song_cur;                             /* the part playing (not saved: a song starts at its first) */
 int eng_song_part(void) { return songp.n ? song_cur % songp.n : 0; }
 static void lay_hush_set(void);
+#ifdef TW_MPC
+static volatile int song_jump = -1;              /* MPC Sample: a part tapped while the loop plays, taken as it comes round */
+void eng_song_go(int k, int running)
+{
+    if (k < 0 || !songp.n) return;
+    if (running) song_jump = k;
+    else { song_cur = k % songp.n; song_jump = -1; lay_hush_set(); }
+}
+int eng_song_next(void) { return song_jump; }
+#endif
 static void song_next(void)
 {
+#ifdef TW_MPC
+    if (song_jump >= 0 && songp.n) { song_cur = song_jump % songp.n; song_jump = -1; lay_hush_set(); return; }
+#endif
     if (songp.on && songp.n) {
         song_cur = (song_cur + 1) % songp.n;
         lay_hush_set();
@@ -908,7 +940,7 @@ static void loop_record(int note, int on, int vel)
     if (on) {                                    /* (its note-off goes in where it did, whatever is in hand by then) */
         part = live_part();
         lay = layers() ? layer_take() : 0;
-        rec_part[note] = (uint8_t)part;
+        rec_part[note] = (part_t)part;
         rec_lay[note] = (uint8_t)lay;
     } else {
         part = rec_part[note] ? rec_part[note] : live_part();
@@ -929,10 +961,10 @@ static void loop_record(int note, int on, int vel)
     e->tick = (uint16_t)t;
     e->note = (uint8_t)note;
     e->on = (uint8_t)((on ? 1 : 0) | 0x80);
-    e->part = (uint8_t)part;
+    e->part = (part_t)part;
     e->lay = (uint8_t)lay;
     e->vel = (uint8_t)(on ? iclamp(vel, 1, 127) : 0);
-    e->rsv = take_left > 0.0f ? TAKE_TAG : 0u;
+    LEV_TAG(*e, take_left > 0.0f);
     if (on) {
         rec_open[note >> 5] |= 1u << (note & 31);
         nopen++;
@@ -991,11 +1023,11 @@ static void take_close(void)                     /* a short take, its length up:
     for (i = 0; i < n; i++) {
         int j;
         LEv e;
-        for (j = 0; j < nlev && lev[j].rsv != TAKE_TAG; j++)
+        for (j = 0; j < nlev && !LEV_TAGGED(lev[j]); j++)
             ;
         if (j == nlev)
             break;
-        lev[j].rsv = 0;
+        LEV_TAG(lev[j], 0);
         lev[j].on &= 0x7F;                       /* (heard from now on, as a closed take's notes are) */
         e = lev[j];
         for (k = 1; k < copies; k++) {
@@ -1043,7 +1075,8 @@ static void loop_stop(void)
  * WRITE on, what is played lands on the nearest step. */
 static volatile int step_playing, step_write, step_cursor, step_at;
 static f32 step_acc, step_off;
-static uint8_t step_snd[NSNOTE], step_sp[NSNOTE], step_sl[NSNOTE];   /* the notes the step holds, the part of each (0:
+static uint8_t step_snd[NSNOTE], step_sl[NSNOTE];
+static part_t step_sp[NSNOTE];   /* the notes the step holds, the part of each (0:
                                                                          * through route) and its layer */
 static int step_nsnd, step_gesture;
 
@@ -1078,7 +1111,7 @@ static void step_fire(int i, f32 len)
                 route(n, 1, vel, 0);
             step_snd[step_nsnd] = (uint8_t)n;
             step_sl[step_nsnd] = (uint8_t)lay;
-            step_sp[step_nsnd++] = (uint8_t)part;
+            step_sp[step_nsnd++] = (part_t)part;
         }
     step_off = len;
 }
@@ -1157,7 +1190,7 @@ static void free_tick(f32 dticks)
     click_run(free_pos, 1);
 }
 
-static void step_put(int i, int note, int vel)
+SMALL static void step_put(int i, int note, int vel)
 {
     int j, part = live_part();
     for (j = 0; j < NSNOTE; j++)
@@ -1168,7 +1201,7 @@ static void step_put(int i, int note, int vel)
     for (j = 0; j < NSNOTE - 1 && st.steps[i][j]; j++)
         ;
     st.steps[i][j] = (uint8_t)(note + 1);
-    st.step_part[i][j] = (uint8_t)part;
+    st.step_part[i][j] = (part_t)part;
     st.step_vel[i][j] = (uint8_t)iclamp(vel, 1, 127);
     st.step_lay[i][j] = (uint8_t)(layers() ? layer_take() : 0);
 }
@@ -1232,15 +1265,91 @@ static void step_record(int note, int on, int vel)
 static uint32_t latched[4];
 static int phys_down;
 
-static void eff_note(int note, int on, int vel, int from_midi)
+/* ---- RECALL (MPC Sample's SHIFT + SEQ RECORD): what was played while nothing recorded is kept in beat time
+ * (ticks, so the tempo it was played at is the grid it lands on). A change of tempo forgets it. RECALL takes
+ * the last loop's length of it (or BARS, with no loop) as a new layer: over a playing loop where it would have
+ * gone had REC been on; with no loop, as a new loop that starts again from its top. */
+#ifdef TW_MPC
+#define NRC 512
+static struct { double t; uint8_t note, on, vel; part_t part; } rc[NRC];
+static int rc_n, rc_w;
+static double rc_clock;
+static f32 rc_bpm;
+static volatile int recall_res;
+int eng_recall_result(void) { int r = recall_res; recall_res = 0; return r; }
+static void rc_tick(f32 bpm, f32 dticks)
 {
-    if (st.seq[0] == SEQ_STEP) {
-        if (step_write)
-            step_record(note, on, vel);
-        route(note, on, vel, from_midi);
-        return;
+    if (bpm != rc_bpm) { rc_bpm = bpm; rc_n = 0; }
+    rc_clock += dticks;
+}
+static void rc_keep(int note, int on, int vel)
+{
+    rc[rc_w].t = rc_clock; rc[rc_w].note = (uint8_t)note; rc[rc_w].on = (uint8_t)on;
+    rc[rc_w].vel = (uint8_t)vel; rc[rc_w].part = (part_t)live_part();
+    rc_w = (rc_w + 1) % NRC;
+    if (rc_n < NRC) rc_n++;
+}
+static void recall(void)
+{
+    static const f32 Q[3] = {0.0f, 24.0f, 48.0f};
+    f32 q = Q[st.seq[3] < 3 ? st.seq[3] : 0], W;
+    int playing = loop_state == LOOP_PLAY && nlev, part = live_part(), k, lay, made = 0;
+    uint32_t open[4] = {0, 0, 0, 0};
+    double t0;
+    if (loop_state == LOOP_DUB) { loop_state = LOOP_PLAY; rec_forget(); layers_close(); playing = nlev > 0; }   /* overdubbing: that take ends here */
+    if (st.seq[0] == SEQ_STEP || loop_state == LOOP_REC || loop_state == LOOP_ARMED) { recall_res = 2; return; }
+    W = playing || (nlev && loop_state == LOOP_IDLE) ? loop_len : (f32)(loop_bars() * seq_bar_ticks());
+    t0 = rc_clock - (double)W;
+    if (!nlev) { loop_len = W; loop_pos = 0.0f; }
+    lay = layers() ? layer_take() : 0;
+    for (k = 0; k < rc_n; k++) {
+        int i = (rc_w - rc_n + k + NRC) % NRC, n = rc[i].note & 127, on = rc[i].on;
+        f32 pos;
+        LEv *e;
+        if (rc[i].t < t0 || rc[i].part != part)
+            continue;
+        if (!on && !(open[n >> 5] >> (n & 31) & 1u))
+            continue;                            /* (its note-on was before the window) */
+        if (playing) {
+            double x = (double)loop_pos - (rc_clock - rc[i].t);
+            while (x < 0.0) x += (double)loop_len;
+            pos = (f32)x;
+        } else
+            pos = (f32)(rc[i].t - t0);
+        if (on && q > 0.0f) { pos = (f32)ifloor(pos / q + 0.5f) * q; if (pos >= loop_len) pos -= loop_len; }
+        if (pos >= loop_len) pos = loop_len - 1.0f;
+        if (nlev + 2 > NLEV) { loop_full++; break; }
+        e = lev_insert((uint16_t)pos);
+        e->tick = (uint16_t)pos; e->note = (uint8_t)n; e->on = (uint8_t)(on ? 1 : 0);
+        e->part = (part_t)part; e->lay = (uint8_t)lay; e->vel = (uint8_t)(on ? iclamp(rc[i].vel, 1, 127) : 0);
+        LEV_TAG(*e, 0);
+        if (on) { open[n >> 5] |= 1u << (n & 31); made++; } else open[n >> 5] &= ~(1u << (n & 31));
     }
-    if (on && loop_state == LOOP_ARMED && loop_fresh && nlev && layers()) {
+    for (k = 0; k < 128; k++)                    /* keys still down at the window's end: their notes end there */
+        if (open[k >> 5] >> (k & 31) & 1u) {
+            f32 pos = playing ? loop_pos : loop_len - 1.0f;
+            LEv *e = nlev < NLEV ? lev_insert((uint16_t)pos) : 0;
+            if (!e) break;
+            e->tick = (uint16_t)pos; e->note = (uint8_t)k; e->on = 0; e->part = (part_t)part; e->lay = (uint8_t)lay; e->vel = 0;
+            LEV_TAG(*e, 0);
+        }
+    layers_close();
+    if (!made) { layers_tidy(); recall_res = 2; return; }
+    if (loop_state == LOOP_EMPTY) { loop_state = LOOP_PLAY; loop_pos = 0.0f; click_at = -1; song_cur = 0; }
+    rc_n = 0;
+    loop_gen++;
+    recall_res = 1;
+}
+#else
+int eng_recall_result(void) { return 2; }
+#define rc_keep(n, o, v) ((void)0)
+#define rc_tick(b, d) ((void)0)
+#define recall() ((void)0)
+#endif
+
+static void armed_go(void)                      /* an armed take starts: on its first note, or (MPC Sample) at PLAY */
+{
+    if (loop_state == LOOP_ARMED && loop_fresh && nlev && layers()) {
         int i;                                   /* LAYERS: a take over a stopped loop joins it from the top, */
         for (i = 0; i < nlev; i++)               /* and nothing is erased (holding REC is what clears) */
             lev[i].on &= 0x7F;
@@ -1251,7 +1360,7 @@ static void eff_note(int note, int on, int vel, int from_midi)
         song_cur = 0;
         take_fit();
     }
-    if (on && loop_state == LOOP_ARMED) {
+    if (loop_state == LOOP_ARMED) {
         if (loop_fresh) {
             nlev = 0;
             rec_forget();
@@ -1267,6 +1376,19 @@ static void eff_note(int note, int on, int vel, int from_midi)
         loop_state = LOOP_REC;
         arp_acc = 1e9f;
     }
+}
+SMALL static void eff_note(int note, int on, int vel, int from_midi)
+{
+    if (st.seq[0] != SEQ_STEP && loop_state != LOOP_REC && loop_state != LOOP_DUB)
+        rc_keep(note, on, vel);
+    if (st.seq[0] == SEQ_STEP) {
+        if (step_write)
+            step_record(note, on, vel);
+        route(note, on, vel, from_midi);
+        return;
+    }
+    if (on && loop_state == LOOP_ARMED)
+        armed_go();
     if ((loop_state == LOOP_REC || loop_state == LOOP_DUB) && !arp_recorded())
         loop_record(note, on, vel);
     route(note, on, vel, from_midi);
@@ -1403,6 +1525,7 @@ static void handle(uint32_t e)
     case EV_CUE: cue_start(a); break;
     case EV_SUSTAIN: sustain(a & 1); break;
     case EV_CLEAR_LAY: clear_layer(a); break;
+    case EV_RECALL: recall(); break;
     case EV_UNLATCH: unlatch(); phys_down = 0; break;
     case EV_INST:
         if (a < NINST && a != cur_i) {
@@ -1476,6 +1599,26 @@ static void handle(uint32_t e)
         }
         break;
     case EV_PLAY:
+#ifdef TW_MPC
+        if (a == 1) {                            /* MPC Sample: PLAY while playing = back to the top (TRUE 12/22: only STOP stops) */
+            song_cur = 0; song_jump = -1; click_at = -1; arp_acc = 1e9f;
+            if (st.seq[0] == SEQ_STEP && step_playing) {
+                step_release(); step_at = 0; step_acc = 0.0f;
+                lay_hush_set();
+                step_fire(0, step_len(0) * 0.85f);
+                break;
+            }
+            if (st.seq[0] != SEQ_STEP && loop_state == LOOP_PLAY) {
+                int i;
+                loop_release();
+                for (i = 0; i < nlev; i++)
+                    lev[i].on &= 0x7F;
+                loop_pos = 0.0f;
+                lay_hush_set();
+                break;
+            }
+        }
+#endif
         if (st.seq[0] == SEQ_STEP) {
             if (step_playing)
                 step_stop();
@@ -1503,7 +1646,11 @@ static void handle(uint32_t e)
             loop_state = LOOP_PLAY;
             break;
         }
+#ifdef TW_MPC
+        case LOOP_ARMED: armed_go(); break;     /* MPC Sample: SEQ REC then PLAY records from now, like the stock machine */
+#else
         case LOOP_ARMED: loop_state = nlev ? LOOP_IDLE : LOOP_EMPTY; break;
+#endif
         default: loop_stop(); break;
         }
         break;
@@ -1739,7 +1886,7 @@ static const Blk *part_set(int part)
         r->b.k[r->m.kmod_k] = sat(r->b.k[r->m.kmod_k] + r->m.kmod);
     r->b.step = r->adv == blkno ? 0.0f : (f32)CTRL * ISR;
     r->adv = blkno;
-    r->owner = (uint8_t)part;
+    r->owner = (part_t)part;
     insts[i]->block(&r->b);
     return &r->b;
 }
@@ -1784,11 +1931,14 @@ static const Blk *lay_set(int part, int lay)
  * on a second core at the same time. They are mixed afterwards, in voice order, so the sound is the
  * same to the bit whichever core made which. */
 static f32 vt[NVOICE][CTRL];                     /* each voice's block before it is mixed */
-static struct {                                  /* what a voice's block needs: set before any job is handed over */
+typedef struct {                                 /* what a voice's block needs: set before any job is handed over */
     const InstDef *def;
     const Blk *b;
     f32 att, kd, sus, kr, kg, dt;
-} vj;
+} VJob;
+static VJob vjs[2];                              /* [1]: an instrument's one voice made on the second core while
+                                                  * the first goes on to the next instrument (block(), below) */
+#define vj vjs[0]
 static int (*c2_run)(void (*fn)(uint32_t), uint32_t arg);
 static int (*c2_wait)(void);
 
@@ -1798,13 +1948,13 @@ void eng_two_cores(int (*run)(void (*fn)(uint32_t), uint32_t arg), int (*wait)(v
     c2_wait = wait;
 }
 
-static void voice_block(int i)
+static void voice_block(int i, const VJob *j)
 {
     Voice *v = &voices[i];
     f32 e0 = v->env;
     switch (v->stage) {
     case 1:
-        v->env += vj.att;
+        v->env += j->att;
         if (v->env >= 1.0f) {
             v->env = 1.0f;
             v->stage = 2;
@@ -1812,26 +1962,26 @@ static void voice_block(int i)
         break;
     case 2:
     case 3:
-        v->env += (vj.sus - v->env) * vj.kd;
+        v->env += (j->sus - v->env) * j->kd;
         break;
     default:
-        v->env -= v->env * (fast_rel ? maxf(vj.kr, 0.3f) : vj.kr) + 0.00002f;
+        v->env -= v->env * (fast_rel ? maxf(j->kr, 0.3f) : j->kr) + 0.00002f;
         if (v->env <= 0.0003f)
             v->env = 0.0f;
         break;
     }
     v->env_prev = e0;
-    v->pitch += (v->target - v->pitch) * vj.kg;
-    vj.def->render(v, vj.b, vt[i], CTRL);
-    v->age += vj.dt;
+    v->pitch += (v->target - v->pitch) * j->kg;
+    j->def->render(v, j->b, vt[i], CTRL);
+    v->age += j->dt;
 }
 
-static void voices_job(uint32_t mask)            /* (this is what the second core is handed) */
+static void voices_job(uint32_t mask)            /* (this is what the second core is handed; bit 8: with vjs[1]) */
 {
     int i;
     for (i = 0; i < NVOICE; i++)
         if (mask >> i & 1u)
-            voice_block(i);
+            voice_block(i, &vjs[mask >> 8 & 1u]);
 }
 
 /* the group a voice sounds in: its part, and above it its layer while that is closed (a layer still being
@@ -1882,6 +2032,132 @@ static APART void stem_map(void)
             stem_of[i] = NSTEM - 1;
 }
 
+/* one part's voices into an instrument's pair of buffers, in voice order (block(), below) */
+static void mix_part(uint32_t mask, int inst, int algo, const InstDef *def, const Mod *m, f32 lg, f32 *bl, f32 *br)
+{
+    int i, n;
+    for (i = 0; i < NVOICE; i++) {
+        Voice *v = &voices[i];
+        const f32 *tmp = vt[i];
+        f32 e0, e1, g, gl, gr, de, pan, pl, pr, s = 0.0f, tail, vk, y;
+        if (!(mask >> i & 1u))
+            continue;
+        e0 = v->env_prev;
+        e1 = v->env;
+        g = def->gain * m->vol * algo_gain[inst][algo] * v->vamp * lg;
+        pan = clampf(v->pan + m->panmod, -1.0f, 1.0f);
+        pl = 1.0f - maxf(0.0f, pan) * 0.8f;
+        pr = 1.0f + minf(0.0f, pan) * 0.8f;
+        gl = g * pl;
+        gr = g * pr;
+        de = (e1 - e0) * (1.0f / (f32)CTRL);
+        vk = v->vk;
+        if (v->declick) {                /* taken over: the new note starts where the old one was */
+            f32 s0 = tmp[0] * e0;
+            if (vk < 1.0f) {
+                f32 q = v->vlp[0] + (s0 - v->vlp[0]) * vk;
+                s0 = v->vlp[1] + (q - v->vlp[1]) * vk;
+            }
+            v->tail = v->last - s0 * g;
+            v->declick = 0;
+        }
+        tail = v->tail;
+        if (vk >= 1.0f && tail == 0.0f)
+            for (n = 0; n < CTRL; n++) {
+                s = tmp[n] * e0;
+                e0 += de;
+                bl[n] += s * gl;
+                br[n] += s * gr;
+            }
+        else {
+            f32 lp = v->vlp[0], lp2 = v->vlp[1];
+            for (n = 0; n < CTRL; n++) {
+                s = tmp[n] * e0;
+                e0 += de;
+                if (vk < 1.0f) {
+                    lp += (s - lp) * vk;
+                    lp2 += (lp - lp2) * vk;
+                    s = lp2;
+                }
+                y = tail;
+                tail *= 0.985f;          /* (about 1.5 ms) */
+                bl[n] += s * gl + y * pl;
+                br[n] += s * gr + y * pr;
+            }
+            v->vlp[0] = lp;
+            v->vlp[1] = lp2;
+            if (absf(tail) < 1.0e-6f)
+                tail = 0.0f;
+            v->tail = tail;
+        }
+        v->last = s * g + tail;
+        if (v->stage == 4 && v->env <= 0.0f) {
+            v->stage = 0;
+            v->last = v->tail = v->vlp[0] = v->vlp[1] = 0.0f;
+        }
+    }
+}
+
+/* an instrument's post over its pair, then into the mix (and its stem) at its own volume */
+static void inst_out(int inst, const InstDef *def, const Blk *b, f32 fade, f32 *bl, f32 *br, f32 *L, f32 *R)
+{
+    int n;
+    if (def->post)
+        def->post(b, bl, br, CTRL);
+    {
+        /* Into the mix at the instrument's own volume, after its post: turned down it is the same
+         * sound, quieter. The gain eases (about 10 ms) and ramps across the block, so a turn of the
+         * knob does not zip. At full, and that is how every instrument comes, the samples go in
+         * untouched. */
+        f32 tg = inst_gain(inst), g0 = ir[inst].ig, g1 = g0 + (tg - g0) * 0.07f;
+        if (absf(tg - g1) < 0.0004f)
+            g1 = tg;
+        ir[inst].ig = g1;
+        if (fade < 1.0f || g0 != 1.0f || g1 != 1.0f) {
+            f32 g = g0 * fade, dg = (g1 - g0) * fade * (1.0f / (f32)CTRL);
+            for (n = 0; n < CTRL; n++) {
+                bl[n] *= g;
+                br[n] *= g;
+                g += dg;
+            }
+        }
+        for (n = 0; n < CTRL; n++) {
+            L[n] += bl[n];
+            R[n] += br[n];
+        }
+        if (stem_on) {                       /* and into its stem (USB audio) */
+            f32 *sl = stem_b[stem_w][stem_of[inst]][0], *sr = stem_b[stem_w][stem_of[inst]][1];
+            for (n = 0; n < CTRL; n++) {
+                sl[n] += bl[n];
+                sr[n] += br[n];
+            }
+        }
+    }
+}
+
+/* the instrument whose one voice the second core is making while the first goes on (block(), below): its mix
+ * waits until then, and goes into the mix before the next instrument's, as it always has */
+static struct {
+    int inst, algo;
+    uint32_t mask;
+    const Mod *m;
+    const Blk *b;
+    f32 lg, fade;
+} dfr = {-1, 0, 0, 0, 0, 0.0f, 0.0f};
+
+static void dfr_out(f32 *L, f32 *R)
+{
+    static f32 dl[CTRL], dr[CTRL];
+    int n;
+    if (c2_wait() != 0)                          /* it dropped it: here, then */
+        voices_job(dfr.mask | 0x100u);
+    for (n = 0; n < CTRL; n++)
+        dl[n] = dr[n] = 0.0f;
+    mix_part(dfr.mask, dfr.inst, dfr.algo, insts[dfr.inst], dfr.m, dfr.lg, dl, dr);
+    inst_out(dfr.inst, insts[dfr.inst], dfr.b, dfr.fade, dl, dr, L, R);
+    dfr.inst = -1;
+}
+
 static void block(f32 *L, f32 *R)
 {
     static f32 bl[CTRL], br[CTRL];               /* one instrument's voices, before its post */
@@ -1916,6 +2192,7 @@ static void block(f32 *L, f32 *R)
             }
     bpm = (f32)iclamp(st.glo[0], 40, 240);
     dticks = bpm * (96.0f / 60.0f) * dt;
+    rc_tick(bpm, dticks);
     beat_out = fractf(beat_out + dticks * (1.0f / 96.0f));
 
     blk_time = run_time;
@@ -2024,7 +2301,7 @@ static void block(f32 *L, f32 *R)
             kr = pending_i >= 0 ? 0.3f : m->kr;
             for (i = 0; i < NVOICE; i++)         /* every other voice of the part to the second core, if there is one */
                 if (voices[i].stage && voice_key(&voices[i]) == parts[p]) {
-                    if (c2_run && (nv & 1))
+                    if (c2_run && dfr.inst < 0 && (nv & 1))
                         other |= 1u << i;
                     else
                         mine |= 1u << i;
@@ -2038,6 +2315,21 @@ static void block(f32 *L, f32 *R)
             vj.kr = kr;
             vj.kg = kg;
             vj.dt = dt;
+            if (c2_run && dfr.inst < 0 && np == 1 && !in_hand && nv == 1) {
+                /* an instrument with one voice (eight layers, a note or two each): the second core makes it,
+                 * the first goes on to the next instrument (before, it all fell to the first) */
+                vjs[1] = vj;
+                if (c2_run(voices_job, mine | 0x100u)) {
+                    dfr.inst = inst;
+                    dfr.algo = PART_ALGO(parts[p]);
+                    dfr.mask = mine;
+                    dfr.m = m;
+                    dfr.b = b;
+                    dfr.lg = lg;
+                    dfr.fade = fade;
+                    break;
+                }
+            }
             if (other) {
                 int on2 = c2_run(voices_job, other);
                 voices_job(mine);
@@ -2045,101 +2337,18 @@ static void block(f32 *L, f32 *R)
                     voices_job(other);
             } else
                 voices_job(mine);
-            for (i = 0; i < NVOICE; i++) {
-                Voice *v = &voices[i];
-                const f32 *tmp = vt[i];
-                f32 e0, e1, g, gl, gr, de, pan, pl, pr, s = 0.0f, tail, vk, y;
-                if (!((mine | other) >> i & 1u))
-                    continue;
-                e0 = v->env_prev;
-                e1 = v->env;
-                g = def->gain * m->vol * algo_gain[inst][PART_ALGO(parts[p])] * v->vamp * lg;
-                pan = clampf(v->pan + m->panmod, -1.0f, 1.0f);
-                pl = 1.0f - maxf(0.0f, pan) * 0.8f;
-                pr = 1.0f + minf(0.0f, pan) * 0.8f;
-                gl = g * pl;
-                gr = g * pr;
-                de = (e1 - e0) * (1.0f / (f32)CTRL);
-                vk = v->vk;
-                if (v->declick) {                /* taken over: the new note starts where the old one was */
-                    f32 s0 = tmp[0] * e0;
-                    if (vk < 1.0f) {
-                        f32 q = v->vlp[0] + (s0 - v->vlp[0]) * vk;
-                        s0 = v->vlp[1] + (q - v->vlp[1]) * vk;
-                    }
-                    v->tail = v->last - s0 * g;
-                    v->declick = 0;
-                }
-                tail = v->tail;
-                if (vk >= 1.0f && tail == 0.0f)
-                    for (n = 0; n < CTRL; n++) {
-                        s = tmp[n] * e0;
-                        e0 += de;
-                        bl[n] += s * gl;
-                        br[n] += s * gr;
-                    }
-                else {
-                    f32 lp = v->vlp[0], lp2 = v->vlp[1];
-                    for (n = 0; n < CTRL; n++) {
-                        s = tmp[n] * e0;
-                        e0 += de;
-                        if (vk < 1.0f) {
-                            lp += (s - lp) * vk;
-                            lp2 += (lp - lp2) * vk;
-                            s = lp2;
-                        }
-                        y = tail;
-                        tail *= 0.985f;          /* (about 1.5 ms) */
-                        bl[n] += s * gl + y * pl;
-                        br[n] += s * gr + y * pr;
-                    }
-                    v->vlp[0] = lp;
-                    v->vlp[1] = lp2;
-                    if (absf(tail) < 1.0e-6f)
-                        tail = 0.0f;
-                    v->tail = tail;
-                }
-                v->last = s * g + tail;
-                if (v->stage == 4 && v->env <= 0.0f) {
-                    v->stage = 0;
-                    v->last = v->tail = v->vlp[0] = v->vlp[1] = 0.0f;
-                }
-            }
+            mix_part(mine | other, inst, PART_ALGO(parts[p]), def, m, lg, bl, br);
         }
+        if (dfr.inst == inst)
+            continue;
         if (in_hand && !has_live)
             b = part_set(live);
-        if (def->post)
-            def->post(b, bl, br, CTRL);
-        {
-            /* Into the mix at the instrument's own volume, after its post: turned down it is the same
-             * sound, quieter. The gain eases (about 10 ms) and ramps across the block, so a turn of the
-             * knob does not zip. At full, and that is how every instrument comes, the samples go in
-             * untouched. */
-            f32 tg = inst_gain(inst), g0 = r->ig, g1 = g0 + (tg - g0) * 0.07f;
-            if (absf(tg - g1) < 0.0004f)
-                g1 = tg;
-            r->ig = g1;
-            if (fade < 1.0f || g0 != 1.0f || g1 != 1.0f) {
-                f32 g = g0 * fade, dg = (g1 - g0) * fade * (1.0f / (f32)CTRL);
-                for (n = 0; n < CTRL; n++) {
-                    bl[n] *= g;
-                    br[n] *= g;
-                    g += dg;
-                }
-            }
-            for (n = 0; n < CTRL; n++) {
-                L[n] += bl[n];
-                R[n] += br[n];
-            }
-            if (stem_on) {                       /* and into its stem (USB audio) */
-                f32 *sl = stem_b[stem_w][stem_of[inst]][0], *sr = stem_b[stem_w][stem_of[inst]][1];
-                for (n = 0; n < CTRL; n++) {
-                    sl[n] += bl[n];
-                    sr[n] += br[n];
-                }
-            }
-        }
+        if (dfr.inst >= 0)
+            dfr_out(L, R);
+        inst_out(inst, def, b, fade, bl, br, L, R);
     }
+    if (dfr.inst >= 0)
+        dfr_out(L, R);
 
     /* Nothing below hearing goes on from here: an offset or a rumble is not a sound, but it is level, and it
      * would lean on the limiter at the end. */
@@ -2497,7 +2706,7 @@ const uint8_t *eng_loop_blob(uint32_t *size)
 
 /* After the state (h1_state_load), before the audio starts. Anything that does not read as a loop is refused
  * and the loop stays empty; every value is brought into range. */
-int eng_loop_load(const uint8_t *b, uint32_t n)
+SMALL int eng_loop_load(const uint8_t *b, uint32_t n)
 {
     uint32_t ne, len, i, k = 0;
     if (!b || n < LOOP_HEAD || get16(b) != (LOOP_MAGIC & 0xFFFFu) || get16(b + 2) != (LOOP_MAGIC >> 16) || b[4] < 1 || b[4] > 2)
@@ -2519,6 +2728,18 @@ int eng_loop_load(const uint8_t *b, uint32_t n)
             d->tick = (uint16_t)tick;
             d->note = e[2] & 127u;
             d->on = e[3] & 1u;
+#if NINST > 16                                   /* (32 stations: the part in two bytes, then layer, velocity) */
+            {
+                uint32_t pw = get16(e + 4), ly = e[6];
+                d->part = part_ok(pw) ? (part_t)pw : 0u;
+                if (d->part && ly >= 1 && ly <= NLAYER && !st.layer[ly - 1].part) {
+                    st.layer[ly - 1].part = d->part;
+                    layer_snap(&st.layer[ly - 1]);
+                }
+                d->lay = (uint8_t)layer_of((int)ly, d->part);
+                d->vel = e[7] & 127u;
+            }
+#else
             d->part = b[4] == 1 ? PART_V8(e[4]) : part_ok(e[4]) ? e[4] : 0u;
             if (d->part && e[5] >= 1 && e[5] <= NLAYER && !st.layer[e[5] - 1].part) {
                 st.layer[e[5] - 1].part = d->part;  /* a layer the state lost (saved apart, before 0.3.3): back, at */
@@ -2527,6 +2748,7 @@ int eng_loop_load(const uint8_t *b, uint32_t n)
             d->lay = (uint8_t)layer_of(e[5], d->part);
             d->vel = e[6] & 127u;
             d->rsv = 0;
+#endif
         }
         k++;
     }
@@ -2555,7 +2777,7 @@ int eng_loop_quiet(void)
 }
 
 /* main loop: the layers notes are on (in the loop or the steps, whichever is showing) */
-int eng_layer_count(void)
+SMALL int eng_layer_count(void)
 {
     uint8_t used[NLAYER];
     uint32_t mask = 0;

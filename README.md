@@ -14,15 +14,20 @@ TA1WAN is built on [h1 (handy-1)](https://github.com/jakehandy/h1) by Jake Handy
 
 h1 is built on fm1-base by Charles Vestal and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton Instruments.
 
+## Follow / 追蹤
+
+- REAL TALK COMPANY: [YouTube @realtalktaiwan](https://www.youtube.com/@realtalktaiwan) · [Instagram @real_talk_company](https://www.instagram.com/real_talk_company/)
+- 褚爺 Mr. TRUE: [YouTube @kllg_mrtrue](https://www.youtube.com/@kllg_mrtrue) · [Instagram @kllg_mrtrue](https://www.instagram.com/kllg_mrtrue/)
+
 ## Install
 
-Download `TA1WAN-1.0.0.fwsc` from Releases and flash it the way you flash any FM-1 firmware (The Firmware Hub, or `base/tools/fm1_install.py`). Back up your loop first (export it as SysEx): going back to the stock V15 firmware erases the loop, and the device can't load one back in. To go back, flash h1 from [jakehandy.com/h1](https://jakehandy.com/h1), or the stock V15 from The Firmware Hub's "Back to official V15". Tested on a real FM-1: installed from h1 and from stock V15, and back to V15.
+Download the latest `ta1wan-X.Y.Z.fwsc` from Releases and flash it the way you flash any FM-1 firmware (The Firmware Hub, or `base/tools/fm1_install.py`). Back up your loop first. To go back, flash h1 from [jakehandy.com/h1](https://jakehandy.com/h1) or the stock firmware.
 
 TA1WAN has its own identity, `FM-1_886…` (+886 is Taiwan), and shows up over USB as "TA1WAN FM-1".
 
 ## Sounds
 
-- Versilian VCSL recordings (CC0), shaped in Ableton: the Hengchun moon lute, the Yilan instruments, the Mazu temple drums and gongs. VCSL has no Taiwanese instruments, so Yilan's are Western instruments shaped toward them.
+- Versilian VCSL recordings (CC0), shaped in Ableton: the Pingtung moon lute, the Yilan instruments, the Mazu temple drums and gongs. VCSL has no Taiwanese instruments, so Yilan's are Western instruments shaped toward them.
 - h1's CC0 drum hits (see README_h1.md and docs/SAMPLES.md).
 - OLD DIGGA library kits on the 101 station: DUSTY (CC0) and BOOMBAP (CC BY 4.0: Lars Muldjord's MuldjordKit and DrumGizmo's DRSKit).
 - Everything else is synthesised.

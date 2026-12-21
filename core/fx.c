@@ -47,7 +47,7 @@ void fx_init(f32 sr)
 /* The read position is worked out in whole samples first and only the fraction is a float:
  * echo_w counts up for as long as the unit is on, and (f32)echo_w - delay lost the fraction
  * after about 13 minutes, then whole samples, so the echo went grainy until a restart. */
-static inline f32 echo_read(f32 delay)
+static inline __attribute__((always_inline)) f32 echo_read(f32 delay)
 {
     int32_t d = ifloor(delay);
     f32 fr = 1.0f - (delay - (f32)d), a, b;
@@ -57,13 +57,18 @@ static inline f32 echo_read(f32 delay)
     return (a + (b - a) * fr) * (1.0f / 32768.0f);
 }
 
+static H1_RAM void fx_run(f32 *l, f32 *r, const InstParams *ip, f32 bpm);
+static inline __attribute__((always_inline)) f32 fx_clip(f32 x)   /* mathx.h's softclip, kept in RAM code */
+{
+    if (x > 3.0f) return 1.0f;
+    if (x < -3.0f) return -1.0f;
+    if (x != x) return 0.0f;
+    return x * (27.0f + x * x) / (27.0f + 9.0f * x * x);
+}
 void fx_block(f32 *l, f32 *r, const InstParams *ip, f32 bpm)
 {
-    static const f32 DIV[8] = {0.125f, 0.25f, 1.0f / 3.0f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f};   /* in beats */
-    f32 x, send, fb, tgt, wet, room, t;
-    int n, c, i;
-
-    /* TONE */
+    f32 t;
+    /* TONE: its coefficient here, the rest from RAM (fx_run) */
     t = (f32)ip->fx[3] * 0.01f;
     if (t < 0.47f) {
         tone_mode = 1;
@@ -73,6 +78,15 @@ void fx_block(f32 *l, f32 *r, const InstParams *ip, f32 bpm)
         tone_k = onepole_k(1.0f / (H1_TAU * 20.0f * exp2fx((t - 0.53f) / 0.47f * 7.2f)), SRf);
     } else
         tone_mode = 0;
+    H1_FAR(fx_run)(l, r, ip, bpm);
+}
+
+static H1_RAM void fx_run(f32 *l, f32 *r, const InstParams *ip, f32 bpm)
+{
+    static const f32 DIV[8] = {0.125f, 0.25f, 1.0f / 3.0f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f};   /* in beats */
+    f32 x, send, fb, tgt, wet, room;
+    int n, c, i;
+
     if (tone_mode)
         for (n = 0; n < CTRL; n++) {
             f32 a = l[n], b = r[n];
@@ -110,7 +124,7 @@ void fx_block(f32 *l, f32 *r, const InstParams *ip, f32 bpm)
         tl = echo_read(echo_t);
         tr = echo_read(echo_t * 2.0f);
         echo_lp += (tr * fb_s - echo_lp) * 0.42f;
-        w = softclip(in + echo_lp) * 32767.0f;
+        w = fx_clip(in + echo_lp) * 32767.0f;
         echo_buf[echo_w & (ECHO_N - 1u)] = (int16_t)w;
         echo_w++;
         l[n] += (echo_ol + tl) * 0.5f;
