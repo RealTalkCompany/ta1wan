@@ -19,6 +19,8 @@ h1 is built on fm1-base by Charles Vestal and felucca-bsp, which come from Feluc
 - REAL TALK COMPANY: [YouTube @realtalktaiwan](https://www.youtube.com/@realtalktaiwan) · [Instagram @real_talk_company](https://www.instagram.com/real_talk_company/)
 - 褚爺 Mr. TRUE: [YouTube @kllg_mrtrue](https://www.youtube.com/@kllg_mrtrue) · [Instagram @kllg_mrtrue](https://www.instagram.com/kllg_mrtrue/)
 
+Play it in your browser: https://realtalkcompany.github.io/ta1wan/ / 線上試玩：同一網址
+
 ## Install
 
 Download the latest `ta1wan-X.Y.Z.fwsc` from Releases and flash it the way you flash any FM-1 firmware (The Firmware Hub, or `base/tools/fm1_install.py`). Back up your loop first. To go back, flash h1 from [jakehandy.com/h1](https://jakehandy.com/h1) or the stock firmware.
